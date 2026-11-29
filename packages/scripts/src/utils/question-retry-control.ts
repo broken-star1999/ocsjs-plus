@@ -208,9 +208,7 @@ export function serializeManualReview(
 	if (_confirmReview) serializable.reviewControl = registerManualReview(result, _confirmReview, scope);
 	if (
 		_skip &&
-		result.requested &&
-		result.resolved &&
-		!result.searching &&
+		(result.searching ? !result.resolved : result.requested && result.resolved) &&
 		!result.retrying &&
 		!result.finish &&
 		!result.skipped
@@ -222,9 +220,10 @@ export function serializeManualReview(
 }
 
 export function createUnansweredQuestionControl(result: SimplifyWorkResult): HTMLElement | undefined {
-	if (!result.resolved || result.finish || result.retrying) return;
+	if (result.finish || result.retrying) return;
 	const address = result.skipped ? undefined : result.skipControl;
-	const locate = result.reviewControl && !result.skipped ? undefined : result.reviewActions?.locate;
+	const locate =
+		!result.resolved || (result.reviewControl && !result.skipped) ? undefined : result.reviewActions?.locate;
 	if (!address && !locate) return;
 	const root = h('div', { className: 'unanswered-question-actions', style: { marginTop: '8px' } });
 	const status = h('div', { role: 'status', style: { color: '#c0392b', whiteSpace: 'pre-wrap' } });

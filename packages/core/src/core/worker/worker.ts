@@ -21,7 +21,7 @@ import { AIReviewQueue } from './ai-review-queue';
 
 const latestQuestionResults = new WeakMap<HTMLElement, object>();
 
-/** Expose skip only for a settled, unanswered result and serialize it with review and retry. */
+/** Keep skip, review and retry serialized while publishing the result. */
 function createSkipAction(
 	result: Pick<WorkResult<RawElements>, 'requested' | 'resolved' | 'searching' | 'retrying' | 'skipped'>,
 	options: {
@@ -29,35 +29,77 @@ function createSkipAction(
 		finished: () => boolean | undefined;
 		review: () => ReviewControl | undefined;
 		update: () => void | Promise<void>;
+		search: {
+			controller: AbortController;
+			flushProgress?: () => Promise<void>;
+			prepareResult?: () => () => void;
+		};
 	}
 ) {
-	let skipping = false;
+	let pending: Promise<void> | undefined;
 	const skip = async () => {
 		options.validate();
-		if (skipping || result.retrying || result.searching || !result.requested || !result.resolved) {
-			throw new Error('本题仍在处理，请等待后再操作。');
+		const searching = result.searching && !result.resolved;
+		if (pending || result.retrying || (!searching && (result.searching || !result.requested || !result.resolved))) {
+			throw new Error('本题仍在处理，请稍后再操作。');
 		}
 		if (result.skipped || options.finished()) throw new Error('本题已跳过或已完成。');
-		skipping = true;
+		let complete!: () => void;
+		pending = new Promise<void>((resolve) => {
+			complete = resolve;
+		});
 		try {
 			const review = options.review();
 			if (review?.skip) {
 				await review.skip();
-			} else {
-				const previous = result.skipped;
-				result.skipped = true;
-				try {
-					await options.update();
-				} catch (error) {
-					result.skipped = previous;
-					throw error;
-				}
+				return;
 			}
+			if (searching && options.search.flushProgress) {
+				await options.search.flushProgress();
+				options.validate();
+			}
+			const previous = {
+				skipped: result.skipped,
+				searching: result.searching,
+				requested: result.requested,
+				resolved: result.resolved
+			};
+			const restoreResult = searching ? options.search.prepareResult?.() : undefined;
+			result.skipped = true;
+			if (searching) {
+				result.searching = false;
+				result.requested = true;
+				result.resolved = true;
+			}
+			try {
+				await options.update();
+			} catch (error) {
+				Object.assign(result, previous);
+				restoreResult?.();
+				throw error;
+			}
+			if (searching) options.search.controller.abort();
 		} finally {
-			skipping = false;
+			pending = undefined;
+			complete();
 		}
 	};
-	return Object.assign(skip, { inProgress: () => skipping });
+	return Object.assign(skip, { inProgress: () => !!pending, waitForCompletion: () => pending });
+}
+
+/** Free the question slot even when an answerer ignores cancellation. */
+async function runQuestionSearch<T>(signal: AbortSignal, search: () => T | Promise<T>): Promise<T | undefined> {
+	if (signal.aborted) return;
+	let cancel!: () => void;
+	const cancelled = new Promise<undefined>((resolve) => {
+		cancel = () => resolve(undefined);
+		signal.addEventListener('abort', cancel, { once: true });
+	});
+	try {
+		return await Promise.race([search(), cancelled]);
+	} finally {
+		signal.removeEventListener('abort', cancel);
+	}
 }
 
 /**
@@ -248,6 +290,46 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 			let error: string | undefined;
 			const result = results[index];
 			const ctx = result.ctx || ({} as WorkContext<E>);
+			const controller = new AbortController();
+			const root = ctx.root;
+			const pageUrl = root?.ownerDocument.location?.href;
+			const update = () => this.opts.onResultsUpdate?.(result, index, results);
+			const progress = createWorkProgressReporter(
+				result,
+				ctx,
+				update,
+				() => this.isClose || !!result.skip?.inProgress?.()
+			);
+			const skip = (result.skip = createSkipAction(result, {
+				validate: () => {
+					if (
+						this.isClose ||
+						!root?.isConnected ||
+						root.ownerDocument.location?.href !== pageUrl ||
+						latestQuestionResults.get(root) !== result
+					) {
+						throw new Error('原题已失效，请重新开始答题。');
+					}
+				},
+				finished: () => result.result?.finish,
+				review: () => result.confirmReview,
+				update,
+				search: {
+					controller,
+					flushProgress: progress.flush,
+					prepareResult: () => {
+						const previousInfos = ctx.searchInfos;
+						const previousResult = result.result;
+						ctx.searchInfos = [];
+						result.result = { finish: false };
+						return () => {
+							ctx.searchInfos = previousInfos;
+							result.result = previousResult;
+						};
+					}
+				}
+			}));
+			let finalInfos: SearchInformation[] | undefined;
 
 			/** 强行关闭 */
 			if (this.isClose === true) {
@@ -264,8 +346,11 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 
 				/** 标记正在搜题并回调（供结果面板为该序号显示转圈等待动画） */
 				result.searching = true;
-				await this.opts.onResultsUpdate?.(result, index, results);
+				await update();
 				if (!(await waitForWorkerActive(this))) return;
+				const pendingSkip = skip.waitForCompletion();
+				if (pendingSkip) await pendingSkip;
+				if (this.isClose || result.skipped) return;
 
 				/** 查找答案 */
 				ctx.searchInfos = [];
@@ -283,23 +368,12 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 					console.log('ctx', result.ctx);
 				}
 
-				const progress = createWorkProgressReporter(
-					result,
-					ctx,
-					() => this.opts.onResultsUpdate?.(result, index, results),
-					() => this.isClose
-				);
+				ctx.searchSignal = controller.signal;
 				ctx.onSearchProgress = progress.report;
-				let finalInfos: SearchInformation[];
-				try {
-					finalInfos = (await this.opts.answerer(ctx.elements, ctx)) || [];
-				} finally {
-					await progress.finish();
-				}
-				ctx.searchInfos = finalInfos;
+				finalInfos = (await runQuestionSearch(controller.signal, () => this.opts.answerer(ctx.elements, ctx))) || [];
 
 				// 答案为 undefined 的情况， 需要赋值给一个空字符串，因为可能传回的题目中带有其他提示信息，或者题目里包含答案。
-				ctx.searchInfos.forEach((info) => {
+				finalInfos.forEach((info) => {
 					info.results = info.results.map((ans) => {
 						ans.answer = ans.answer ? ans.answer.trim() : '';
 						return ans;
@@ -308,9 +382,15 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 			} catch (err) {
 				console.error('【ERROR】', err);
 				error = String(err);
+			} finally {
+				await progress.finish();
+				if (!controller.signal.aborted) ctx.searchSignal = undefined;
 			}
 
-			if (this.isClose) return;
+			const pendingSkip = skip.waitForCompletion();
+			if (pendingSkip) await pendingSkip;
+			if (this.isClose || result.skipped) return;
+			if (finalInfos) ctx.searchInfos = finalInfos;
 			result.ctx = ctx;
 			result.searching = false;
 			result.requested = true;
@@ -342,14 +422,15 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 				};
 				const interval = setInterval(() => {
 					const now = Date.now();
-					if (result?.requested === true) {
+					const skipping = result.skip?.inProgress?.();
+					if (result.requested && !skipping) {
 						cleanup();
 						resolve();
 					} else if (
 						this.isClose ||
 						// Pausing the page must not consume the resolver's wait window;
 						// the API request still keeps its own independent wall-clock timeout.
-						(!this.isStop && now >= Math.max(deadline, result.ctx?.searchDeadline || 0) + pausedMs)
+						(!this.isStop && !skipping && now >= Math.max(deadline, result.ctx?.searchDeadline || 0) + pausedMs)
 					) {
 						cleanup();
 						reject(new Error('答题超时或任务已关闭！'));
@@ -383,6 +464,11 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 					// 超时错误
 				}
 				if (!(await waitForWorkerActive(this))) return;
+				const pendingSkip = result.skip?.waitForCompletion?.();
+				if (pendingSkip) await pendingSkip;
+				if (this.isClose) return;
+				if (result.skipped) continue;
+				result.searching = false;
 
 				try {
 					if (result.ctx && needsAIReview(result.ctx.searchInfos)) {
@@ -473,24 +559,6 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 						}
 					);
 				}
-
-				const root = result.ctx?.root;
-				const pageUrl = root?.ownerDocument.location?.href;
-				result.skip = createSkipAction(result, {
-					validate: () => {
-						if (
-							this.isClose ||
-							!root?.isConnected ||
-							root.ownerDocument.location?.href !== pageUrl ||
-							latestQuestionResults.get(root) !== result
-						) {
-							throw new Error('原题已失效，请重新开始答题。');
-						}
-					},
-					finished: () => result.result?.finish,
-					review: () => result.confirmReview,
-					update: () => this.opts.onResultsUpdate?.(result, index, results)
-				});
 
 				if (options?.enable_debug) {
 					console.log(
@@ -668,6 +736,7 @@ export class CustomOCSWorker extends CommonEventEmitter<WorkerEvents> {
 				question: question.text,
 				requested: false,
 				resolved: false,
+				searching: true,
 				searchInfos: [],
 				type: question.type,
 				finish: false,
@@ -678,16 +747,30 @@ export class CustomOCSWorker extends CommonEventEmitter<WorkerEvents> {
 				if (this.isClose || run !== this.run) throw new Error('原答题任务已失效，请重新开始。');
 			};
 			const update = () => this.opts.onResultsUpdate?.(result, index, results);
-			result._skip = createSkipAction(result, {
+			const controller = new AbortController();
+			const skip = (result._skip = createSkipAction(result, {
 				validate,
 				finished: () => result.finish,
 				review: () => result._confirmReview,
-				update
-			});
+				update,
+				search: { controller }
+			}));
 
 			try {
-				const infos = await this.opts.answerer(question.text);
+				await update();
+				if (!(await waitForWorkerActive(this))) return;
+				const pendingBeforeSearch = skip.waitForCompletion();
+				if (pendingBeforeSearch) await pendingBeforeSearch;
 				if (this.isClose) return;
+				if (result.skipped) continue;
+				const infos =
+					(await runQuestionSearch(controller.signal, () => this.opts.answerer(question.text, controller.signal))) ||
+					[];
+				const pendingSkip = skip.waitForCompletion();
+				if (pendingSkip) await pendingSkip;
+				if (this.isClose) return;
+				if (result.skipped) continue;
+				result.searching = false;
 				results[index].searchInfos = infos.map((i) => ({
 					ensemble: i.ensemble,
 					ai: i.ai,
@@ -745,7 +828,11 @@ export class CustomOCSWorker extends CommonEventEmitter<WorkerEvents> {
 				}
 				await this.opts.onResultsUpdate?.(results[index], index, results);
 			} catch (err) {
+				const pendingSkip = skip.waitForCompletion();
+				if (pendingSkip) await pendingSkip;
 				if (this.isClose) return;
+				if (result.skipped) continue;
+				result.searching = false;
 				results[index].requested = true;
 				results[index].resolved = true;
 				results[index].finish = false;
@@ -785,6 +872,7 @@ export function createWorkProgressReporter<E extends RawElements>(
 				.catch((error) => console.warn('AI progress display failed', error));
 			return pending;
 		},
+		flush: () => pending,
 		async finish() {
 			accepting = false;
 			await pending;

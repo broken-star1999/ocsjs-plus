@@ -40,6 +40,7 @@ export interface AIQuestion {
 	onProgress?: (info: SearchInformation) => void | Promise<void>;
 	/** Local task pause/cancellation gate before each paid completion, including later summary calls. */
 	beforeRequest?: () => void | Promise<void>;
+	signal?: AbortSignal;
 	/** Actual writable fields supplied by the page adapter, never inferred from underscores. */
 	blank_count?: number;
 	/** Actual option elements supplied by the page adapter, never inferred from text lines. */
@@ -119,8 +120,10 @@ async function requestAIJSON(
 	timeoutMs: number,
 	body?: object,
 	sourceId?: string,
-	authMode?: AIAuthMode
+	authMode?: AIAuthMode,
+	signal?: AbortSignal
 ): Promise<any> {
+	if (signal?.aborted) throw new Error('AI 请求已取消');
 	const requiresKey = getAIAuthMode({ endpoint, authMode }) === 'api-key';
 	const key = requiresKey ? readAIKey(endpoint, sourceId) : '';
 	if (requiresKey && !key) throw new Error('尚未填写 API Key，本次未请求 AI。请保存密钥或选择“无需 API Key”。');
@@ -161,18 +164,26 @@ async function requestAIJSON(
 		});
 	});
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let onAbort!: () => void;
 	const deadline = new Promise<never>((resolve, reject) => {
-		// Some managers can leave a stalled request without a timeout callback.
-		timer = setTimeout(() => {
-			reject(new Error(timeoutMessage));
+		const cancel = (message: string) => {
+			reject(new Error(message));
 			try {
 				handle?.abort?.();
 			} catch {
 				// The timeout is already reported even if the manager cannot abort.
 			}
-		}, timeout);
+		};
+		onAbort = () => cancel('AI 请求已取消');
+		signal?.addEventListener('abort', onAbort, { once: true });
+		// Some managers can leave a stalled request without a timeout callback.
+		timer = setTimeout(() => cancel(timeoutMessage), timeout);
+		if (signal?.aborted) onAbort();
 	});
-	return Promise.race([request, deadline]).finally(() => clearTimeout(timer));
+	return Promise.race([request, deadline]).finally(() => {
+		clearTimeout(timer);
+		signal?.removeEventListener('abort', onAbort);
+	});
 }
 
 export async function listAIModels(endpoint: string, sourceId?: string, authMode?: AIAuthMode): Promise<AIModel[]> {
@@ -541,7 +552,8 @@ export async function searchAIAnswer(
 			config.timeoutSeconds === undefined ? timeoutMs : config.timeoutSeconds * 1000,
 			buildAIRequest(config, question),
 			config.sourceId,
-			config.authMode
+			config.authMode,
+			question.signal
 		);
 		record.usage = readAIUsage(response?.usage);
 		const choice = response?.choices?.[0];
@@ -569,7 +581,7 @@ export async function searchAIAnswer(
 			});
 			record.status = 'success';
 		} else {
-			info.error = 'AI 无法确定答案，本题跳过';
+			info.error = 'AI 无法确定答案，本题未填写';
 			record.status = 'uncertain';
 		}
 	} catch (error) {

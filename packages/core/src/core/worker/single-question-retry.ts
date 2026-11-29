@@ -148,7 +148,8 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 					...original,
 					searchInfos: candidate ? previousInfos : [],
 					type: adapter.type(original),
-					forceSearch: true
+					forceSearch: true,
+					searchSignal: undefined
 				};
 				let succeeded = false;
 				let finalStoreError: unknown;
