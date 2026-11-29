@@ -20,6 +20,7 @@ import {
 import md5 from 'md5';
 import {
 	getLatestPlusRelease,
+	getLatestPlusChangelog,
 	shouldNotifyPlusRelease,
 	PLUS_REPOSITORY,
 	PLUS_RELEASES_URL
@@ -834,7 +835,7 @@ export const BackgroundProject = Project.create({
 							.simple({ title: 'OCS Plus 更新日志', width: 680, content })
 							?.setAttribute('data-plus-update-modal', '');
 						try {
-							const release = await this.methods.getLastVersion();
+							const release = await getLatestPlusChangelog();
 							if (release) {
 								content.innerHTML = markdown(release.notes || '该版本未填写更新日志。');
 								content.prepend(h('p', 'OCS Plus ' + release.version));
@@ -882,7 +883,7 @@ export const BackgroundProject = Project.create({
 					try {
 						const release = await this.methods.getLastVersion();
 						if (!release) {
-							report.textContent = '仓库尚未发布正式版本，当前可使用本地构建包。';
+							report.textContent = '暂时找不到正式版的版本文件，可打开发布页查看。';
 							return;
 						}
 						const newer = shouldNotifyPlusRelease(release, infos?.script.version || '', []);
@@ -934,11 +935,7 @@ export const BackgroundProject = Project.create({
 							width: 680,
 							content: h('div', {}, [
 								h('p', '发现新版本：' + release.version + '（当前 ' + infos.script.version + '）'),
-								h('div', {
-									className: 'markdown plus-release-notes',
-									innerHTML: markdown(release.notes || '该版本未填写更新日志。'),
-									style: { maxHeight: '45vh', overflow: 'auto' }
-								})
+								h('a', { href: release.pageUrl, target: '_blank', rel: 'noopener noreferrer' }, '查看该版本更新日志')
 							]),
 							footer: h('div', [
 								h('button', { className: 'base-style-button-secondary', innerText: '跳过此版本' }, (btn) => {

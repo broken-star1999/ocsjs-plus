@@ -5,90 +5,135 @@ import { join } from 'node:path';
 import { createUserScript, DEFAULT_METADATA, CreateOptions } from '../packages/utils/src/common/script.builder';
 import {
 	PLUS_REPOSITORY,
+	PLUS_REPO_URL,
 	PLUS_RELEASES_URL,
+	PLUS_VERSION_URL,
 	PLUS_RELEASE_API,
-	parsePlusRelease,
+	getLatestPlusChangelog,
 	getLatestPlusRelease,
 	shouldNotifyPlusRelease
 } from '../packages/scripts/src/utils/plus-update';
 
-const tag = 'v5.3.0';
+const version = '5.3.0';
+const tag = 'v' + version;
 const base = PLUS_RELEASES_URL + '/download/' + tag + '/';
-const release = {
-	tag_name: tag,
-	draft: false,
-	prerelease: false,
-	body: 'Plus 更新说明',
-	assets: ['ocs.user.js', 'ocs.meta.js'].map((name) => ({
-		name,
-		state: 'uploaded',
-		size: 100,
-		browser_download_url: base + name
-	}))
-};
+const downloadUrl = base + 'ocs.user.js';
+const versionFile = (value = version, namespace = PLUS_REPO_URL) =>
+	['// ==UserScript==', '// @version\t\t' + value, '// @namespace\t' + namespace, '// ==/UserScript==', ''].join(
+		'\r\n'
+	);
+const release = { tag_name: tag, draft: false, prerelease: false, body: 'Plus 更新说明' };
 
 async function main() {
 	assert.equal(PLUS_REPOSITORY, 'broken-star1999/ocsjs-plus');
-	const ready = parsePlusRelease(release)!;
-	assert.equal(ready.version, '5.3.0');
-	assert.equal(ready.ready, true);
-	assert.equal(ready.notes, 'Plus 更新说明');
-	assert.equal(ready.downloadUrl, base + 'ocs.user.js');
-	assert.equal(ready.pageUrl, PLUS_RELEASES_URL + '/tag/' + tag);
-	assert.equal(parsePlusRelease({ ...release, draft: true }), undefined);
-	assert.equal(parsePlusRelease({ ...release, prerelease: true }), undefined);
-	assert.throws(() => parsePlusRelease({ ...release, tag_name: 'not-a-version' }), /版本号/);
-	assert.throws(() => parsePlusRelease({ ...release, tag_name: '5.3.0-beta.1' }), /正式版本号/);
-	assert.throws(() => parsePlusRelease(null), /格式错误/);
-	assert.equal(parsePlusRelease({ ...release, assets: [] })!.ready, false);
-	assert.equal(parsePlusRelease({ ...release, assets: release.assets.slice(0, 1) })!.ready, false);
-	const wrongRepo = {
-		...release,
-		assets: release.assets.map((asset) => ({
-			...asset,
-			browser_download_url: asset.browser_download_url.replace(PLUS_REPOSITORY, 'ocsjs/ocsjs')
-		}))
-	};
-	assert.equal(parsePlusRelease(wrongRepo)!.ready, false, 'upstream assets are never offered as Plus updates');
-	assert.equal(
-		parsePlusRelease({ ...release, assets: release.assets.map((asset) => ({ ...asset, size: 0 })) })!.ready,
-		false
-	);
-	assert.equal(shouldNotifyPlusRelease(ready, '5.2.3', []), true);
-	assert.equal(shouldNotifyPlusRelease(ready, '5.3.0', []), false);
-	assert.equal(shouldNotifyPlusRelease(ready, '5.4.0', []), false);
-	assert.equal(shouldNotifyPlusRelease(ready, 'invalid', []), false);
-	assert.equal(shouldNotifyPlusRelease(ready, '5.2.3', ['5.3.0']), false);
-	assert.equal(shouldNotifyPlusRelease(undefined, '5.2.3', []), false);
-	assert.equal(shouldNotifyPlusRelease({ ...ready, ready: false }, '5.2.3', []), false);
-	let request: any;
-	let status = 200;
-	let responseText = JSON.stringify(release);
+
+	const requests: any[] = [];
+	const metadata = { status: 200, responseText: versionFile() };
+	const installer = { status: 200, responseHeaders: 'Content-Length: 100\r\n' };
+	const changelog = { status: 403, responseText: JSON.stringify(release) };
 	let failure = '';
 	(globalThis as any).GM_xmlhttpRequest = (options: any) => {
-		request = options;
+		requests.push(options);
 		queueMicrotask(() => {
-			if (failure) options[failure]();
-			else options.onload({ status, responseText });
+			if (failure) return options[failure]();
+			switch (options.url) {
+				case PLUS_VERSION_URL:
+					return options.onload(metadata);
+				case downloadUrl:
+					return options.onload(installer);
+				case PLUS_RELEASE_API:
+					return options.onload(changelog);
+				default:
+					return options.onerror();
+			}
 		});
 	};
-	assert.deepEqual(await getLatestPlusRelease(), ready);
-	assert.equal(request.url, PLUS_RELEASE_API);
-	assert.equal(request.method, 'GET');
-	assert.equal(request.anonymous, true);
-	assert.equal(request.timeout, 20_000);
-	assert.equal(request.headers.Authorization, undefined);
-	assert.equal(request.data, undefined);
-	status = 404;
-	assert.equal(await getLatestPlusRelease(), undefined);
-	for (status of [403, 429]) await assert.rejects(getLatestPlusRelease(), /限制请求/);
-	status = 500;
-	await assert.rejects(getLatestPlusRelease(), /HTTP 500/);
-	status = 200;
-	responseText = 'invalid JSON';
-	await assert.rejects(getLatestPlusRelease());
-	for (failure of ['onerror', 'ontimeout', 'onabort']) await assert.rejects(getLatestPlusRelease());
-	delete (globalThis as any).GM_xmlhttpRequest;
+	try {
+		const ready = await getLatestPlusRelease();
+		assert.deepEqual(ready, {
+			version,
+			tag,
+			pageUrl: PLUS_RELEASES_URL + '/tag/' + tag,
+			downloadUrl,
+			ready: true
+		});
+		assert.deepEqual(
+			requests.map(({ url, method }) => ({ url, method })),
+			[
+				{ url: PLUS_VERSION_URL, method: 'GET' },
+				{ url: downloadUrl, method: 'HEAD' }
+			],
+			'Version detection and install readiness must succeed independently of the rate-limited API'
+		);
+		for (const request of requests) {
+			assert.equal(request.anonymous, true);
+			assert.equal(request.timeout, 20_000);
+			assert.equal(request.headers?.Authorization, undefined);
+			assert.equal(request.data, undefined);
+		}
+		assert.equal(shouldNotifyPlusRelease(ready, '5.2.3', []), true);
+		assert.equal(shouldNotifyPlusRelease(ready, version, []), false);
+		assert.equal(shouldNotifyPlusRelease(ready, '5.4.0', []), false);
+		assert.equal(shouldNotifyPlusRelease(ready, 'invalid', []), false);
+		assert.equal(shouldNotifyPlusRelease(ready, '5.2.3', [version]), false);
+		assert.equal(shouldNotifyPlusRelease(undefined, '5.2.3', []), false);
+
+		installer.status = 404;
+		const missingInstaller = await getLatestPlusRelease();
+		assert.equal(missingInstaller?.ready, false);
+		assert.equal(shouldNotifyPlusRelease(missingInstaller, '5.2.3', []), false);
+		installer.status = 500;
+		await assert.rejects(getLatestPlusRelease(), /检查安装文件失败/);
+		installer.status = 200;
+		installer.responseHeaders = 'content-length: 0\r\n';
+		assert.equal((await getLatestPlusRelease())?.ready, false);
+		installer.responseHeaders = '';
+
+		metadata.status = 404;
+		assert.equal(await getLatestPlusRelease(), undefined);
+		metadata.status = 500;
+		await assert.rejects(getLatestPlusRelease(), /读取版本文件失败/);
+		metadata.status = 200;
+		for (const [responseText, error] of [
+			['<html>Unavailable</html>', /格式错误/],
+			[versionFile().replace('// @version', '// @author'), /唯一的版本号/],
+			[
+				versionFile().replace('// @version\t\t' + version, '// @version 0.1.0\r\n// @version ' + version),
+				/唯一的版本号/
+			],
+			[versionFile('not-a-version'), /正式版本号/],
+			[versionFile(version + '-beta.1'), /正式版本号/],
+			[versionFile(version, 'https://github.com/ocsjs/ocsjs'), /更新来源/]
+		] as const) {
+			metadata.responseText = responseText;
+			await assert.rejects(getLatestPlusRelease(), error);
+			assert.equal(requests.at(-1)?.url, PLUS_VERSION_URL, 'Invalid metadata must stop before probing the installer');
+		}
+		metadata.responseText = versionFile();
+		for (failure of ['onerror', 'ontimeout', 'onabort']) await assert.rejects(getLatestPlusRelease());
+		failure = '';
+
+		for (const status of [403, 429]) {
+			changelog.status = status;
+			await assert.rejects(getLatestPlusChangelog(), /限制更新日志查询/);
+		}
+		changelog.status = 404;
+		assert.equal(await getLatestPlusChangelog(), undefined);
+		changelog.status = 500;
+		await assert.rejects(getLatestPlusChangelog(), /HTTP 500/);
+		changelog.status = 200;
+		assert.deepEqual(await getLatestPlusChangelog(), { version, notes: release.body });
+		assert.equal(requests.at(-1)?.url, PLUS_RELEASE_API);
+		assert.equal(requests.at(-1)?.anonymous, true);
+		for (const flags of [{ draft: true }, { prerelease: true }]) {
+			changelog.responseText = JSON.stringify({ ...release, ...flags });
+			assert.equal(await getLatestPlusChangelog(), undefined);
+		}
+		changelog.responseText = 'invalid JSON';
+		await assert.rejects(getLatestPlusChangelog());
+	} finally {
+		delete (globalThis as any).GM_xmlhttpRequest;
+	}
 	// Building a release must not leak its remote update URLs into a later dev build.
 	const temporary = mkdtempSync(join(tmpdir(), 'ocs-plus-update-'));
 	const entry = join(temporary, 'entry.js');
@@ -137,7 +182,7 @@ async function main() {
 		rmdirSync(temporary);
 	}
 	console.log(
-		'Plus update checks passed: own repository, stable versions, complete assets, no downgrade, ignored versions and HTTP failures.'
+		'Plus update checks passed: published metadata, install readiness, stable versions and separate changelog lookup.'
 	);
 }
 main().catch((error) => {
