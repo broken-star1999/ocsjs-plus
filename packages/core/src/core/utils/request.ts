@@ -15,6 +15,7 @@ export function request<T extends 'json' | 'text'>(
 		data?: Record<string, any>;
 		/** Abort the in-flight request when a sequential bank reaches its time limit. */
 		timeoutMs?: number;
+		signal?: AbortSignal;
 		/**
 		 * 状态探测场景：收到任何 HTTP 状态码都不 reject，
 		 * 统一 resolve `{ status: number, responseText: string }`（仅网络错误才 reject）。
@@ -29,17 +30,37 @@ export function request<T extends 'json' | 'text'>(
 			opts.timeoutMs === undefined
 				? undefined
 				: setTimeout(() => {
-						reject(new Error('题库请求超时，请检查网络或重试。'));
-						abort?.();
+						fail(new Error('题库请求超时，请检查网络或重试。'));
+						abortRequest();
 				  }, opts.timeoutMs);
-		const complete: typeof resolve = (value) => {
+		const cleanup = () => {
 			clearTimeout(timer);
+			opts.signal?.removeEventListener('abort', onAbort);
+		};
+		const complete: typeof resolve = (value) => {
+			cleanup();
 			resolve(value);
 		};
 		const fail: typeof reject = (error) => {
-			clearTimeout(timer);
+			cleanup();
 			reject(error);
 		};
+		const abortRequest = () => {
+			try {
+				abort?.();
+			} catch {
+				// A missing abort implementation must not keep the caller waiting.
+			}
+		};
+		const onAbort = () => {
+			fail(new Error('题库请求已取消'));
+			abortRequest();
+		};
+		if (opts.signal?.aborted) {
+			onAbort();
+			return;
+		}
+		opts.signal?.addEventListener('abort', onAbort, { once: true });
 		try {
 			/** 默认参数 */
 			const { responseType = 'json', method = 'get', type = 'fetch', data = {}, headers = {} } = opts || {};
@@ -88,12 +109,13 @@ export function request<T extends 'json' | 'text'>(
 						}
 					});
 					abort = () => pending?.abort?.();
+					if (opts.signal?.aborted) abortRequest();
 				} else {
 					fail(new Error('GM_xmlhttpRequest is not defined'));
 				}
 			} else {
 				const fet: typeof fetch = env === 'node' ? require('node-fetch').default : fetch;
-				const controller = opts.timeoutMs === undefined ? undefined : new AbortController();
+				const controller = opts.timeoutMs === undefined && !opts.signal ? undefined : new AbortController();
 				if (controller) abort = () => controller.abort();
 
 				fet(url, {

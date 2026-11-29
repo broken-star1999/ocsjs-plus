@@ -47,6 +47,8 @@ export interface WorkContext<E> {
 	waitUntilActive?: () => Promise<void>;
 	/** Local, ordered progress sink. Never serialized with question/result data. */
 	onSearchProgress?: (infos: SearchInformation[]) => Promise<void>;
+	/** Cancellation for this initial search, kept in the owning execution context. */
+	searchSignal?: AbortSignal;
 	/** Local one-time trusted preparation gate used by single-question retry; never serialized. */
 	prepareForRetry?: (prepare: () => void | Promise<void>) => Promise<void>;
 }
@@ -73,7 +75,7 @@ export interface WorkResult<E extends RawElements> {
 	/** 仅在当前页面内有效，不可直接序列化。由已适配的平台提供。 */
 	retry?: () => Promise<void>;
 	retrying?: boolean;
-	skip?: (() => Promise<void>) & { inProgress?: () => boolean };
+	skip?: (() => Promise<void>) & { inProgress?: () => boolean; waitForCompletion?: () => Promise<void> | undefined };
 	skipped?: boolean;
 	/** 查题完毕 */
 	requested: boolean;
@@ -319,7 +321,7 @@ export interface WorkOptions<E extends RawElements> {
 export interface CustomWorkOptions {
 	period: number;
 	questions: () => { text: string; type: QuestionTypes }[] | Promise<{ text: string; type: QuestionTypes }[]>;
-	answerer: (question: string) => SearchInformation[] | Promise<SearchInformation[]>;
+	answerer: (question: string, signal?: AbortSignal) => SearchInformation[] | Promise<SearchInformation[]>;
 	resolver: (searchInfos: SearchInformation[]) => ResolverResult | Promise<ResolverResult>;
 
 	/** 监听答题结果 */

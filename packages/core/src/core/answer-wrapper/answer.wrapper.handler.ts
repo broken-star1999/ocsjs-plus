@@ -71,7 +71,7 @@ export async function defaultAnswerWrapperHandler(
 		suggestion_options?: string;
 		[x: string]: any;
 	},
-	options?: { cancelOnTimeout?: boolean }
+	options?: { cancelOnTimeout?: boolean; signal?: AbortSignal }
 ): Promise<SearchInformation[]> {
 	const searchInfos: SearchInformation[] = [];
 	const temp: AnswererWrapper[] = JSON.parse(JSON.stringify(answererWrappers));
@@ -91,11 +91,12 @@ export async function defaultAnswerWrapperHandler(
 	// 多线程请求
 	await Promise.all(
 		temp.map(async (wrapper) => {
+			if (options?.signal?.aborted) return;
 			if (wrapper.aiEnsemble) {
 				searchInfos.push(
 					await searchAIEnsemble(
 						wrapper.aiEnsemble,
-						{ ...env, title: env.title || '' },
+						{ ...env, title: env.title || '', signal: options?.signal },
 						AnswerWrapperHandlerConfig.timeout_seconds * 1000
 					)
 				);
@@ -105,7 +106,7 @@ export async function defaultAnswerWrapperHandler(
 				searchInfos.push(
 					await searchAIAnswer(
 						wrapper.ai,
-						{ ...env, title: env.title || '' },
+						{ ...env, title: env.title || '', signal: options?.signal },
 						AnswerWrapperHandlerConfig.timeout_seconds * 1000
 					)
 				);
@@ -183,7 +184,8 @@ export async function defaultAnswerWrapperHandler(
 					data: requestData,
 					type,
 					headers: JSON.parse(JSON.stringify(headers || {})),
-					timeoutMs: options?.cancelOnTimeout ? timeout : undefined
+					timeoutMs: options?.cancelOnTimeout ? timeout : undefined,
+					signal: options?.signal
 				});
 				const responseData = options?.cancelOnTimeout ? await pending : await Promise.race([pending, $.sleep(timeout)]);
 				if (responseData === undefined) {
@@ -226,6 +228,7 @@ export async function defaultAnswerWrapperHandler(
 					data: requestData
 				});
 			} catch (error) {
+				if (options?.signal?.aborted) return;
 				console.error(error);
 				searchInfos.push({
 					url: wrapper.url,

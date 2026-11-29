@@ -293,6 +293,123 @@ async function main() {
 		}
 	});
 
+	await test('skipping a hanging search releases the queue before it returns', async () => {
+		const roots = ['等待结果', '下一题'].map((title) => {
+			const root = document.createElement('section');
+			root.innerHTML = '<h3>' + title + '</h3><label>A. 甲</label><label>B. 乙</label>';
+			document.body.append(root);
+			return root;
+		});
+		const late = deferred();
+		let results: WorkResult<any>[] = [];
+		let signal: AbortSignal | undefined;
+		let rejectSkip = true;
+		const filled: HTMLElement[] = [];
+		const worker = new OCSWorker({
+			root: roots,
+			elements: { title: 'h3', options: 'label' },
+			answerer: async (_elements, ctx) => {
+				if (ctx.root === roots[0]) {
+					signal = ctx.searchSignal;
+					await late.promise;
+					await ctx.onSearchProgress?.(review());
+					return agreed(['B']);
+				}
+				return agreed(['A']);
+			},
+			work: {
+				type: 'single',
+				optionText: (option) => option.textContent || '',
+				handler: (_type, _answer, option) => {
+					filled.push(option);
+				}
+			},
+			onResultsUpdate: (result, _index, all) => {
+				results = all;
+				if (result.skipped && rejectSkip) {
+					rejectSkip = false;
+					throw new Error('模拟保存失败');
+				}
+			}
+		});
+		const task = worker.doWork();
+		try {
+			await until(() => !!signal);
+			assert.equal(results[0].searching, true);
+			await assert.rejects(results[0].skip!(), /模拟保存失败/);
+			assert.equal(signal!.aborted, false);
+			assert.equal(results[0].searching, true);
+			assert.equal(results[0].requested, false);
+			assert.equal(results[0].resolved, false);
+			assert.equal(results[0].skipped, undefined);
+
+			await results[0].skip!();
+			await until(() => results[1]?.result?.finish === true);
+			await task;
+			assert.equal(signal!.aborted, true);
+			assert.equal(results[0].skipped, true);
+			assert.equal(results[0].resolved, true);
+			assert.equal(results[0].result?.finish, false);
+			assert.equal(results[0].searching, false);
+			assert.equal(results[0].ctx!.searchSignal?.aborted, true);
+			late.resolve();
+			await delay(20);
+			assert.deepEqual(results[0].ctx!.searchInfos, []);
+			assert.deepEqual(filled, [roots[1].querySelector('label')]);
+			assert.equal(results[0].confirmReview, undefined);
+		} finally {
+			late.resolve();
+			worker.emit('close');
+			await task;
+			roots.forEach((root) => root.remove());
+		}
+	});
+
+	await test('custom worker lets the user skip a pending search without applying a late answer', async () => {
+		const late = deferred();
+		const answers: string[] = [];
+		let results: Parameters<NonNullable<CustomOCSWorker['opts']['onResultsUpdate']>>[2] = [];
+		let signal: AbortSignal | undefined;
+		const worker = new CustomOCSWorker({
+			period: 0,
+			questions: () => ['等待结果', '下一题'].map((text) => ({ text, type: 'single' })),
+			answerer: async (text, searchSignal) => {
+				if (text === '等待结果') {
+					signal = searchSignal;
+					await late.promise;
+					return agreed(['B']);
+				}
+				return agreed(['A']);
+			},
+			resolver: (infos) => {
+				answers.push(infos[0].results[0].answer);
+				return { finish: true };
+			},
+			onResultsUpdate: (_result, _index, all) => {
+				results = all;
+			}
+		});
+		const task = worker.doWork();
+		try {
+			await until(() => !!signal);
+			assert.equal(results[0].searching, true);
+			await results[0]._skip!();
+			await until(() => results[1]?.finish === true);
+			await task;
+			assert.equal(signal!.aborted, true);
+			assert.equal(results[0].skipped, true);
+			assert.equal(results[0].finish, false);
+			late.resolve();
+			await delay(20);
+			assert.deepEqual(answers, ['A']);
+			assert.deepEqual(results[0].searchInfos, []);
+		} finally {
+			late.resolve();
+			worker.emit('close');
+			await task;
+		}
+	});
+
 	await test('custom worker skips request errors and releases its pending review', async () => {
 		let results: Parameters<NonNullable<CustomOCSWorker['opts']['onResultsUpdate']>>[2] = [];
 		const worker = new CustomOCSWorker({
@@ -332,10 +449,11 @@ async function main() {
 	await test('the skip control serializes across frames and rejects an action from a replaced result', async () => {
 		let skipped = 0;
 		const row = {
-			question: '失败题目',
+			question: '搜索中的题目',
 			type: 'single' as const,
-			requested: true,
-			resolved: true,
+			requested: false,
+			resolved: false,
+			searching: true,
 			finish: false,
 			searchInfos: [],
 			_skip: async () => {
@@ -362,7 +480,7 @@ async function main() {
 			await assert.rejects(requestReviewAction(remote), /跳过入口已失效/);
 			assert.equal(skipped, 1);
 			assert.equal(createUnansweredQuestionControl({ ...stored, skipped: true }), undefined);
-			assert.equal(serializeManualReview({ ...row, resolved: false }).skipControl, undefined);
+			assert.equal(serializeManualReview({ ...row, searching: false }).skipControl, undefined);
 		} finally {
 			cors.emit = originalEmit;
 		}

@@ -2485,6 +2485,12 @@ function createSearchResultAlertElement(result: SimplifyWorkResult) {
 			'已跳过，仍计为未答。',
 			...(err ? [h('details', [h('summary', '查看跳过前的提示'), h('div', err)])] : [])
 		]);
+	} else if (result.searching) {
+		info = h(
+			'div',
+			{ className: 'result-info unresolved' },
+			result.skipControl ? '正在搜题，可以跳过本题并继续。' : '正在搜题…'
+		);
 	} else if (result.requested === false && result.resolved === false) {
 		info = h('div', { className: 'result-info unresolved' }, '等待搜索中... 🔍');
 	} else if (result.searchInfos.some((info) => info.ensemble?.status === 'review')) {

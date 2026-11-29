@@ -663,6 +663,7 @@ export function createCommonAnswerer(options: {
 	const banks = fallback?.fallbackBanks;
 
 	return async (elements: any, ctx: WorkContext<any>): Promise<SearchInformation[]> => {
+		const signal = ctx.searchSignal;
 		const ensembles = options.answererWrappers.flatMap((wrapper) => (wrapper.aiEnsemble ? [wrapper.aiEnsemble] : []));
 		const basicModels = options.answererWrappers.flatMap((wrapper) => (wrapper.ai ? [wrapper.ai] : []));
 		if (ensembles.length || basicModels.length || banks?.length) {
@@ -697,7 +698,9 @@ export function createCommonAnswerer(options: {
 		}
 
 		const assertActive = async () => {
+			if (signal?.aborted) throw new Error('本题搜题已取消。');
 			await ctx.waitUntilActive?.();
+			if (signal?.aborted) throw new Error('本题搜题已取消。');
 			if (ctx.isClosed?.()) throw new Error('原答题任务已关闭，已停止搜题。');
 		};
 		const readOptions = (transform: typeof options.optionsTransform) => {
@@ -769,7 +772,11 @@ export function createCommonAnswerer(options: {
 		) => {
 			// Pausing/closing during image preparation must prevent a new paid request.
 			await assertActive();
-			const searchInfos = await defaultAnswerWrapperHandler(wrappers, { ...env }, { cancelOnTimeout: serialBank });
+			const searchInfos = await defaultAnswerWrapperHandler(
+				wrappers,
+				{ ...env },
+				{ cancelOnTimeout: serialBank, signal }
+			);
 			// 将 AI 答案中的 [图片N] 占位符还原为对应图片 URL，使选项匹配可以命中图片选项。
 			// imageUrls 与实际上传的 env.images 严格同序（createImageSuggestion 单一数据源，含转换失败过滤）。
 			// 覆盖服务端未还原的场景：标题图占位符 / 选项行数不对齐 / 第三方题库。
