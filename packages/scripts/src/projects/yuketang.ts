@@ -332,7 +332,10 @@ export const YKTProject = Project.create({
 		}),
 		exam: new Script({
 			name: '自动考试',
-			matches: [['考试界面', 'examination.xuetangx.com/exam/']],
+			matches: [
+				['考试界面', 'examination.xuetangx.com/exam/'],
+				['长江雨课堂考试界面', 'changjiang-exam.yuketang.cn/exam']
+			],
 			namespace: 'yuketang.study.exam',
 			configs: {
 				notes: workNotes
@@ -1475,8 +1478,14 @@ function examination(opts: CommonWorkOptions) {
 	const worker = new OCSWorker({
 		root: '.exam-main--content .subject-item',
 		elements: {
-			title: 'h3.clearfix.exam-font,h4.clearfix.exam-font,h5.clearfix.exam-font,h6.clearfix.exam-font',
-			options: 'ul.list-unstyled li',
+			title: ['h3', 'h4', 'h5', 'h6'].map((h) => `${h.trim()}.clearfix.exam-font`).join(','),
+			options: [
+				// 单选题
+				'ul.list-unstyled li',
+				// 判断题
+				'ul.list-inline.list-unstyled-radio li',
+				'ul.list-unstyled.list-unstyled-checkbox li'
+			].join(', '),
 			type: '.item-type',
 			textareas: (root) => {
 				// 主观题为 UEditor 富文本编辑器（iframe 作为填充目标）；

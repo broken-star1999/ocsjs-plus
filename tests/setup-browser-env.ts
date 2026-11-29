@@ -17,3 +17,9 @@ globalThis.unsafeWindow = {};
 
 // @ts-ignore - GM_xmlhttpRequest 在 Node 下不可用，request() 会降级为 node-fetch
 globalThis.GM_xmlhttpRequest = undefined;
+
+// Reuse the library’s keyed tab storage while running without a userscript manager.
+const { $store, MemoryStoreProvider } = require('easy-us') as typeof import('easy-us');
+const tabStore = new MemoryStoreProvider();
+$store.getTab = tabStore.getTab.bind(tabStore);
+$store.setTab = tabStore.setTab.bind(tabStore);

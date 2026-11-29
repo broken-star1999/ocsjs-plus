@@ -287,10 +287,12 @@ async function navigation(mode: string, finalTab: boolean) {
 		$el: () => ({ value: 'fixture' }),
 		$$el: () => [1],
 		$store: { getTab: async () => ({}), setTab: async () => {} },
-		CXProject: { scripts: { study: { cfg: { mode } } } },
+		location: { href: 'https://local.test/course' },
+		CXProject: { scripts: { study: { cfg: { mode } }, jfk: { methods: { isJFK: () => false } } } },
 		CXAnalyses: {
 			isInFinalChapter: () => false,
 			isStuckInBreakingMode: async () => false,
+			isInSpecialMode: () => false,
 			isInFinalTab: () => finalTab,
 			getChapterInfos: () => [
 				{ unFinishCount: 0, element: { parentElement: { classList: { contains: () => true } } } },

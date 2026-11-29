@@ -191,25 +191,13 @@ async function main() {
 				resolved: true,
 				searchInfos: [info]
 			};
-			const originalGet = $store.getTab;
-			const originalSet = $store.setTab;
-			let tab: unknown[] = [];
-			$store.getTab = (async () => tab) as any;
-			$store.setTab = (async (_key: string, value: unknown[]) => {
-				tab = value;
-			}) as any;
-			try {
-				await CommonProject.scripts.workResults.methods.update(0, result);
-				assert.deepEqual(await readCached(), []);
-				await BackgroundProject.scripts.data.methods.addQuestionCacheFromWorkResult([result]);
-				assert.deepEqual(await readCached(), []);
-			} finally {
-				$store.getTab = originalGet;
-				$store.setTab = originalSet;
-			}
+			await CommonProject.scripts.workResults.methods.update(0, result);
+			assert.deepEqual(await readCached(), []);
+			await BackgroundProject.scripts.data.methods.addQuestionCacheFromWorkResult([result]);
+			assert.deepEqual(await readCached(), []);
 		});
 	}
-	await test('ordinary answers still enter the memory cache and mixed results exclude only AI sources', async () => {
+	await test('ordinary answers still enter the tab cache and mixed results exclude only AI sources', async () => {
 		const legacy: any = { name: 'ordinary', results: [['question', 'text answer', {}]] };
 		const ai: any = { name: 'AI', results: [['question', 'B', { ai_native: true }]] };
 		assert.equal(isAIQuestionCacheSource(legacy), false);

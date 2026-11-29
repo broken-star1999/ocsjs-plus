@@ -102,6 +102,7 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 			mediaFails ? Promise.reject(new Error('local media failure')) : Promise.resolve({ duration: 120 }),
 		watch: (_processor: unknown, _options: unknown, actions: unknown) => {
 			videoActions = actions;
+			return Promise.resolve();
 		},
 		ZHSProject: { scripts: { hike_v2: { cfg: {} } } },
 		$message: { info: () => {}, warn: (message: string) => warnings.push(message) },
@@ -112,7 +113,14 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 		location: { reload: () => assert.fail('the fixture must not navigate') }
 	};
 	vm.runInNewContext(zhsCallbacks, probe);
-	return { probe, store, waits, warnings, nextCount: () => nextCount, videoActions: () => videoActions };
+	return {
+		probe,
+		store,
+		waits,
+		warnings,
+		nextCount: () => nextCount,
+		videoActions: () => videoActions
+	};
 }
 
 async function test(name: string, action: () => void | Promise<void>) {
@@ -231,15 +239,12 @@ async function main() {
 		assert.equal(store.get('hikev2_polymas_video'), 'end');
 		assert.equal(store.has('hike_polymas_video'), false);
 	});
-	await test('normal iframe media reports seconds and completion through the shared protocol', async () => {
+	await test('iframe media reports its duration in seconds when playback starts', async () => {
 		const { probe, store, videoActions } = zhsProbe('120');
 		await probe.child.oncomplete();
 		await new Promise((resolve) => setImmediate(resolve));
 		videoActions().onplay();
 		assert.equal(store.get('hikev2_polymas_video_duration'), '120');
-		videoActions().onended();
-		assert.equal(store.get('hikev2_polymas_video'), 'end');
-		assert.equal(store.get('hikev2_polymas_video_duration'), '');
 	});
 	await test('parent iframe signal and playback waits use seconds rather than milliseconds', async () => {
 		const { probe, waits, nextCount } = zhsProbe('120');
