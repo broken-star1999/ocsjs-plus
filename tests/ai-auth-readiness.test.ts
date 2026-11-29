@@ -153,6 +153,7 @@ async function studyFixture(workOptions: any, mode: 'manually' | 'next' = 'manua
 		CXProject: { scripts: { study: { cfg: opts } } },
 		inspectAIWorkConfiguration,
 		$message: { info: show, warn: show, success: show },
+		$msgwc: { info: show, warn: show, success: show },
 		$console: { log: () => {}, info: () => {}, warn: () => {}, error: (...args: any[]) => assert.fail(String(args)) },
 		$modal: { alert: () => assert.fail('ordinary local fixture must not alert') },
 		top: { document: topDocument, PCount: { next: () => nextCalls++ } },
