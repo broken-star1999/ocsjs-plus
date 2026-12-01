@@ -2704,20 +2704,35 @@ const JobRunner = {
 					return { finish: false };
 				}
 				// 共用选项题目
-				else if (type === 'common_options') {
-					const boxes = elements.commonOptionsSelectBoxs;
+				else if (type && type === 'common_options') {
 					for (const info of searchInfos) {
-						for (const { answer } of info.results) {
-							const parts = splitAnswer(answer);
-							if (!parts.length || parts.length !== boxes.length) continue;
-							const choices = boxes.map((box, index) => getCXSharedOption(box, parts[index]));
-							if (!choices.every((choice): choice is HTMLElement => !!choice)) continue;
-							for (const choice of choices) {
-								if (choice.classList.contains('check_answer')) continue;
-								choice.click();
-								await $.sleep(200);
+						for (const { answer: ans } of info.results) {
+							const splited_ans = splitAnswer(ans);
+							console.log(splited_ans, elements.commonOptionsSelectBoxs);
+							if (splited_ans.length !== 0 && elements.commonOptionsSelectBoxs.length === splited_ans.length) {
+								if (
+									(info.ai || info.ensemble) &&
+									!elements.commonOptionsSelectBoxs.every((box, index) => getCXSharedOption(box, splited_ans[index]))
+								)
+									continue;
+								//  选择答案
+								for (let index = 0; index < elements.commonOptionsSelectBoxs.length; index++) {
+									const box = elements.commonOptionsSelectBoxs[index];
+									if (splited_ans[index]) {
+										// label列表全是ABCD的选择格子
+										const label = Array.from(box.querySelectorAll<HTMLElement>('label .num_option')).at(
+											getOrderByChar(splited_ans[index])
+										);
+										// 已被选择
+										if (label?.classList.contains('check_answer')) {
+											continue;
+										}
+										label?.click();
+										await $.sleep(200);
+									}
+								}
+								return { finish: true };
 							}
-							return { finish: true };
 						}
 					}
 				}
