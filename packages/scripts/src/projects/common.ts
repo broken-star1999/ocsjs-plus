@@ -64,7 +64,8 @@ import {
 	createStatusBox,
 	createHero,
 	createAnswererModeDropdown,
-	loadingSpinSvg
+	loadingSpinSvg,
+	createConfigResetBtn
 } from '../utils/ui';
 
 const TAB_WORK_RESULTS_KEY = 'common.work-results.results';
@@ -1229,32 +1230,19 @@ export const CommonProject = Project.create({
 					],
 					attrs: { title: '每行一个，随机填入', style: { minWidth: '200px', minHeight: '50px' } },
 					onload(el) {
-						el.addEventListener('change', () => {
+						el.provider.addEventListener('blur', () => {
 							if (String(el.value).trim() === '') {
-								el.value = el.defaultValue;
+								el.reset();
 							}
 						});
-					}
+					},
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				advancedSettings: {
 					...dropdownStyle,
 					defaultValue: false,
 					label: '更多答题设置',
 					attrs: { type: 'checkbox', title: '请谨慎使用高级设置，可能会影响答题效果，小白在未理解的情况下谨慎调整。' }
-				},
-				thread: {
-					showIf: 'common.settings.advancedSettings',
-					elementClassName: 'config-details',
-					label: '同时处理题目数',
-					attrs: {
-						type: 'number',
-						min: 1,
-						step: 1,
-						max: 3,
-						title:
-							'同一时间内答题线程工作的数量（例子：三个线程则代表一秒内同时搜索三道题），过多可能导致题库服务器压力过大，请适当调低。'
-					},
-					defaultValue: 1
 				},
 				imageOptimize: {
 					showIf: 'common.settings.advancedSettings',
@@ -1269,6 +1257,21 @@ export const CommonProject = Project.create({
 					},
 					defaultValue: true
 				},
+				thread: {
+					showIf: 'common.settings.advancedSettings',
+					elementClassName: 'config-details',
+					label: '同时处理题目数',
+					attrs: {
+						type: 'number',
+						min: 1,
+						step: 1,
+						max: 3,
+						title:
+							'同一时间内答题线程工作的数量（例子：三个线程则代表一秒内同时搜索三道题），过多可能导致题库服务器压力过大，请适当调低。'
+					},
+					defaultValue: 1,
+					suffixSlot: (_, el) => createConfigResetBtn(el)
+				},
 				answerWrapperHandlerTimeout: {
 					showIf: 'common.settings.advancedSettings',
 					elementClassName: 'config-details',
@@ -1280,7 +1283,8 @@ export const CommonProject = Project.create({
 						max: 3 * 60,
 						title: '搜题超时时间，单位为秒，超过这个时间直接放弃，进行下一题搜索。'
 					},
-					defaultValue: 120
+					defaultValue: 120,
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				stopSecondWhenFinish: {
 					showIf: 'common.settings.advancedSettings',
@@ -1293,7 +1297,8 @@ export const CommonProject = Project.create({
 						max: 9999,
 						title: '自动答题脚本结束后暂停的时间（方便查看和检查）。'
 					},
-					defaultValue: 1
+					defaultValue: 1,
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				period: {
 					showIf: 'common.settings.advancedSettings',
@@ -1306,23 +1311,33 @@ export const CommonProject = Project.create({
 						max: 60,
 						title: '每道题的搜题间隔时间，不建议太低，避免增加服务器压力。'
 					},
-					defaultValue: 1
+					defaultValue: 1,
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				answerSeparators: {
 					showIf: 'common.settings.advancedSettings',
 					elementClassName: 'config-details',
 					label: '答案分隔符',
 					attrs: {
-						title: "分隔答案的符号，例如：答案1#答案2#答案3，分隔符为 #， 使用英文逗号进行隔开 : ',' "
+						title:
+							'⚠️非开发人员禁止乱改，除非您很清楚自己的行为，否则可能出现答案显示错乱的情况\n- 分隔答案的符号，例如：答案1#答案2#答案3，分隔符为 #\n- 每个分隔符请使用英文逗号(,)进行隔开'
 					},
 					defaultValue: ['===', '#', '---', '###', '|', ';', '；'].join(','),
 					onload(el) {
-						el.addEventListener('change', () => {
+						el.provider.addEventListener('blur', () => {
 							if (String(el.value).trim() === '') {
 								el.value = el.defaultValue;
+							} else {
+								el.value = String(el.value).trim();
+								console.log('String(el.value).split(', ').length', String(el.value).split(',').length);
+								if (String(el.value).split(',').length < 2) {
+									$message.warn('分隔符设置有误，已重置为默认值');
+									el.reset();
+								}
 							}
 						});
-					}
+					},
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				redundanceWordsText: {
 					showIf: 'common.settings.advancedSettings',
@@ -1355,10 +1370,11 @@ export const CommonProject = Project.create({
 						style: { minWidth: '200px', minHeight: '50px' }
 					},
 					onload(el) {
-						el.addEventListener('change', () => {
-							if (String(el.value).trim() === '') el.value = el.defaultValue;
+						el.provider.addEventListener('blur', () => {
+							if (String(el.value).trim() === '') el.reset();
 						});
-					}
+					},
+					suffixSlot: (_, el) => createConfigResetBtn(el)
 				},
 				notification: {
 					separator: '其他',

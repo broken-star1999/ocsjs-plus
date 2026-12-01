@@ -28,10 +28,14 @@ function declaration(file: ts.SourceFile, name: string, kind: 'function' | 'vari
 
 const ykt = sourceFile('../packages/scripts/src/projects/yuketang.ts');
 const work = sourceFile('../packages/scripts/src/utils/work.ts');
+const cx = sourceFile('../packages/scripts/src/projects/cx.ts');
+const workerUtils = sourceFile('../packages/core/src/core/worker/utils.ts');
 const study = sourceFile('../packages/scripts/src/utils/study.ts');
 const strings = sourceFile('../packages/core/src/utils/string.ts');
 const source = [
 	declaration(strings, 'StringUtils', 'class'),
+	declaration(workerUtils, 'getOrderByChar', 'function'),
+	declaration(cx, 'getCXSharedOption', 'function'),
 	declaration(work, 'extractTextWithImages', 'function'),
 	declaration(work, 'removeRedundantWords', 'function'),
 	declaration(ykt, 'YKT_BLANK_INPUT_SELECTOR', 'variable'),
@@ -41,7 +45,7 @@ const source = [
 	declaration(ykt, 'parseYktQuestionType', 'function'),
 	declaration(study, 'waitFor', 'function'),
 	declaration(study, 'waitForElement', 'function'),
-	'globalThis.helpers = { cloneYktForTextExtract, extractYktTitleText, optionExtract, parseYktQuestionType, waitFor, waitForElement };'
+	'globalThis.helpers = { getCXSharedOption, cloneYktForTextExtract, extractYktTitleText, optionExtract, parseYktQuestionType, waitFor, waitForElement };'
 ].join('\n');
 const context: any = { Node, document, setInterval, clearInterval, setTimeout, clearTimeout };
 vm.runInNewContext(
@@ -90,6 +94,7 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 	const waits: { timeout_seconds: number; timeout_message: string }[] = [];
 	const warnings: string[] = [];
 	let nextCount = 0;
+	const navigation: string[] = [];
 	let videoActions: any;
 	const probe: any = {
 		$store: { get: (key: string) => store.get(key), set: (key: string, value: string) => store.set(key, value) },
@@ -104,10 +109,13 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 			videoActions = actions;
 			return Promise.resolve();
 		},
-		ZHSProject: { scripts: { hike_v2: { cfg: {} } } },
+		document,
+		ZHSProject: { scripts: { hike_v2: { cfg: { hikePlaybackRate: '1' }, onConfigChange: () => {} } } },
+		processor: { getCurrentHandel: () => ({ click: () => navigation.push('current') }) },
 		$message: { info: () => {}, warn: (message: string) => warnings.push(message) },
 		$: { sleep: async () => {} },
 		next: async () => {
+			navigation.push('next');
 			nextCount++;
 		},
 		location: { reload: () => assert.fail('the fixture must not navigate') }
@@ -118,6 +126,7 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 		store,
 		waits,
 		warnings,
+		navigation,
 		nextCount: () => nextCount,
 		videoActions: () => videoActions
 	};
@@ -136,6 +145,14 @@ function element(html: string) {
 }
 
 async function main() {
+	await test('CX shared choices reject non-letter and out-of-range answers without selecting another option', () => {
+		const box = element(
+			'<label><span class="num_option">A</span></label><label><span class="num_option">B</span></label>'
+		);
+		assert.equal(helpers.getCXSharedOption(box, 'B'), box.querySelectorAll('.num_option')[1]);
+		for (const invalid of ['Z', 'AB', '无法确定', '?'])
+			assert.equal(helpers.getCXSharedOption(box, invalid), undefined);
+	});
 	await test('LaTeX-only title keeps its source formula without altering the page', () => {
 		const title = element('<img class="kfformula" src="data:image/png;base64,Zm9ybXVsYQ==">');
 		title.querySelector('img')!.setAttribute('data-latex', '\\frac{1}{2}');
@@ -247,13 +264,14 @@ async function main() {
 		assert.equal(store.get('hikev2_polymas_video_duration'), '120');
 	});
 	await test('parent iframe signal and playback waits use seconds rather than milliseconds', async () => {
-		const { probe, waits, nextCount } = zhsProbe('120');
+		const { probe, waits, nextCount, navigation } = zhsProbe('120');
 		await probe.parent();
 		assert.deepEqual(
 			waits.map((wait) => wait.timeout_seconds),
 			[10, 120]
 		);
 		assert.equal(nextCount(), 1);
+		assert.deepEqual(navigation, ['current', 'next']);
 	});
 	await test('invalid iframe media durations retain a bounded fallback', async () => {
 		for (const duration of ['Infinity', 'NaN', '-5', '0']) {
