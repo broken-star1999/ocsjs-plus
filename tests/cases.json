@@ -1087,6 +1087,42 @@
 			"expect": [
 				1
 			]
+		},
+		{
+			"a": "SELECT 专业，AVG（入学成绩），平均分 FROM 学生信息表GROUP BY 专业",
+			"opts": [
+				"A SELECT 专业，AVG（入学成绩）平均分 FROM 学生信息表GROUP BY 专业",
+				"B SELECT 专业，平均分=AVG（入学成绩）FROM 学生信息表GROUP BY 专业",
+				"C SELECT 专业，AVG（入学成绩）AS 平均分 FROM 学生信息表 GROUP BY 专业",
+				"D SELECT 专业，AVG（入学成绩），平均分 FROM 学生信息表GROUP BY 专业"
+			],
+			"expect": [
+				4
+			]
+		},
+		{
+			"a": "b",
+			"opts": [
+				"A选项",
+				"B选项",
+				"C选项",
+				"D选项"
+			],
+			"expect": [
+				2
+			]
+		},
+		{
+			"a": "ab",
+			"opts": [
+				"bbaa",
+				"agca",
+				"bcdf",
+				"ab"
+			],
+			"expect": [
+				4
+			]
 		}
 	],
 	"multiple": [
@@ -1100,6 +1136,94 @@
 			],
 			"expect": [
 				1
+			]
+		},
+		{
+			"a": "PIEIER1 PIEIFR1 PIEACK PIECTRL",
+			"opts": [
+				"A PIEIER1",
+				"B PIEIFR1",
+				"C PIEACK",
+				"D PIECTRL"
+			],
+			"expect": [
+				1,
+				2,
+				3,
+				4
+			]
+		},
+		{
+			"a": "PIEIER1 # PIEIFR1 # PIEACK # PIECTRL",
+			"opts": [
+				"A PIEIER1",
+				"B PIEIFR1",
+				"C PIEACK",
+				"D PIECTRL"
+			],
+			"expect": [
+				1,
+				2,
+				3,
+				4
+			]
+		},
+		{
+			"a": "PIEIER1#PIEIFR1#PIEACK#PIECTRL",
+			"opts": [
+				"A PIEIER1",
+				"B PIEIFR1",
+				"C PIEACK",
+				"D PIECTRL"
+			],
+			"expect": [
+				1,
+				2,
+				3,
+				4
+			]
+		},
+		{
+			"a": "abcd",
+			"opts": [
+				"A选项",
+				"B选项",
+				"C选项",
+				"D选项"
+			],
+			"expect": [
+				1,
+				2,
+				3,
+				4
+			]
+		},
+		{
+			"a": "a, c",
+			"opts": [
+				"A选项",
+				"B选项",
+				"C选项",
+				"D选项"
+			],
+			"expect": [
+				1,
+				3
+			]
+		},
+		{
+			"a": "Abcd",
+			"opts": [
+				"A选项",
+				"B选项",
+				"C选项",
+				"D选项"
+			],
+			"expect": [
+				1,
+				2,
+				3,
+				4
 			]
 		},
 		{
