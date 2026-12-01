@@ -30,6 +30,7 @@ import { CXProject, definedProjects, ICourseProject, IcveMoocProject, ZHSProject
 import { RenderScript } from '../render';
 import { SearchInfosElement } from '../elements/search.infos';
 import { $render } from '../utils/render';
+import { $modalq } from '../utils/modal-queue';
 
 const state = {
 	app: {
@@ -700,16 +701,18 @@ export const BackgroundProject = Project.create({
 							}
 
 							// 软件配置已变更：弹窗询问是否执行同步（默认保留分支修改，10s 倒计时自动关闭）
+							// 弹窗接入全局队列（$modalq）：与其他弹窗互斥展示，倒计时在实际弹出后才开始
 							const shouldSync = await new Promise<boolean>((resolve) => {
 								let settled = false;
 								let countdown = 10;
+								let timer: ReturnType<typeof setInterval> | undefined;
 								const finish = (sync: boolean) => {
 									if (settled) {
 										return;
 									}
 									settled = true;
 									clearInterval(timer);
-									modal?.remove();
+									handle.close();
 									resolve(sync);
 								};
 								const keepButton = h('button', { className: 'base-style-button-secondary' }, (btn) => {
@@ -723,59 +726,70 @@ export const BackgroundProject = Project.create({
 										btn.onclick = () => finish(true);
 									}
 								);
-								const timer = setInterval(() => {
-									countdown--;
-									if (countdown <= 0) {
-										finish(false);
-									} else {
-										keepButton.innerText = `保留我的修改 (${countdown}s)`;
-									}
-								}, 1000);
-								const modal = $modal.confirm({
-									title: '配置同步冲突',
-									maskCloseable: false,
-									width: 600,
-									content: h('div', [
-										$ui.notes([
-											'检测到桌面软件中的 OCS 配置已更新，与当前脚本中的设置不一致：',
-											[h('b', '「执行同步」'), '：使用软件中的配置覆盖当前脚本设置；'],
-											[h('b', '「保留我的修改」'), '：保留当前脚本中的分支修改（默认，倒计时结束后自动选择）。']
-										]),
-										configDiffs.length
-											? h('div', { style: { marginTop: '8px' } }, [
-													h(
-														'div',
-														{ style: { fontWeight: 'bold', marginBottom: '4px' } },
-														`不一致的配置项（${configDiffs.length}）：`
-													),
-													h(
-														'div',
-														{ style: { maxHeight: '200px', overflow: 'auto', fontSize: '12px' } },
-														configDiffs.map((d) =>
-															h(
-																'div',
-																{
-																	style: {
-																		padding: '4px 8px',
-																		marginBottom: '4px',
-																		background: '#f5f5f5',
-																		borderRadius: '4px'
-																	}
-																},
-																[
-																	h('span', { style: { fontWeight: 'bold' } }, d.label + '：'),
-																	h('code', { style: { color: '#67c23a' } }, d.local),
-																	h('span', { style: { margin: '0 4px', color: '#909399' } }, '→'),
-																	h('code', { style: { color: '#e6a23c' } }, d.remote)
-																]
+								const handle = $modalq.confirm(
+									{
+										title: '配置同步冲突',
+										maskCloseable: false,
+										width: 600,
+										content: h('div', [
+											$ui.notes([
+												'检测到桌面软件中的 OCS 配置已更新，与当前脚本中的设置不一致：',
+												[h('b', '「执行同步」'), '：使用软件中的配置覆盖当前脚本设置；'],
+												[h('b', '「保留我的修改」'), '：保留当前脚本中的分支修改（默认，倒计时结束后自动选择）。']
+											]),
+											configDiffs.length
+												? h('div', { style: { marginTop: '8px' } }, [
+														h(
+															'div',
+															{ style: { fontWeight: 'bold', marginBottom: '4px' } },
+															`不一致的配置项（${configDiffs.length}）：`
+														),
+														h(
+															'div',
+															{ style: { maxHeight: '200px', overflow: 'auto', fontSize: '12px' } },
+															configDiffs.map((d) =>
+																h(
+																	'div',
+																	{
+																		style: {
+																			padding: '4px 8px',
+																			marginBottom: '4px',
+																			background: '#f5f5f5',
+																			borderRadius: '4px'
+																		}
+																	},
+																	[
+																		h('span', { style: { fontWeight: 'bold' } }, d.label + '：'),
+																		h('code', { style: { color: '#67c23a' } }, d.local),
+																		h('span', { style: { margin: '0 4px', color: '#909399' } }, '→'),
+																		h('code', { style: { color: '#e6a23c' } }, d.remote)
+																	]
+																)
 															)
 														)
-													)
-											  ])
-											: h('div')
-									]),
-									footer: h('div', [keepButton, syncButton])
-								});
+												  ])
+												: h('div')
+										]),
+										footer: h('div', [keepButton, syncButton])
+									},
+									{
+										id: 'config-sync-conflict',
+										priority: 8,
+										// 弹窗可能在队列中等待其他弹窗关闭，倒计时在实际弹出后才开始
+										onShow: () => {
+											timer = setInterval(() => {
+												countdown--;
+												if (countdown <= 0) {
+													finish(false);
+												} else {
+													keepButton.innerText = `保留我的修改 (${countdown}s)`;
+												}
+											}, 1000);
+										}
+									}
+								);
+								// 兜底：弹窗以其他方式关闭（如被队列丢弃）时按“保留我的修改”处理，避免 Promise 悬挂
+								handle.closed.then(() => finish(false));
 							});
 
 							if (!shouldSync) {
@@ -929,36 +943,43 @@ export const BackgroundProject = Project.create({
 					try {
 						const release = await this.methods.getLastVersion();
 						if (!shouldNotifyPlusRelease(release, infos.script.version, this.cfg.ignoreVersions) || !release) return;
-						const modal = $modal.confirm({
-							title: 'OCS Plus 更新',
-							maskCloseable: false,
-							width: 680,
-							content: h('div', {}, [
-								h('p', '发现新版本：' + release.version + '（当前 ' + infos.script.version + '）'),
-								h('a', { href: release.pageUrl, target: '_blank', rel: 'noopener noreferrer' }, '查看该版本更新日志')
-							]),
-							footer: h('div', [
-								h('button', { className: 'base-style-button-secondary', innerText: '跳过此版本' }, (btn) => {
-									btn.onclick = () => {
-										this.cfg.ignoreVersions = [...this.cfg.ignoreVersions, release.version];
-										modal?.remove();
-									};
-								}),
-								h('button', { className: 'base-style-button-secondary', innerText: '今日不再提示' }, (btn) => {
-									btn.onclick = () => {
-										this.cfg.notToday = today;
-										modal?.remove();
-									};
-								}),
-								h('button', { className: 'base-style-button', innerText: '前往更新' }, (btn) => {
-									btn.onclick = () => {
-										window.open(release.downloadUrl, '_blank', 'noopener,noreferrer');
-										modal?.remove();
-									};
-								})
-							])
-						});
-						modal?.setAttribute('data-plus-update-modal', '');
+						const handle = $modalq.confirm(
+							{
+								title: 'OCS Plus 更新',
+								maskCloseable: false,
+								width: 680,
+								content: h('div', {}, [
+									h('p', '发现新版本：' + release.version + '（当前 ' + infos.script.version + '）'),
+									h('a', { href: release.pageUrl, target: '_blank', rel: 'noopener noreferrer' }, '查看该版本更新日志')
+								]),
+								footer: h('div', [
+									h('button', { className: 'base-style-button-secondary', innerText: '跳过此版本' }, (btn) => {
+										btn.onclick = () => {
+											this.cfg.ignoreVersions = [...this.cfg.ignoreVersions, release.version];
+											handle.close();
+										};
+									}),
+									h('button', { className: 'base-style-button-secondary', innerText: '今日不再提示' }, (btn) => {
+										btn.onclick = () => {
+											this.cfg.notToday = today;
+											handle.close();
+										};
+									}),
+									h('button', { className: 'base-style-button', innerText: '前往更新' }, (btn) => {
+										btn.onclick = () => {
+											window.open(release.downloadUrl, '_blank', 'noopener,noreferrer');
+											handle.close();
+										};
+									})
+								])
+							},
+							{
+								id: 'update-notify',
+								priority: 1,
+								maxDuration: 30,
+								onShow: () => queueMicrotask(() => handle.el?.setAttribute('data-plus-update-modal', ''))
+							}
+						);
 					} catch (error) {
 						console.warn('OCS Plus 更新检查失败', error);
 					}
