@@ -289,12 +289,11 @@ export const YKTProject = Project.create({
 							// 作业任务点：题目在 iframe（#iframeExerciseId -> /v2/web/iframe-exercise）内，
 							// 与主页面同源，可通过 contentDocument 访问
 							if (this.cfg.problemWork) {
-								const exerciseIframe = ($el('.detail-container .lms-graph-exercise iframe[class*=test]') ??
-									$el('.detail-container .lms-graph-exercise iframe#iframeExerciseId')) as
+								const exerciseIframe = $el('.detail-container .lms-graph-exercise iframe[class*=test]') as
 									| HTMLIFrameElement
 									| undefined;
 								if (!exerciseIframe) {
-									$msgwc.warn('作业任务点结构未识别（缺少作业框），跳过自动答题。');
+									$msgwc.warn('作业任务点结构未识别（缺少 iframe');
 								} else if (!exerciseIframe.contentDocument) {
 									$msgwc.warn('作业 iframe 无法访问（可能跨域），跳过自动答题。');
 								} else {
