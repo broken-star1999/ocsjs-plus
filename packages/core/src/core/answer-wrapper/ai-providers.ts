@@ -1,11 +1,15 @@
 import { AIAnswererConfig, AIAuthMode, AIModel, getAIAuthMode, normalizeAIEndpoint, validateAIExtraBody } from './ai';
 import type { AnswererWrapper } from './interface';
 import type { AIEnsembleRule, AISubjectiveRule } from './ai-ensemble';
+import type { DeepSeekSettings } from './deepseek';
+import type { MiMoWebSearchMode } from './mimo';
 
 export interface AIConfiguredModel extends AIModel {
 	enabled: boolean;
 	vision: boolean;
 	extraBody: Record<string, unknown>;
+	deepSeek?: DeepSeekSettings;
+	mimoWebSearch?: MiMoWebSearchMode;
 }
 
 export interface AIProviderSource {
@@ -132,7 +136,9 @@ export function resolveAISelection(state: AIProviderState): AIAnswererConfig | u
 				model: model.id,
 				vision: model.vision,
 				timeoutSeconds: source.timeoutSeconds,
-				extraBody: model.extraBody
+				extraBody: model.extraBody,
+				...(model.deepSeek ? { deepSeek: model.deepSeek } : {}),
+				...(model.mimoWebSearch !== undefined ? { mimoWebSearch: model.mimoWebSearch } : {})
 			};
 	}
 }

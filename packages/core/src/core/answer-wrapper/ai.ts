@@ -3,6 +3,10 @@ import type { SearchInformation } from './interface';
 import { AICallRecord, AI_REASONING_MAX_LENGTH, readAIUsage, updateAICallRecord } from './ai-call-log';
 import { isJudgementOptions, resolveJudgement } from '../worker/resolvers/judgement';
 import { resolveAIQuestionType, AIQuestionType } from './ai-question-type';
+import { applyDeepSeekSettings, checkDeepSeekSettings, readDeepSeekWebResponse } from './deepseek';
+import type { DeepSeekSettings, DeepSeekEffort } from './deepseek';
+import { checkMiMoWebSearch, isMiMoV26Model, readMiMoWebResponse } from './mimo';
+import type { MiMoWebSearchMode } from './mimo';
 
 export const AI_API_KEY_STORAGE = 'ocs.ai.apiKey';
 
@@ -19,6 +23,8 @@ export interface AIAnswererConfig {
 	extraBody?: Record<string, unknown>;
 	label?: string;
 	providerName?: string;
+	deepSeek?: DeepSeekSettings;
+	mimoWebSearch?: MiMoWebSearchMode;
 }
 
 export interface AIModel {
@@ -26,6 +32,8 @@ export interface AIModel {
 	name: string;
 	/** Undefined when an OpenAI-compatible server does not publish modalities. */
 	vision?: boolean;
+	effortLevels?: Exclude<DeepSeekEffort, 'none'>[];
+	defaultEffort?: Exclude<DeepSeekEffort, 'none'>;
 }
 
 /** One real page option, kept intact even when its text contains line breaks or several images. */
@@ -103,8 +111,10 @@ function readAIKey(endpoint: string, sourceId?: string): string {
 /** Only checks local configuration; never makes a network request or exposes a credential. */
 export function getAIConfigurationError(config: AIAnswererConfig): string {
 	try {
-		normalizeAIEndpoint(config.endpoint);
+		const endpoint = normalizeAIEndpoint(config.endpoint);
 		if (!config.model?.trim()) return '模型 ID 为空，请在提供商中重新配置。';
+		if (config.deepSeek) checkDeepSeekSettings(new URL(endpoint), config.model, config.deepSeek);
+		if (config.mimoWebSearch !== undefined) checkMiMoWebSearch(new URL(endpoint), config.model, config.mimoWebSearch);
 		if (getAIAuthMode(config) === 'api-key' && !readAIKey(config.endpoint, config.sourceId)) {
 			return '尚未填写 API Key，请在模型提供商中保存密钥；无需鉴权的自定义接口请选择“无需 API Key”。';
 		}
@@ -196,10 +206,21 @@ export async function listAIModels(endpoint: string, sourceId?: string, authMode
 		if (typeof item?.id !== 'string' || !item.id.trim() || seen.has(item.id)) continue;
 		if (Array.isArray(item.output_modalities) && !item.output_modalities.includes('text')) continue;
 		seen.add(item.id);
+		const effortLevels = Array.isArray(item.effort?.supported_levels)
+			? ([
+					...new Set(
+						item.effort.supported_levels.filter(
+							(level: unknown) => level === 'low' || level === 'high' || level === 'max'
+						)
+					)
+			  ] as Exclude<DeepSeekEffort, 'none'>[])
+			: [];
 		models.push({
 			id: item.id,
 			name: typeof item.name === 'string' && item.name ? item.name : item.id,
-			...(Array.isArray(item.input_modalities) ? { vision: item.input_modalities.includes('image') } : {})
+			...(Array.isArray(item.input_modalities) ? { vision: item.input_modalities.includes('image') } : {}),
+			...(effortLevels.length ? { effortLevels } : {}),
+			...(effortLevels.includes(item.effort?.default_level) ? { defaultEffort: item.effort.default_level } : {})
 		});
 	}
 	if (!models.length) throw new Error('接口没有返回可用的文本模型，请检查密钥权限');
@@ -281,12 +302,12 @@ function answerRules(type: AIQuestionType, groupedOptions = false): string[] {
 	];
 	if (type === 'single')
 		return [
-			'本题为单选题。只返回一个大写选项字母，例如 {"answers":["D"],"uncertain":false}。即使题干提及其他题型，也不得改变本题类型。',
+			'本题为单选题。answers 只包含一个元素，值为一个大写选项字母，例如 {"answers":["D"],"uncertain":false}。即使题干提及其他题型，也不得改变本题类型。',
 			...choiceRules
 		];
 	if (type === 'multiple')
 		return [
-			'本题为多选题。将所选字母按 A 到 Z 顺序合并为一个字符串，例如 {"answers":["AC"],"uncertain":false}，不得重复。即使题干提及其他题型，也不得改变本题类型。',
+			'本题为多选题。answers 只包含一个元素，值为所选大写字母按 A 到 Z 排序合并的字符串，不得重复字母。例如 {"answers":["AC"],"uncertain":false}。即使题干提及其他题型，也不得改变本题类型。',
 			...choiceRules
 		];
 	if (type === 'judgement')
@@ -301,7 +322,7 @@ function answerRules(type: AIQuestionType, groupedOptions = false): string[] {
 		];
 	return [
 		'本次未取得明确的网页题型。仅当所选内容明确给出题型或完整选项时再确定作答形式，不能凭题干中偶然出现的题型词改判。',
-		'完整单选返回一个大写选项字母，多选将所选字母排序合并为一个字符串；明确的对错判断返回“正确”或“错误”；填空按空位顺序返回，简答返回完整答案。选项、题型或图片不明确时返回 {"answers":[],"uncertain":true}。'
+		'在 answers 中，单选填入一个大写选项字母，多选填入一个由所选大写字母按 A 到 Z 排序合并的字符串。对错判断填入“正确”或“错误”。填空按空位顺序逐项填入，简答填入完整答案。选项、题型或图片不明确时返回 {"answers":[],"uncertain":true}。'
 	];
 }
 
@@ -363,11 +384,14 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 		throw new Error('未取得有效的网页填写位置数量，本题未请求 AI。');
 	}
 	validateAIQuestionContent(question, type, images.length);
-	const host = new URL(normalizeAIEndpoint(config.endpoint)).hostname;
+	const endpoint = new URL(normalizeAIEndpoint(config.endpoint));
+	const host = endpoint.hostname;
+	if (config.deepSeek) checkDeepSeekSettings(endpoint, config.model, config.deepSeek);
+	if (config.mimoWebSearch !== undefined) checkMiMoWebSearch(endpoint, config.model, config.mimoWebSearch);
+	const webSearch = config.deepSeek?.webSearch || config.mimoWebSearch !== undefined;
+	const extra = validateAIExtraBody(config.extraBody || {});
 	// Enable only documented official endpoints/models; compatible gateways remain opt-in.
-	const jsonMode =
-		host === 'api.deepseek.com' ||
-		(host === 'api.xiaomimimo.com' && /^mimo-v2\.6-(?:flash|pro|pro-ultraspeed)$/.test(config.model.trim()));
+	const jsonMode = host === 'api.deepseek.com' || (host === 'api.xiaomimimo.com' && isMiMoV26Model(config.model));
 	const optionCount = question.option_count ?? question.option_items?.length;
 	const text = JSON.stringify({
 		type,
@@ -382,10 +406,16 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 		...(question.model_reports ? { model_reports: question.model_reports } : {})
 	});
 	return {
-		...validateAIExtraBody(config.extraBody || {}),
+		...(config.deepSeek ? applyDeepSeekSettings(extra, config.deepSeek) : extra),
+		...(config.mimoWebSearch
+			? {
+					tools: [{ type: 'web_search', max_keyword: 3, limit: 1, force_search: config.mimoWebSearch === 'force' }],
+					tool_choice: 'auto'
+			  }
+			: {}),
 		model: config.model.trim(),
 		stream: false,
-		...(jsonMode && !config.extraBody?.response_format ? { response_format: { type: 'json_object' } } : {}),
+		...(jsonMode && !webSearch && !extra.response_format ? { response_format: { type: 'json_object' } } : {}),
 		messages: [
 			{
 				role: 'system',
@@ -398,6 +428,13 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 						: []),
 					'接口如返回独立的思考内容，请优先使用简体中文；数学公式、代码和选项原文保持原样。',
 					'仅返回 JSON：{"answers":["答案"],"uncertain":false}，不要解释或 Markdown。',
+					...(webSearch
+						? [
+								(config.mimoWebSearch === 'force'
+									? '请先使用联网工具核对再作答。'
+									: '需要实时资料时请使用联网工具核对。') + '正文只输出上面的 JSON，引用由工具返回。'
+						  ]
+						: []),
 					...(type === 'unknown' ? [] : ['用户消息的 type 字段由程序确定，优先遵守该题型，不要根据题干内容重新分类。']),
 					...answerRules(type, question.option_items !== undefined),
 					...(question.option_items !== undefined
@@ -409,7 +446,7 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 					...(type === 'completion' && question.blank_count !== undefined
 						? [
 								`网页实际只有 ${question.blank_count} 个填写位置，answers 必须恰好包含 ${question.blank_count} 个字符串。`,
-								'blank_count 是实际输入框数量，优先于题干中的下划线、括号或示意空白；同一个待填值在题干重复出现时，不要重复输出答案。'
+								'blank_count 以实际输入框为准，题干中的下划线、括号或示意空白不会额外增加答案数量。若多个实际输入框的答案相同，每个输入框仍须各返回一个字符串。'
 						  ]
 						: []),
 					'遇到信息不足、看不清图片或无法确定答案，返回 {"answers":[],"uncertain":true}。',
@@ -557,7 +594,25 @@ export async function searchAIAnswer(
 		);
 		record.usage = readAIUsage(response?.usage);
 		const choice = response?.choices?.[0];
-		const reasoning = choice?.message?.reasoning_content;
+		let reasoning = choice?.message?.reasoning_content;
+		if (config.deepSeek?.webSearch) {
+			const web = readDeepSeekWebResponse(choice?.message, response?.usage?.server_tool_use, Boolean(response?.error));
+			info.ai.webSearch = web.search;
+			reasoning = web.reasoning;
+			if (response?.error) throw new Error('DeepSeek 联网请求没有生成完整回答。');
+		} else if (config.mimoWebSearch) {
+			const search = readMiMoWebResponse(
+				choice?.message?.annotations,
+				response?.usage?.web_search_usage,
+				Boolean(response?.error)
+			);
+			info.ai.webSearch = search;
+			if (response?.error) throw new Error('MiMo 联网请求没有生成完整回答。');
+			if (config.mimoWebSearch === 'force' && search.status === 'unused') {
+				search.status = 'failed';
+				throw new Error('MiMo 未返回联网搜索记录，请检查小米控制台的联网服务插件。');
+			}
+		}
 		if (typeof reasoning === 'string' && reasoning.trim()) {
 			info.ai.reasoning = reasoning.slice(0, AI_REASONING_MAX_LENGTH);
 			info.ai.reasoningTruncated = reasoning.length > AI_REASONING_MAX_LENGTH;

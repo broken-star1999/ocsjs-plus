@@ -36,7 +36,7 @@ async function main() {
 	assert.equal(buildAIRequest(config, question).model, 'test-model');
 	assert.equal(buildAIRequest(config, question).stream, false);
 	assert.match(String(buildAIRequest(config, question).messages[0].content), /思考内容.*简体中文/);
-	assert.match(String(buildAIRequest(config, question).messages[0].content), /本题为单选题。只返回一个大写选项字母/);
+	assert.match(String(buildAIRequest(config, question).messages[0].content), /本题为单选题。answers 只包含一个元素/);
 	assert.doesNotMatch(String(buildAIRequest(config, question).messages[0].content), /本题为多选题|本题为判断题/);
 	assert.doesNotMatch(JSON.stringify(buildAIRequest(config, question)), /option_indices|option_items/);
 	assert.equal(

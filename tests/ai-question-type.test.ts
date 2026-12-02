@@ -90,6 +90,19 @@ async function main() {
 				{ type: 'text' }
 			);
 	});
+	await test('MiMo search is accepted only for supported models on the official Chat Completions endpoint', () => {
+		const question = { type: 'single', title: '题干' };
+		const official = { ...config, endpoint: 'https://api.xiaomimimo.com/v1', model: 'mimo-v2.6-flash' };
+		assert.throws(
+			() => buildAIRequest({ ...official, endpoint: config.endpoint, mimoWebSearch: 'auto' }, question),
+			/小米官方接口/
+		);
+		assert.throws(
+			() => buildAIRequest({ ...official, model: 'mimo-v2.5-pro', mimoWebSearch: 'force' }, question),
+			/MiMo V2\.6/
+		);
+		assert.throws(() => buildAIRequest({ ...official, mimoWebSearch: 'unknown' as 'auto' }, question), /联网方式无效/);
+	});
 	await test('request and parser use the same recovered type, while preserving the original selection', async () => {
 		const runtime = globalThis as any;
 		let sent: any;

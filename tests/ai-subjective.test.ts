@@ -130,6 +130,7 @@ async function main() {
 	await test('two real fields may legitimately have identical answers; they must not be deduplicated', async () => {
 		const fixture = await fillFixture(2, ['26', '26']);
 		assert.equal(body(0).blank_count, 2);
+		assert.match(JSON.parse(requests[0].data).messages[0].content, /答案相同，每个输入框仍须各返回一个字符串/);
 		assert.equal(fixture.result.finish, true);
 		assert.deepEqual(
 			fixture.fields.map((field) => field.value),

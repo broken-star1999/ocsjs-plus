@@ -1,3 +1,5 @@
+import type { AIWebSearch } from './web-search';
+
 export interface AICallRecord {
 	id: string;
 	startedAt: number;
@@ -16,6 +18,7 @@ export interface AICallDetails {
 	call: AICallRecord;
 	reasoning?: string;
 	reasoningTruncated?: boolean;
+	webSearch?: AIWebSearch;
 }
 
 export const AI_REASONING_MAX_LENGTH = 20_000;
