@@ -35,11 +35,21 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 		assert.ok(rect.width >= 40 && rect.width <= 64);
 		return rect;
 	}
+	async function minimizeAtLogo() {
+		const logo = await panel.locator('header > .logo').boundingBox();
+		await minimize.click();
+		const rect = await iconOnly();
+		near(rect.x + rect.width / 2, logo.x + logo.width / 2);
+		near(rect.y + rect.height / 2, logo.y + logo.height / 2);
+		return rect;
+	}
 
 	await page.setViewportSize({ width: 1180, height: 830 });
 	await tools.click();
 	await button('恢复默认').click();
 	await tools.click();
+	await minimizeAtLogo();
+	await icon.click();
 	const initial = await panel.boundingBox();
 	await drag(grip('se'), -74, -90);
 	const small = await panel.boundingBox();
@@ -70,8 +80,7 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await button('搜题').click();
 	const draft = panel.getByPlaceholder('输入题干，或读取网页划选');
 	await draft.fill('最小化前的输入');
-	await minimize.click();
-	const floating = await iconOnly();
+	const floating = await minimizeAtLogo();
 	await drag(icon, 560 - floating.x, 235 - floating.y);
 	const dragged = await iconOnly();
 	near(dragged.x, 560);
@@ -90,19 +99,21 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	const restored = await panel.boundingBox();
 	for (const field of ['x', 'y', 'width', 'height']) near(restored[field], sized[field]);
 
-	await minimize.click();
-	const again = await iconOnly();
-	near(again.x, dragged.x);
-	near(again.y, dragged.y);
+	await drag(panel.locator('h1'), 1174 - restored.x - restored.width, -35);
+	const rightAligned = await panel.boundingBox();
+	near(rightAligned.x + rightAligned.width, 1174);
+	const again = await minimizeAtLogo();
 	await drag(icon, 1148 - again.x, 0);
 	const docked = await iconOnly();
 	near(docked.x + docked.width, 1174);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await icon.waitFor();
-	await iconOnly();
+	const afterReload = await iconOnly();
+	near(afterReload.x, docked.x);
+	near(afterReload.y, docked.y);
 	await icon.click();
 	const persisted = await panel.boundingBox();
-	for (const field of ['x', 'y', 'width', 'height']) near(persisted[field], sized[field]);
+	for (const field of ['x', 'y', 'width', 'height']) near(persisted[field], rightAligned[field]);
 	await tools.click();
 	assert.equal(await slider.inputValue(), '160');
 	await tools.click();
@@ -121,8 +132,7 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	const touched = await panel.boundingBox();
 	near(touched.width, narrow.width - 30);
 	near(touched.height, narrow.height - 40);
-	await minimize.click();
-	const mini = await iconOnly();
+	const mini = await minimizeAtLogo();
 	await drag(icon, 180 - mini.x, 230 - mini.y, true);
 	const centered = await iconOnly();
 	near(centered.x, 180);
@@ -154,6 +164,6 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await tools.click();
 	await button('恢复默认').click();
 	console.log(
-		'Window drag, edge/corner resize, content zoom, movable icon, live background answer, restore, persistence and touch all pass.'
+		'Window drag, resize, zoom, minimize at the title-bar logo, icon docking, background answer, restore, persistence and touch all pass.'
 	);
 };
