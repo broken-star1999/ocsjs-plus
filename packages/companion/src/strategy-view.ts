@@ -1,7 +1,20 @@
 /* global GM_getValue, GM_setValue, GM_deleteValue */
 import { modelChoices } from './models-view';
 import { Bank, Settings, bankKey, checkEndpoint, objectiveRules, subjectiveRules, updateSettings } from './settings';
-import { ViewContext, badge, button, check, el, errorMessage, field, input, numberInput, section, select } from './ui';
+import {
+	ViewContext,
+	badge,
+	button,
+	check,
+	el,
+	errorMessage,
+	field,
+	icon,
+	input,
+	numberInput,
+	pageHeading,
+	select
+} from './ui';
 
 export function createStrategyView(ctx: ViewContext) {
 	let openBanks = false;
@@ -156,19 +169,29 @@ export function createStrategyView(ctx: ViewContext) {
 		const advanced = settings.mode === 'ensemble';
 		const modes = el(
 			'div',
-			'segmented',
+			'mode-picker',
 			...(
 				[
 					['single', '普通模式'],
 					['ensemble', '联合答题']
 				] as const
 			).map(([id, label]) => {
-				const control = button(label, id === settings.mode ? 'chosen' : '', () => patch({ mode: id }));
+				const control = button('', id === settings.mode ? 'chosen' : '', () => patch({ mode: id }));
+				control.append(
+					icon(id === 'single' ? 'search' : 'models'),
+					el(
+						'span',
+						'mode-text',
+						el('strong', '', label),
+						el('small', '', id === 'single' ? '单模型答一次' : '多次作答再决策')
+					)
+				);
+				control.setAttribute('aria-label', label);
 				control.setAttribute('aria-pressed', String(id === settings.mode));
 				return control;
 			})
 		);
-		const content = el('div', 'stack', section('作答策略'), modes);
+		const content = el('div', 'stack', pageHeading('作答策略'), modes);
 		const withPlaceholder: [string, string][] = [
 			['', choices.length ? '请选择模型' : '请先添加并启用模型'],
 			...choices
@@ -185,7 +208,7 @@ export function createStrategyView(ctx: ViewContext) {
 			const calls = participants.reduce((total, model) => total + model.threads, 0);
 			const votes = el(
 				'div',
-				'card',
+				'card votes',
 				el('div', 'spread', el('h3', '', '参与模型'), badge(`每题并行 ${calls} 次`, 'violet'))
 			);
 			for (const assignment of participants) {
@@ -227,24 +250,25 @@ export function createStrategyView(ctx: ViewContext) {
 			objective.onchange = () => patch({ rule: objective.value as Settings['rule'] });
 			const subjective = select(Object.entries(subjectiveRules), settings.subjective);
 			subjective.onchange = () => patch({ subjective: subjective.value as Settings['subjective'] });
-			const rules = el(
-				'div',
-				'card',
-				el('h3', '', '答案采用规则'),
-				field('客观题', objective),
-				field('主观题', subjective)
-			);
+			const objectiveGroup = el('div', 'rule-group', field('客观题', objective, '适用于单选、多选和判断。'));
+			const subjectiveHint = {
+				manual: '填空和简答保留各次回答，供你核对。',
+				selected: '填空和简答采用指定参与模型的回答。',
+				summary: '填空和简答先由参与模型分别作答，再交给总结模型核对。'
+			}[settings.subjective];
+			const subjectiveGroup = el('div', 'rule-group', field('主观题', subjective, subjectiveHint));
+			const rules = el('div', 'card rule-card', el('h3', '', '答案采用规则'), objectiveGroup, subjectiveGroup);
 			if (settings.rule.includes('confidence')) {
 				const rate = numberInput(settings.threshold, 51, 100);
 				rate.onchange = () => {
 					if (rate.reportValidity() && Number.isInteger(rate.valueAsNumber)) patch({ threshold: rate.valueAsNumber });
 				};
-				rules.append(field('最低一致率（%）', rate, '一致率表示回答有多一致。'));
+				objectiveGroup.append(field('最低一致率（%）', rate, '客观题中，相同答案占全部作答次数的比例。'));
 			}
 			if (settings.rule.includes('summary') || settings.subjective === 'summary') {
 				const summary = select(withPlaceholder, settings.summary);
 				summary.onchange = () => patch({ summary: summary.value });
-				rules.append(field('总结模型', summary, '进入总结时，会额外发起一次请求。'));
+				rules.append(field('总结模型', summary, '进入总结时，额外请求一次模型核对原题和候选答案。'));
 			}
 			if (settings.subjective === 'selected') {
 				const preferred = select(
@@ -252,7 +276,7 @@ export function createStrategyView(ctx: ViewContext) {
 					settings.subjectiveModel
 				);
 				preferred.onchange = () => patch({ subjectiveModel: preferred.value });
-				rules.append(field('优先采用', preferred));
+				subjectiveGroup.append(field('优先采用', preferred));
 			}
 			content.append(votes, rules);
 		}

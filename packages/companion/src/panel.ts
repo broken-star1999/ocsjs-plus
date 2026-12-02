@@ -17,7 +17,7 @@ import { createModelsView, modelChoices } from './models-view';
 import { Settings, pairingSecret, readSecret, readSettings, settingsKey, updateSettings } from './settings';
 import { createStrategyView } from './strategy-view';
 import { attachWindowLayout } from './window-layout';
-import { area, badge, button, check, copyText, el, errorMessage, field, section, select } from './ui';
+import { area, badge, button, check, copyText, el, errorMessage, field, icon, pageHeading, select } from './ui';
 import style from './panel.css';
 
 const tabs = [
@@ -49,8 +49,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	host.id = 'ocs-plus-companion';
 	const root = host.attachShadow({ mode: 'closed' });
 	const navigation = el('nav', 'nav');
-	navigation.setAttribute('aria-label', '搭档设置');
-	const content = el('div', 'content');
+	navigation.setAttribute('aria-label', '搭档导航');
+	const content = el('main', 'content');
 	const notice = el('div', 'notice');
 	notice.setAttribute('role', 'status');
 	notice.hidden = true;
@@ -62,6 +62,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	panel.hidden = true;
 	const close = button('×', 'close', () => show(false));
 	close.setAttribute('aria-label', '关闭搭档面板');
+	close.title = '关闭面板';
 	const minimize = button('−', 'close minimize', () => {
 		layout.minimize();
 		show(false);
@@ -78,7 +79,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		minimize,
 		close
 	);
-	panel.append(head, navigation, notice, content);
+	panel.append(head, notice, el('div', 'workspace', navigation, content));
 	if ('replaceSync' in CSSStyleSheet.prototype) {
 		const sheet = new CSSStyleSheet();
 		sheet.replaceSync(style);
@@ -89,6 +90,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	const layout = attachWindowLayout(panel, head, launcher);
 	let tab: Tab = 'connect';
 	let activeRecord = '';
+	let reviewOnly = false;
 	let timer: ReturnType<typeof setTimeout>;
 	let pending = false;
 	let queuedRefresh = false;
@@ -99,7 +101,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	let expanded = new Set<string>();
 	const tabButtons = new Map(
 		tabs.map(([id, label]) => {
-			const link = button(label, '', () => go(id));
+			const link = button(label, '', () => go(id), id);
 			navigation.append(link);
 			return [id, link];
 		})
@@ -122,6 +124,10 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	}
 
 	function go(next: Tab) {
+		if (tab !== next) {
+			clearTimeout(timer);
+			notice.hidden = true;
+		}
 		tab = next;
 		content.scrollTop = 0;
 		refresh();
@@ -144,6 +150,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		const received = Boolean(lastBridge());
 		connection.textContent = !settings.enabled ? '已暂停' : received ? '已连通' : '待连接';
 		connection.classList.toggle('online', received && settings.enabled);
+		connection.classList.toggle('paused', !settings.enabled);
 	}
 
 	function refresh() {
@@ -155,6 +162,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			else item.removeAttribute('aria-current');
 		}
 		const previousScroll = content.scrollTop;
+		const historyScroll = content.querySelector('.history')?.scrollTop;
 		const view =
 			tab === 'connect'
 				? connectView(settings)
@@ -165,6 +173,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				: views[tab](settings);
 		content.replaceChildren(view);
 		content.scrollTop = previousScroll;
+		const history = content.querySelector('.history');
+		if (history && historyScroll !== undefined) history.scrollTop = historyScroll;
 	}
 
 	async function copy(value: string, success: string) {
@@ -187,29 +197,43 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			: paired
 			? '等待原版 OCS 发来题目'
 			: '连接原版 OCS';
-		const copyConfig = button('复制题库配置', 'primary', async () => {
-			try {
-				const data = createOCSConfig(pairingSecret());
-				await copyText(data);
-				refresh();
-				announce('已复制，打开原版 OCS 的题库配置并粘贴。');
-			} catch {
-				showConfig = true;
-				refresh();
-				announce('剪贴板不可用，可以手动复制配置。', true);
-			}
-		});
+		const copyConfig = button(
+			'复制题库配置',
+			'primary',
+			async () => {
+				try {
+					const data = createOCSConfig(pairingSecret());
+					await copyText(data);
+					refresh();
+					announce('已复制，打开原版 OCS 的题库配置并粘贴。');
+				} catch {
+					showConfig = true;
+					refresh();
+					announce('剪贴板不可用，可以手动复制配置。', true);
+				}
+			},
+			'copy'
+		);
 		const show = button(showConfig ? '收起配置' : '查看配置', 'hero-link', () => {
 			pairingSecret();
 			showConfig = !showConfig;
 			refresh();
 		});
+		show.setAttribute('aria-expanded', String(showConfig));
+		const art = el('span', 'connection-art');
+		art.setAttribute('aria-hidden', 'true');
 		const hero = el(
-			'div',
+			'section',
 			'hero',
-			badge(received ? `最近接收 ${timeFormat.format(received)}` : '原版题库连接', 'hero-badge'),
+			art,
 			el('h2', '', title),
-			el('p', '', '原版发题，搭档查题并把答案送回。'),
+			el(
+				'p',
+				'',
+				received
+					? `上次接收题目于 ${timeFormat.format(received)}。`
+					: '把搭档添加到原版题库，就能在课程页调用自己的模型。'
+			),
 			el('div', 'actions', copyConfig, show)
 		);
 		if (showConfig) {
@@ -225,41 +249,43 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			updateSettings((current) => ({ ...current, enabled: toggle.control.checked }));
 			refresh();
 		};
+		const setupStep = (done: boolean, name: string, hint: string, action?: HTMLElement) =>
+			el('li', done ? 'complete' : '', el('div', 'grow', el('strong', '', name), el('p', 'muted', hint)), action);
 		return el(
 			'div',
 			'stack',
 			hero,
 			el(
 				'section',
-				'card',
-				section('接入步骤'),
+				'card setup-card',
+				el('h3', '', '接入步骤'),
 				el(
 					'ol',
 					'steps',
-					el('li', '', el('strong', '', '设置模型'), el('p', 'muted', '添加提供商、保存密钥，至少启用一个模型。')),
-					el(
-						'li',
-						'',
-						el('strong', '', '导入题库配置'),
-						el('p', 'muted', '在原版 OCS 的通用 → 全局设置 → 题库配置中粘贴。配置会触发原版的脚本代码提示。')
+					setupStep(
+						enabled > 0,
+						'设置模型',
+						enabled ? `已启用 ${enabled} 个模型。` : '添加提供商并启用至少一个模型。',
+						button(enabled ? '管理模型' : '添加模型', 'secondary compact', () => go('models'))
 					),
-					el(
-						'li',
-						'',
-						el('strong', '', '在原版发起搜题'),
-						el('p', 'muted', '在原版的通用 → 在线搜题试查一次。收到题目后，搭档会显示已连通。')
+					setupStep(Boolean(received), '导入题库配置', '在原版「通用 → 全局设置 → 题库配置」粘贴并保存。'),
+					setupStep(
+						Boolean(received),
+						'从原版试查一道题',
+						'进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。',
+						received ? button('查看记录', 'quiet compact', () => go('log')) : undefined
 					)
-				),
-				el('p', 'muted pairing-note', '原版题库的 HTTP 检测会显示连接失败。以搭档的实际搜题记录为准。')
+				)
 			),
 			el(
-				'div',
-				'card',
+				'section',
+				'card receiver',
+				toggle.view,
 				el(
-					'div',
-					'spread',
-					toggle.view,
-					button(enabled ? '管理模型' : '添加模型', 'secondary', () => go('models'))
+					'details',
+					'help',
+					el('summary', '', '为什么原版显示“连接失败”？'),
+					el('p', 'muted', '原版会用 HTTP 探测题库。搭档通过浏览器接收题目，请以实际搜题记录为准。')
 				)
 			)
 		);
@@ -278,15 +304,20 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		questionType.onchange = () => {
 			type = questionType.value;
 		};
-		const pick = button('读取网页划选', 'secondary', () => {
-			const found = selectedText();
-			if (!found) {
-				announce('请先在网页中划选题目文字或图片。', true);
-				return;
-			}
-			selection = found;
-			refresh();
-		});
+		const pick = button(
+			'读取网页划选',
+			'tool-button',
+			() => {
+				const found = selectedText();
+				if (!found) {
+					announce('请先在网页中划选题目文字或图片。', true);
+					return;
+				}
+				selection = found;
+				refresh();
+			},
+			'selection'
+		);
 		pick.addEventListener('pointerdown', (event) => event.preventDefault());
 		const images = el('div', 'previews');
 		for (const image of selection.images) {
@@ -333,27 +364,30 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				announce(errorMessage(error), true);
 			}
 		};
-		const search = button(pending ? '正在准备…' : '开始搜题', 'primary');
+		const search = button(pending ? '正在准备…' : '开始搜题', 'primary', undefined, 'search');
 		search.type = 'submit';
 		search.disabled = pending;
 		const form = el(
 			'form',
-			'card search-form',
+			'search-form',
 			el(
 				'div',
-				'actions',
-				pick,
-				button('添加图片', 'secondary', () => file.click()),
-				file
+				'composer',
+				field('题目', title),
+				images,
+				el(
+					'div',
+					'composer-tools',
+					pick,
+					button('添加图片', 'tool-button', () => file.click(), 'image'),
+					file
+				)
 			),
-			field('题目', title),
-			field('题型', questionType),
-			field('选项（可选）', optionText),
-			images,
+			el('div', 'card search-options', field('题型', questionType), field('选项（可选）', optionText)),
 			selection.images.length > 0 && !settings.imageInput && el('p', 'muted', '请在策略中允许题目图片。'),
 			el(
 				'div',
-				'actions',
+				'actions form-actions',
 				search,
 				button('清空', 'quiet', () => {
 					selection = { text: '', images: [] };
@@ -375,6 +409,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				const question = await prepareManualQuestion(selection, type, options, settings.imageInput);
 				const finished = jobs.manual(question);
 				activeRecord = '';
+				reviewOnly = false;
 				go('log');
 				await finished;
 			} catch (error) {
@@ -384,7 +419,18 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				if (tab === 'search') refresh();
 			}
 		};
-		return el('div', 'stack', section('手动搜题', '可以只在搭档里查看结果。'), form);
+		return el('div', 'stack', pageHeading('手动搜题', '粘贴题干，或从课程页面划选文字和图片。'), form);
+	}
+
+	function disclosure(key: string, label: string, body: HTMLElement, className = '') {
+		const details = el('details', className, el('summary', '', label), body);
+		details.open = expanded.has(key);
+		details.ontoggle = () => {
+			if (!details.isConnected) return;
+			if (details.open) expanded.add(key);
+			else expanded.delete(key);
+		};
+		return details;
 	}
 
 	function candidateView(record: JobRecord, entry: Candidate, index: number) {
@@ -441,18 +487,11 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 						)
 					);
 				}
-				items.append(el('details', '', el('summary', '', `查看 ${web.sources.length} 个来源`), list));
+				items.append(disclosure(`sources:${record.id}:${index}`, `查看 ${web.sources.length} 个来源`, list));
 			}
 		}
 		if (entry.reasoning) {
-			const details = el('details', '', el('summary', '', '模型思考'), el('p', 'answer-text', entry.reasoning));
-			const key = `${record.id}:${index}`;
-			details.open = expanded.has(key);
-			details.ontoggle = () => {
-				if (details.open) expanded.add(key);
-				else expanded.delete(key);
-			};
-			items.append(details);
+			items.append(disclosure(`reasoning:${record.id}:${index}`, '模型思考', el('p', 'answer-text', entry.reasoning)));
 		}
 		if (entry.answer)
 			items.append(
@@ -471,25 +510,64 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 
 	function recordsView() {
 		const records = readRecords();
-		const current = records.find((record) => record.id === activeRecord) || records[0];
+		const review = records.filter((record) => record.status === 'review');
+		const visible = reviewOnly ? review : records;
+		const current = visible.find((record) => record.id === activeRecord) || visible[0];
 		const clear = button('清除记录', 'quiet', () => {
 			if (confirm('清除搭档中已结束的搜题记录？')) {
 				clearRecords();
 				activeRecord = '';
+				reviewOnly = false;
 				expanded = new Set();
 				refresh();
 			}
 		});
-		const list = el('div', 'stack', el('div', 'spread', section('搜题记录'), records.length > 0 && clear));
-		if (!current) return el('div', 'stack', list, el('div', 'empty', '收到原版题目或手动搜题后，记录会出现在这里。'));
+		const view = el('div', 'stack', pageHeading('搜题记录', undefined, records.length ? clear : undefined));
+		if (!records.length) {
+			view.append(
+				el(
+					'div',
+					'empty',
+					icon('log'),
+					el('h3', '', '还没有搜题记录'),
+					el('p', 'muted', '从原版 OCS 查题，或在搭档中发起第一次搜题。'),
+					button('去搜题', 'secondary', () => go('search'))
+				)
+			);
+			return view;
+		}
+		const filters = el('div', 'record-filters');
+		for (const onlyReview of [false, true]) {
+			const filter = button(onlyReview ? '待核对' : '全部', 'filter', () => {
+				reviewOnly = onlyReview;
+				content.querySelector('.history')?.scrollTo(0, 0);
+				refresh();
+				content.querySelector<HTMLButtonElement>('.filter[aria-pressed="true"]')?.focus({ preventScroll: true });
+			});
+			filter.append(el('span', 'count', String(onlyReview ? review.length : records.length)));
+			filter.setAttribute('aria-pressed', String(onlyReview === reviewOnly));
+			filters.append(filter);
+		}
+		view.append(filters);
+		if (!current) {
+			view.append(el('div', 'empty', icon('log'), el('h3', '', '当前没有待核对的题目')));
+			return view;
+		}
 		const rows = el('div', 'history');
-		for (const record of records) {
+		rows.setAttribute('aria-label', '历史题目');
+		rows.setAttribute('role', 'group');
+		for (const record of visible) {
 			const row = button('', `history-row ${current.id === record.id ? 'selected' : ''}`, () => {
 				activeRecord = record.id;
 				refresh();
+				content.querySelector<HTMLButtonElement>('.history-row.selected')?.focus({ preventScroll: true });
 			});
 			row.setAttribute('aria-pressed', String(current.id === record.id));
-			row.append(el('span', 'ellipsis grow', record.title), badge(statuses[record.status], record.status));
+			row.append(
+				el('span', 'row-dot'),
+				el('span', 'ellipsis grow', record.title),
+				badge(statuses[record.status], record.status)
+			);
 			rows.append(row);
 		}
 		const live = current.status === 'running' || Boolean(current.reviewUntil && current.reviewUntil > Date.now());
@@ -498,11 +576,15 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			current.site,
 			timeFormat.format(current.started)
 		].join(' · ');
+		const firstLine = current.title.split('\n', 1)[0];
+		const shortTitle = firstLine.length > 100 ? firstLine.slice(0, 99) + '…' : firstLine;
 		const result = el(
 			'article',
 			'card result',
 			el('div', 'spread', el('small', 'muted', meta), badge(statuses[current.status], current.status)),
-			el('h3', 'answer-text', current.title),
+			el('h3', 'answer-text', shortTitle),
+			shortTitle !== current.title &&
+				disclosure('question:' + current.id, '查看完整题目', el('p', 'answer-text', current.title), 'full-question'),
 			el('p', 'muted', current.message)
 		);
 		if (current.imageCount) result.append(el('small', 'muted', `${current.imageCount} 张题目图片`));
@@ -513,23 +595,31 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			progress.setAttribute('aria-label', '模型答题进度');
 			result.append(progress, el('small', 'muted', `已返回 ${progress.value} / ${progress.max}`));
 		}
+		if (current.answer)
+			result.append(
+				el(
+					'div',
+					'answer-box',
+					el('strong', '', '采用的答案'),
+					el('div', 'answer-text', current.answer),
+					button('复制答案', 'answer-copy', () => copy(current.answer!, '答案已复制。'), 'copy')
+				)
+			);
 		if (current.vote)
 			result.append(
 				badge(`一致 ${current.vote.count} / ${current.vote.total} · 阈值 ${current.vote.threshold}%`, 'violet')
 			);
-		if (current.answer)
-			result.append(el('div', 'answer-box', el('strong', '', '结果'), el('div', 'answer-text', current.answer)));
 		if (live && current.reviewUntil)
 			result.append(
 				el('p', 'review-note', `原版仍在等待，可在 ${timeFormat.format(current.reviewUntil)} 前选一份候选。`)
 			);
 		const actions = el('div', 'actions');
-		if (current.answer) actions.append(button('复制答案', 'secondary', () => copy(current.answer!, '答案已复制。')));
 		if (live) actions.append(button('跳过本题', 'quiet', () => jobs.act({ id: current.id, kind: 'skip' })));
 		if (!live && current.retry)
 			actions.append(
 				button('重新查题', 'quiet', () => {
 					activeRecord = '';
+					reviewOnly = false;
 					jobs.manual(current.retry!).catch((error) => announce(errorMessage(error), true));
 					refresh();
 				})
@@ -555,7 +645,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 					...current.candidates.map((entry, index) => candidateView(current, entry, index))
 				)
 			);
-		return el('div', 'stack', list, rows, result);
+		view.append(el('div', 'records-layout', rows, result));
+		return view;
 	}
 
 	root.addEventListener('keydown', (event) => {

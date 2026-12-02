@@ -80,7 +80,8 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 		await icon.screenshot({
 			path: path.join(process.env.OCS_COMPANION_SCREENSHOTS, 'minimized-icon.png'),
 			omitBackground: true,
-			style: 'html, body { background: transparent !important; } html > :not(#ocs-plus-companion) { visibility: hidden !important; }'
+			style:
+				'html, body { background: transparent !important; } html > :not(#ocs-plus-companion) { visibility: hidden !important; }'
 		});
 	}
 	await whileMinimized();
@@ -137,6 +138,21 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await button('恢复默认').click();
 	assert.equal(await slider.inputValue(), '100');
 	assert.equal(await panel.getAttribute('data-positioned'), null);
+	await tools.click();
+	await page.setViewportSize({ width: 1180, height: 830 });
+	await drag(grip('e'), -222, 0);
+	const smallNav = await panel.getByRole('navigation').boundingBox();
+	assert.ok(smallNav.width > smallNav.height, 'resizing a desktop window also moves the navigation below the page');
+	await tools.click();
+	await slider.press('End');
+	await tools.click();
+	for (const name of ['接入', '模型', '策略', '搜题', '记录']) {
+		await button(name).click();
+		const horizontalGap = await panel.locator('main').evaluate((e) => e.scrollWidth - e.clientWidth);
+		assert.ok(horizontalGap <= 1, `${name} overflowed the narrow 160% window by ${horizontalGap}px`);
+	}
+	await tools.click();
+	await button('恢复默认').click();
 	console.log(
 		'Window drag, edge/corner resize, content zoom, movable icon, live background answer, restore, persistence and touch all pass.'
 	);

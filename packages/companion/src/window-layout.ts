@@ -63,13 +63,19 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 	let iconPosition = layout.icon && point(layout.icon) ? layout.icon : undefined;
 	let mini = layout.minimized ? iconPosition : undefined;
 	let zoom = typeof layout.zoom === 'number' && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
-	const toggle = button('窗口', 'window-toggle', () => {
-		tools.hidden = !tools.hidden;
-		toggle.setAttribute('aria-expanded', String(!tools.hidden));
-	});
+	const toggle = button(
+		'',
+		'window-toggle',
+		() => {
+			tools.hidden = !tools.hidden;
+			toggle.setAttribute('aria-expanded', String(!tools.hidden));
+		},
+		'window'
+	);
 	toggle.setAttribute('aria-label', '窗口设置');
+	toggle.append(el('span', 'window-label', '窗口'));
 	toggle.setAttribute('aria-expanded', 'false');
-	toggle.title = '调整内容缩放或恢复窗口布局';
+	toggle.title = '窗口设置 · 缩放与布局';
 	head.insertBefore(toggle, head.querySelector('.minimize') || head.lastElementChild);
 	head.tabIndex = 0;
 	head.title = '拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。';

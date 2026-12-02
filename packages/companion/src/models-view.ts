@@ -26,7 +26,7 @@ import type {
 	AIProviderState
 } from '../../core/src/core/answer-wrapper/ai-providers';
 import { answerParts } from './answers';
-import { Settings, checkEndpoint, presets, readSettings, updateSettings } from './settings';
+import { Settings, checkEndpoint, presets, updateSettings } from './settings';
 import {
 	ViewContext,
 	area,
@@ -38,7 +38,7 @@ import {
 	field,
 	input,
 	numberInput,
-	section,
+	pageHeading,
 	select
 } from './ui';
 
@@ -83,12 +83,14 @@ function updateProviders(change: (providers: AIProviderState) => AIProviderState
 export function createModelsView(ctx: ViewContext) {
 	let editor: { id: string; preset?: Preset } | undefined;
 	let editingModel: string | undefined;
+	let pickerOpen = false;
 	const catalogs: Record<string, AIModel[]> = {};
 	let pending = false;
 	const testing = new Set<string>();
 	const go = (next?: typeof editor) => {
 		editor = next;
 		editingModel = undefined;
+		pickerOpen = false;
 		ctx.refresh();
 	};
 
@@ -351,13 +353,13 @@ export function createModelsView(ctx: ViewContext) {
 		open.setAttribute('aria-expanded', String(isOpen));
 		const card = el(
 			'article',
-			'card',
+			'card provider-card',
 			el(
 				'div',
 				'provider-row',
 				el('span', `provider-mark ${preset.id}`, preset.glyph),
 				el('div', 'grow', el('h3', '', source.name), el('small', 'muted ellipsis', new URL(source.endpoint).host)),
-				badge(`${enabled} 个可用`, enabled ? 'positive' : ''),
+				badge(`已启用 ${enabled} 个`, enabled ? 'positive' : ''),
 				open
 			)
 		);
@@ -407,8 +409,8 @@ export function createModelsView(ctx: ViewContext) {
 			}
 		}
 		if (!isOpen) return card;
+		if (editingModel === undefined) card.append(providerEditor(source, editor!));
 		card.append(
-			providerEditor(source, editor!),
 			el(
 				'div',
 				'actions',
@@ -469,26 +471,51 @@ export function createModelsView(ctx: ViewContext) {
 	}
 
 	return (settings: Settings) => {
+		const sources = settings.providers.sources;
+		const adding = Boolean(editor?.preset && !sources.some((source) => source.id === editor?.id));
+		const add = button(
+			pickerOpen ? '收起选择' : '添加提供商',
+			'secondary',
+			() => {
+				pickerOpen = !pickerOpen;
+				if (pickerOpen) {
+					editor = undefined;
+					editingModel = undefined;
+				}
+				ctx.refresh();
+			},
+			'plus'
+		);
+		add.setAttribute('aria-expanded', String(pickerOpen));
 		const list = el(
 			'div',
 			'stack',
-			section('模型提供商', '配置兼容接口、密钥和模型。'),
-			el(
-				'div',
-				'presets',
-				...presets.map((preset) => {
-					const pick = button(preset.label, 'preset', () => go({ id: crypto.randomUUID(), preset }));
-					pick.prepend(el('span', `provider-mark ${preset.id}`, preset.glyph));
-					pick.setAttribute('aria-label', `添加 ${preset.label} 提供商`);
-					return pick;
-				})
+			pageHeading(
+				'模型提供商',
+				sources.length
+					? `${sources.length} 个提供商 · ${modelChoices(settings.providers).length} 个模型已启用`
+					: '选择提供商，连接自己的模型接口。',
+				sources.length && !adding ? add : undefined
 			)
 		);
-		if (editor?.preset && !readSettings().providers.sources.some((source) => source.id === editor?.id)) {
+		if ((!sources.length || pickerOpen) && !adding) {
+			list.append(
+				el(
+					'div',
+					'presets',
+					...presets.map((preset) => {
+						const pick = button(preset.label, 'preset', () => go({ id: crypto.randomUUID(), preset }));
+						pick.prepend(el('span', `provider-mark ${preset.id}`, preset.glyph));
+						pick.setAttribute('aria-label', `添加 ${preset.label} 提供商`);
+						return pick;
+					})
+				)
+			);
+		}
+		if (adding && editor) {
 			list.append(providerEditor(undefined, editor));
 		}
-		for (const source of settings.providers.sources) list.append(providerCard(source));
-		if (!settings.providers.sources.length && !editor) list.append(el('div', 'empty', '选择上方的提供商开始配置。'));
+		for (const source of sources) list.append(providerCard(source));
 		return list;
 	};
 }

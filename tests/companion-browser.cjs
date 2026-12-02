@@ -85,6 +85,7 @@ function fakeManager(namespace, metadata, officialVersion) {
 			key: request.headers?.Authorization,
 			question,
 			optionItems: input.option_items,
+			reports: input.model_reports?.map((report) => report.answers),
 			images: Array.isArray(text) ? text.filter((part) => part.type === 'image_url').length : 0,
 			tools: config?.tools,
 			toolChoice: config?.tool_choice,
@@ -125,7 +126,16 @@ function fakeManager(namespace, metadata, officialVersion) {
 				['可回收材料', ['CA']],
 				['非空字符串的布尔值', ['B']],
 				['两个空分别', ['杭州', '浙江']],
-				['变量需要命名', [input.model_reports ? '便于阅读和维护。' : '变量名帮助读者理解数据的用途。']]
+				[
+					'变量需要命名',
+					[
+						input.model_reports
+							? '便于阅读和维护。'
+							: config.model === 'atlas-v2'
+							? '清楚描述变量的意义。'
+							: '变量名帮助读者理解数据的用途。'
+					]
+				]
 			];
 			const answers = typeFixtures.find(([part]) => question.includes(part))?.[1] ?? [answer];
 			payload = {
@@ -265,7 +275,18 @@ async function run() {
 		const closePanel = button('关闭搭档面板');
 		const screenshot = (name) => screenshots && pane.screenshot({ path: path.join(screenshots, name + '.png') });
 		await openPanel.click();
+		const nav = panel.getByRole('navigation', { name: '搭档导航' });
+		const content = pane.locator('main');
+		const hasHorizontalOverflow = () => content.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
+		assert.equal(await nav.getByRole('button').count(), 5);
+		const rail = await nav.boundingBox();
+		assert.ok(rail.height > rail.width && rail.x + rail.width <= (await content.boundingBox()).x + 1);
 		await screenshot('connection');
+		await button('记录').click();
+		await pane.getByRole('heading', { name: '还没有搜题记录' }).waitFor();
+		await button('去搜题').click();
+		await pane.getByRole('heading', { name: '手动搜题' }).waitFor();
+		await button('接入').click();
 		await button('复制题库配置').click();
 		const config = await fromCompanion('clipboardFixture');
 		assert.ok(config.includes('localhost:0') && !config.includes(mockKey));
@@ -308,13 +329,14 @@ async function run() {
 				.getByRole('button', { name: '添加', exact: true })
 				.click();
 		}
-		await pane.getByText('3 个可用').waitFor();
+		await pane.getByText('已启用 3 个', { exact: true }).waitFor();
 		await panel
 			.locator('.model-row')
 			.filter({ hasText: 'swift-v1' })
 			.getByRole('button', { name: '测试', exact: true })
 			.click();
 		await pane.getByText('swift-v1 连通，测试题答对了。').waitFor();
+		await pane.locator('.provider-row').getByRole('button', { name: '收起' }).click();
 		await screenshot('models');
 
 		const nativeAsk = (question, options = {}) =>
@@ -431,6 +453,8 @@ async function run() {
 		const originalResult = await page.getByText(/搜索到 [01] 个结果/).innerText();
 		assert.match(originalResult, /搜索到 1 个结果/, await pane.locator('.result').innerText());
 		assert.match(await pane.locator('.answer-box').innerText(), /\bB\b/);
+		await pane.getByText('查看完整题目', { exact: true }).click();
+		assert.match(await pane.locator('.full-question p').innerText(), /frozenset/);
 		const pythonRequests = await fromCompanion(
 			'networkFixture.filter(call => call.question.includes("Python语句print"))'
 		);
@@ -466,14 +490,42 @@ async function run() {
 		await add.selectOption({ label: '演示模型服务 · atlas-v2' });
 		const voted = await fromOriginal(nativeAsk(question('多模型投票')));
 		assert.deepEqual(voted.picked, ['蓝色']);
-		await panel.getByLabel('客观题').selectOption('summary');
-		await panel.getByLabel('总结模型', { exact: true }).selectOption({ label: '演示模型服务 · reviewer-v3' });
+		await threshold.fill('100');
+		await threshold.press('Tab');
 		await subjective.selectOption('summary');
+		await panel.getByLabel('总结模型', { exact: true }).selectOption({ label: '演示模型服务 · reviewer-v3' });
+		if (screenshots) await pane.locator('.rule-card').screenshot({ path: path.join(screenshots, 'answer-rules.png') });
+		const beforeSummary = await fromCompanion('networkFixture.length');
 		assert.deepEqual((await fromOriginal(nativeAsk(short))).picked, ['便于阅读和维护。']);
+		const summaryCalls = await fromCompanion(
+			`networkFixture.slice(${beforeSummary}).filter(call => call.question.includes("变量需要命名")).map(({model, reports}) => ({model, reports}))`
+		);
+		assert.deepEqual(
+			summaryCalls
+				.slice(0, -1)
+				.map((call) => call.model)
+				.sort(),
+			['atlas-v2', 'swift-v1', 'swift-v1', 'swift-v1']
+		);
+		assert.equal(summaryCalls.at(-1).model, 'reviewer-v3');
+		assert.equal(summaryCalls.at(-1).reports.length, 4);
+		assert.equal(new Set(summaryCalls.at(-1).reports.flat()).size, 2);
+		await button('记录').click();
+		await pane.locator('.answer-box').getByText('便于阅读和维护。').waitFor();
+		assert.equal(
+			await pane
+				.locator('.result')
+				.getByText(/一致.*阈值/)
+				.count(),
+			0
+		);
+		await button('策略').click();
+		await panel.getByLabel('客观题').selectOption('summary');
 		await subjective.selectOption('manual');
 		console.log(
 			'Multiple choice, reversed true/false labels, multi-blank and short answer pass lookup and native resolution.'
 		);
+		await content.evaluate((element) => element.scrollTo(0, 0));
 		await screenshot('strategy');
 		const summary = await fromOriginal(nativeAsk(question('总结模型核对')));
 		assert.deepEqual(summary.picked, ['紫色']);
@@ -498,6 +550,9 @@ async function run() {
 		await button('记录').click();
 		const awaiting = inFrame(nativeAsk(question('人工核对题'), { config }));
 		await panel.getByText(/原版仍在等待/).waitFor();
+		await panel.getByRole('button', { name: /^待核对\s*\d+$/ }).click();
+		assert.ok((await pane.locator('.history-row .badge').allTextContents()).every((status) => status === '待核对'));
+		await panel.getByRole('button', { name: /^全部\s*\d+$/ }).click();
 		await panel.getByRole('button', { name: '采用并回传' }).first().click();
 		assert.deepEqual((await awaiting).picked, ['蓝色']);
 		const leaving = fromOriginal(nativeAsk(question('跳过请求')));
@@ -545,6 +600,7 @@ async function run() {
 		);
 		assert.deepEqual(img.picked, ['蓝色']);
 		await button('搜题').click();
+		await screenshot('search');
 		await page.evaluate(() => {
 			const range = document.createRange();
 			range.selectNode(document.getElementById('clip'));
@@ -559,6 +615,7 @@ async function run() {
 		console.log('Native image forwarding and manual page selection pass.');
 
 		await button('模型').click();
+		await button('添加提供商').click();
 		await panel.getByRole('button', { name: /添加 DeepSeek 提供商/ }).click();
 		await panel.getByLabel('API Key', { exact: true }).fill(mockKey);
 		await button('保存并读取模型').click();
@@ -621,6 +678,7 @@ async function run() {
 		console.log('DeepSeek search, custom thinking effort, sources, and no-search indication pass.');
 
 		await button('模型').click();
+		await button('添加提供商').click();
 		await panel.getByRole('button', { name: '添加 MiMo 提供商', exact: true }).click();
 		await panel.getByLabel('API Key', { exact: true }).fill(mockKey);
 		await button('保存并读取模型').click();
@@ -690,7 +748,17 @@ async function run() {
 		await button('接入').click();
 		const box = await pane.boundingBox();
 		assert.ok(box.width <= 390 && box.height <= 600);
+		const bottomNav = await nav.boundingBox();
+		assert.ok(
+			bottomNav.width > bottomNav.height &&
+				bottomNav.y >= (await content.boundingBox()).y + (await content.boundingBox()).height - 1
+		);
 		await screenshot('mobile');
+		for (const name of ['模型', '策略', '搜题', '记录', '接入']) {
+			await button(name).click();
+			assert.equal(await nav.getByRole('button', { name }).getAttribute('aria-current'), 'page');
+			assert.equal(await hasHorizontalOverflow(), false, 'Horizontal overflow on mobile: ' + name);
+		}
 		assert.deepEqual(errors, []);
 		console.log('Mobile layout passes.');
 		await require('./companion-window.cjs')(page, devtools, async () => {

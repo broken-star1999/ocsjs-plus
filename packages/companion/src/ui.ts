@@ -8,9 +8,18 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
 	return element;
 }
 
-export function button(text: string, className = '', action?: (event: MouseEvent) => void) {
+type Icon = 'connect' | 'models' | 'strategy' | 'search' | 'log' | 'copy' | 'window' | 'image' | 'selection' | 'plus';
+
+export function icon(name: Icon) {
+	const mark = el('span', 'glyph glyph-' + name);
+	mark.setAttribute('aria-hidden', 'true');
+	return mark;
+}
+
+export function button(text: string, className = '', action?: (event: MouseEvent) => void, symbol?: Icon) {
 	const element = el('button', className, text);
 	element.type = 'button';
+	if (symbol) element.prepend(icon(symbol));
 	if (action) element.addEventListener('click', action);
 	return element;
 }
@@ -63,8 +72,8 @@ export function numberInput(value: number, min: number, max: number) {
 	return control;
 }
 
-export function section(title: string, info?: string) {
-	return el('div', 'section-heading', el('h2', '', title), info && el('p', 'muted', info));
+export function pageHeading(title: string, info?: string, action?: HTMLElement) {
+	return el('div', 'page-heading', el('div', 'grow', el('h2', '', title), info && el('p', 'muted', info)), action);
 }
 
 export function badge(text: string, state = '') {
