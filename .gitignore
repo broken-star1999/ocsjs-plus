@@ -147,6 +147,9 @@ dist/
 # 测试生成的图片输出
 tests/image/
 
+# Captured course text stays on the machine that saved it.
+/tests/fixtures/chaoxing-work/local/
+
 # 开发工具
 .codebuddy/
 

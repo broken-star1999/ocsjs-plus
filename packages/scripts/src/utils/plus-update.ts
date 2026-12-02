@@ -23,7 +23,7 @@ function stableVersion(value: string) {
 	return version;
 }
 
-function readPlusVersion(source: string): string {
+function readPlusVersion(source: string, expectedNamespace: string): string {
 	const header =
 		/^\s*\/\/[ \t]+==UserScript==[ \t]*\r?\n([\s\S]*?)\r?\n\/\/[ \t]+==\/UserScript==[ \t]*(?:\r?\n|$)/.exec(
 			source
@@ -31,7 +31,7 @@ function readPlusVersion(source: string): string {
 	if (!header) throw new Error('OCS Plus 版本文件格式错误。');
 
 	const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
-	if (namespace !== PLUS_REPO_URL) throw new Error('版本文件的更新来源与 OCS Plus 仓库不符。');
+	if (namespace !== expectedNamespace) throw new Error('版本文件的更新来源与当前脚本不符。');
 
 	const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
 	if (versions.length !== 1) throw new Error('OCS Plus 版本文件缺少唯一的版本号。');
@@ -62,12 +62,16 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 	});
 }
 
-export async function getLatestPlusRelease(): Promise<PlusRelease | undefined> {
-	const metadata = await requestRelease(PLUS_VERSION_URL, 'GET');
+export async function getStableUserscriptVersion(url: string, namespace: string): Promise<string | undefined> {
+	const metadata = await requestRelease(url, 'GET');
 	if (metadata.status === 404) return;
 	if (metadata.status !== 200) throw new Error('读取版本文件失败：GitHub HTTP ' + metadata.status);
+	return readPlusVersion(metadata.responseText, namespace);
+}
 
-	const version = readPlusVersion(metadata.responseText);
+export async function getLatestPlusRelease(): Promise<PlusRelease | undefined> {
+	const version = await getStableUserscriptVersion(PLUS_VERSION_URL, PLUS_REPO_URL);
+	if (!version) return;
 	const tag = 'v' + version;
 	const downloadUrl = PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js';
 	const installer = await requestRelease(downloadUrl, 'HEAD');

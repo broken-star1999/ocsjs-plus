@@ -3,7 +3,7 @@ import { AIQuestion, getAIQuestionOptionTexts, searchAIAnswer } from '../../core
 import { canonicalEnsembleAnswers, searchAIEnsemble } from '../../core/src/core/answer-wrapper/ai-ensemble';
 import { createAIAnswererWrappers } from '../../core/src/core/answer-wrapper/ai-providers';
 import { resolveAIQuestionType } from '../../core/src/core/answer-wrapper/ai-question-type';
-import type { SearchInformation } from '../../core/src/core/answer-wrapper/interface';
+import type { Result, SearchInformation } from '../../core/src/core/answer-wrapper/interface';
 import { normalizeStringKeepSign } from '../../core/src/core/utils/string';
 import { isJudgementOptions, resolveJudgement } from '../../core/src/core/worker/resolvers/judgement';
 import { splitAnswer } from '../../core/src/core/worker/utils';
@@ -149,12 +149,12 @@ export function replyAnswer(question: Question, proposed: string[]): string | un
 		}
 		return;
 	}
-	// The official fill path expects a separator-delimited string and sometimes renders it into an HTML editor.
-	if (
-		parts.some((part) => /[#|;；]|===|---/.test(part)) ||
-		(type === 'completion' && question.blank_count !== undefined && parts.length !== question.blank_count)
-	)
-		return;
+	if (type === 'completion') {
+		if (question.blank_count !== undefined && parts.length !== question.blank_count) return;
+		// Both the native fill resolver and its online search panel decode this array once.
+		return JSON.stringify(parts);
+	}
+	if (parts.some((part) => /[#|;；]|===|---/.test(part))) return;
 	return parts.join('#');
 }
 
@@ -204,7 +204,7 @@ function queryBank(bank: Bank, question: AIQuestion): Promise<unknown> {
 	});
 }
 
-function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): string | undefined {
+function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): Result | undefined {
 	const data = atPath(response, bank.itemsPath);
 	const rows = Array.isArray(data) ? data : [data];
 	for (const row of rows) {
@@ -217,8 +217,14 @@ function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): string
 		const raw = atPath(row, bank.answerPath);
 		const group = Array.isArray(raw) ? raw : typeof raw === 'string' ? splitAnswer(raw) : [raw];
 		if (group.every((item) => typeof item === 'string' || typeof item === 'number')) {
-			const answer = replyAnswer(question, group.map(String));
-			if (answer) return answer;
+			const parts = group.map((item) => String(item).trim());
+			const answer = replyAnswer(question, parts);
+			if (answer)
+				return {
+					question: question.title,
+					answer,
+					extra_data: { answers: resolveAIQuestionType(question) === 'completion' ? parts : [answer] }
+				};
 		}
 	}
 }
@@ -233,21 +239,10 @@ export async function lookup(
 			if (question.signal?.aborted) throw new Error('已停止搜题。');
 			onBank(bank.name, '查询中');
 			try {
-				const answer = bankAnswer(bank, await queryBank(bank, question), question);
-				if (answer) {
+				const result = bankAnswer(bank, await queryBank(bank, question), question);
+				if (result) {
 					onBank(bank.name, '已匹配');
-					return {
-						name: bank.name,
-						results: [
-							{
-								question: question.title,
-								answer,
-								extra_data: {
-									answers: resolveAIQuestionType(question) === 'completion' ? splitAnswer(answer) : [answer]
-								}
-							}
-						]
-					};
+					return { name: bank.name, results: [result] };
 				}
 				onBank(bank.name, '没有匹配答案');
 			} catch (error) {

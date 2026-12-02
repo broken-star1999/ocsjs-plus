@@ -4,7 +4,9 @@
 
 ## 安装与接入
 
-公开试用包已有固定安装地址，后续正式版也从这里更新。[安装 OCS Plus 搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)
+搭档使用独立的正式更新通道。通过固定地址安装后，脚本管理器会按自己的更新设置检查后续版本。[安装 OCS Plus 搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)
+
+从 0.1.6 起，点搭档标题栏的版本号即可进入 **接入 → 版本更新**。进入或返回课程页时，搭档会自动检查，成功后 24 小时内复用结果。发现新版时，收起的搭档图标会亮一个提示点，面板会提供 **更新到新版本** 的安装入口。也可以随时点 **检查更新**。此处的自动检查开关只控制搭档面板，油猴自己的检查频率由油猴设置决定。
 
 搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
 
@@ -42,7 +44,7 @@
 
 ### 让多个模型回答主观题，再由模型总结
 
-在 **策略 → 联合答题** 添加参与模型、设置每个模型的同题次数。在 **答案采用规则** 里把 **主观题** 选为 **由总结模型决定**，再选择 **总结模型**。例如 A 答两次、B 答一次，总结模型会收到原题和三份候选，再发起一次作答。最终答案和各份候选都能在 **记录** 中查看。
+在 **策略 → 联合答题** 添加参与模型、设置每个模型的同题次数。在 **答案采用规则** 里把 **主观题** 选为 **由总结模型决定**，再选择 **总结模型**。例如 A 答两次、B 答一次，搭档等三次请求结束，再把原题和三份候选按配置顺序发给总结模型。每份候选带有模型名称、各空答案，模型返回的思考内容或请求错误也会随附。总结模型可以给出与多数候选不同的答案。最终答案和各份候选都能在 **记录** 中查看。
 
 填空和简答走主观题规则。**最低一致率** 只影响客观题，表示全部作答中给出相同答案的比例。即使客观题设为 100%，措辞不同的简答候选也可交给总结模型。主观题还可以选择 **人工选择** 或 **采用指定模型**。
 
@@ -69,3 +71,13 @@
 在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
 
 浏览器回归测试需要 Chrome 或 Edge，以及官方 OCS 5.7.1 或 5.8.0 的 `ocs.user.js`。将 5.7.1 安装包保存到 `.temp/companion-official-5.7.1.user.js`，或将 `OCS_ORIGINAL_SCRIPT` 指向要测试的安装包。运行 `npm run test:companion`。测试会校验原版文件的 SHA-256，在临时浏览器中加载课程和模型夹具。[官方 OCS 5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) · [官方 OCS 5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0)
+
+### 重放学习通整页作业
+
+用浏览器打开示例 HTML 可以离线查看和试填。运行 `npm run test:companion` 时，浏览器会从作业页启动原版 OCS，逐题请求搭档，并检查每道题实际选中的选项、填空框的值和编辑区显示的文字。测试在本机重放模型回复。[查看模拟作业文件](../tests/fixtures/chaoxing-work/sample.html)
+
+这张卷子有 10 道单选和 10 道填空。第 4 题只有三个可选项，三次候选和总结都无法作答时，应当留空。第 11 和 19 题各有两个输入框，要检查两个答案是否按顺序写入。第 12 题的题干有两处空白，页面只有一个输入框，要检查原版如何将两段答案写进同一个框。
+
+仓库里的示例使用另写的题目，沿用采集到的题目节点和输入框结构。本机 `tests/fixtures/chaoxing-work/local/` 内的 `chapter-8.html` 保留采集时的题文，`chapter-8-replies.json` 保存按题对应的候选和总结答案。两份文件在一起时，同一条测试命令会再跑一遍原题。该目录已加入 Git 忽略规则。
+
+原版请求填写时，搭档把每个空的答案作为一个字符串放进 JSON 数组。例如只有一个空且答案是 Python 空列表时，搭档回传 `["[]"]`，编辑框显示 `[]`。某个空含有 `#` 或 `|` 时，这些字符也会保留。模型明确表示不确定且没有候选答案时，该题留空。

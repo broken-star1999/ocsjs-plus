@@ -16,6 +16,7 @@ import {
 import { createModelsView, modelChoices } from './models-view';
 import { Settings, pairingSecret, readSecret, readSettings, settingsKey, updateSettings } from './settings';
 import { createStrategyView } from './strategy-view';
+import { companionRelease, createUpdateSection } from './updates';
 import { attachWindowLayout } from './window-layout';
 import { area, badge, button, check, copyText, el, errorMessage, field, icon, pageHeading, select } from './ui';
 import style from './panel.css';
@@ -70,11 +71,25 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	minimize.setAttribute('aria-label', '最小化搭档面板');
 	minimize.title = '最小化';
 	const connection = el('span', 'connect-status');
+	const version = button('v' + companionRelease.current, 'version-chip', () => {
+		go('connect');
+		updateSection.scrollIntoView({ block: 'nearest' });
+		updateSection.querySelector('button')?.focus({ preventScroll: true });
+	});
+	const updateSection = createUpdateSection((newer) => {
+		version.textContent = newer ? '有新版' : 'v' + companionRelease.current;
+		version.title = newer ? '发现搭档 v' + newer : '查看搭档版本与更新';
+		version.setAttribute('aria-label', version.title);
+		version.classList.toggle('available', !!newer);
+		launcher.classList.toggle('update-available', !!newer);
+		launcher.title = newer ? '搭档有新版本 v' + newer : '打开 OCS Plus 搭档';
+	});
 	const head = el(
 		'header',
 		'top',
 		el('span', 'logo'),
 		el('h1', 'grow', 'OCS Plus ', el('span', '', '搭档')),
+		version,
 		connection,
 		minimize,
 		close
@@ -287,7 +302,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 					el('summary', '', '为什么原版显示“连接失败”？'),
 					el('p', 'muted', '原版会用 HTTP 探测题库。搭档通过浏览器接收题目，请以实际搜题记录为准。')
 				)
-			)
+			),
+			updateSection
 		);
 	}
 
