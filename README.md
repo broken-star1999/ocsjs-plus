@@ -1,127 +1,88 @@
-<div align="center">
-  <img src="docs/assets/readme-hero.svg" width="100%" alt="OCS Plus：模型协作、图文搜题与人工决策">
-  <br><br>
-  <p><strong>基于 OCS 的可扩展网课助手</strong></p>
-  <p>接入自己的模型，让图文搜题、联合答题与人工核对连接在一起。</p>
-  <p>
-    <a href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js"><img src="docs/assets/button-install.svg" width="168" height="45" alt="安装最新正式版"></a>
-    <a href="docs/usage.md"><img src="docs/assets/button-guide.svg" width="168" height="45" alt="打开使用指南"></a>
-    <a href="https://github.com/broken-star1999/ocsjs-plus/releases"><img src="docs/assets/button-releases.svg" width="168" height="45" alt="查看版本与下载"></a>
-    <a href="https://github.com/broken-star1999/ocsjs-plus/issues"><img src="docs/assets/button-issues.svg" width="168" height="45" alt="提交问题反馈"></a>
-  </p>
-  <p>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-68E0CB?labelColor=101725" alt="MIT License"></a>
-    <a href="docs/usage.md"><img src="https://img.shields.io/badge/API-OpenAI_Compatible-8CA7FF?labelColor=101725" alt="OpenAI 兼容接口"></a>
-    <a href="https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml"><img src="https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml/badge.svg?branch=feat%2Fai-answerer" alt="构建与测试状态"></a>
-  </p>
-</div>
+<p align="center"><img src="docs/assets/readme-hero.svg" width="100%" alt="OCS Plus · 多模型协作、图文搜题与人工核对"></p>
 
-<p align="center">
-  <a href="#快速开始">快速开始</a> · <a href="#界面预览">界面预览</a> · <a href="docs/usage.md">配置说明</a> · <a href="CHANGELOG.md">更新记录</a> · <a href="https://docs.ocsjs.com">原版文档</a>
-</p>
+**OCS Plus** 支持题库优先、单模型多次作答和多模型投票。遇到分歧时，你可以查看每个候选答案，再决定采用哪一个。
 
-## 从接入模型，到核对答案
-
-OCS Plus 保留 [OCS](https://github.com/ocsjs/ocsjs) 的课程平台适配和原有题库流程，在此基础上增加 AI 模型接入与答案处理。普通模式轻量使用，高级模式按需组合。
+## 选择安装方式
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>01 · 模型自由组合</h3>
-      <p>DeepSeek、MiMo、OpenAI 与自定义兼容服务。独立管理提供商、模型列表和请求参数。</p>
+      <h3>整合版</h3>
+      <p>只装一个脚本。课程适配、题库和模型设置都在 OCS Plus 面板里。</p>
+      <p><a href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js"><img src="docs/assets/button-install.svg" width="250" alt="安装 OCS Plus 整合版"></a></p>
+      <p>正式版 · <a href="docs/usage.md">使用指南</a></p>
     </td>
     <td width="50%" valign="top">
-      <h3>02 · 同题多次核对</h3>
-      <p>多模型联合答题，也支持单模型多次作答。分别设置参与模型与同题请求次数。</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>03 · 分歧交给人工</h3>
-      <p>客观题与主观题独立决策，查看候选答案和调用详情。已接入页面可采用答案或重做单题。</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>04 · 文字图片一起搜</h3>
-      <p>划选网页文字与图片，先预览、再发送。图片输入由实际支持识图的模型完成。</p>
+      <h3>搭档版</h3>
+      <p>保留官方 OCS。另装搭档，把它生成的配置粘到原版题库里，就能接入 AI。</p>
+      <p><a href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js"><img src="docs/assets/button-companion.svg" width="250" alt="安装 OCS Plus 搭档版"></a></p>
+      <p>公开试用 · <a href="docs/companion.md#安装与接入">原版接入指南</a></p>
     </td>
   </tr>
 </table>
 
-## 界面预览
+**手动安装**　脚本管理器支持从网址安装时，点下方对应地址右上角的复制按钮，再粘贴到管理器里。
 
-### 配置模型，也配置答案如何被采用
+整合版安装地址
 
-![高级模式：参与模型、同题次数与执行计划](docs/assets/advanced-mode.jpg)
-
-<p align="center"><sub>学习通页面中的 OCS Plus 真实运行界面。</sub></p>
-
-<details>
-<summary><strong>展开查看：主客观题决策、提供商选择与图文搜题</strong></summary>
-
-### 主客观题独立决策
-
-![客观题与主观题分别选择处理方式](docs/assets/decision-settings.jpg)
-
-### 提供商入口
-
-![DeepSeek、MiMo、OpenAI 与自定义提供商卡片](docs/assets/providers.jpg)
-
-### 学习通中的图文选区
-
-![真实题干与五张题目图片的预览](docs/assets/image-search.jpg)
-
-四张截图均直接截取自学习通中的实际脚本界面，裁去功能面板以外的个人信息，不展示密钥。
-
-</details>
-
-## 快速开始
-
-1. **安装脚本管理器**：Tampermonkey（油猴）或脚本猫。
-2. **安装 OCS Plus**：[点击安装最新正式版](https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js)。安装文件为 `ocs.user.js`。
-3. **配置提供商**：进入 **通用 → 全局设置 → 管理提供商与模型**，填写接口、获取并添加模型。
-4. **选择作答方式**：开启 **使用 AI 答题**，选择普通模式模型，或打开 **高级模式设置**。已有题库的用户可启用 **题库优先，AI 兜底**。
-
-完整配置、图片输入条件、主客观题规则和重做范围见 [使用指南](docs/usage.md)。
-
-> 课程页面适配与 AI 接入分别维护；图片输入需要模型实际支持。候选回填和单题重做由对应页面适配器提供，一致率表示回答的一致程度。题目及启用的图片会发送到配置的服务。
-
-<details>
-<summary><strong>开发者入口：构建、测试与项目结构</strong></summary>
-
-## 本地开发
-
-依赖版本与构建环境以 [package.json](package.json) 和 [CI 配置](.github/workflows/verify-plus.yml) 为准。
-
-```sh
-pnpm install --frozen-lockfile
-npm run build
-npm test
+```text
+https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js
 ```
 
-构建不需要 AI 密钥，安装产物位于 `dist/ocs.user.js` 与 `dist/ocs.meta.js`。
+搭档版安装地址
 
-`npm run preview:ai` 启动界面预览，`npm run preview:ai-chain` 启动链路夹具。预览使用模拟响应，不调用真实 AI 服务。
+```text
+https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js
+```
 
-| 路径 | 职责 |
-| --- | --- |
-| [`packages/core`](packages/core) | AI 请求、答案解析、联合决策、题型匹配与任务控制 |
-| [`packages/scripts`](packages/scripts) | 课程平台适配、配置界面、结果展示与更新入口 |
-| [`packages/utils`](packages/utils) | Userscript 元信息与构建工具 |
-| [`scripts`](scripts) / [`tests`](tests) | 构建发布脚本、自动化回归与本地预览 |
+## 第一次使用
 
-</details>
+先启用 Tampermonkey（油猴）或脚本猫，两种装法任选一种。
+
+- **整合版**　安装后打开课程页，进入 **通用 → 全局设置 → 管理提供商与模型**，添加模型并开启 **使用 AI 答题**。
+- **搭档版**　在课程页打开 **搭档 → 模型** 添加模型，再到 **接入 → 复制题库配置**，粘贴到官方 OCS 的 **通用 → 全局设置 → 自定义题库**。安装地址用来安装脚本，题库配置由搭档在本机生成。
+
+## 实际界面
+
+<p align="center">
+  <a href="docs/assets/advanced-mode.jpg"><img src="docs/assets/advanced-mode.jpg" height="250" alt="整合版的高级模式，设置每题请求次数、一致率和总结模型"></a>
+  &nbsp;
+  <a href="docs/assets/companion-strategy.png"><img src="docs/assets/companion-strategy.png" height="250" alt="搭档版的策略面板，给两个模型分别分配三次和一次回答"></a>
+</p>
+
+**整合版高级模式**截自学习通页面。**搭档版策略面板**截自浏览器测试页，演示两个模型合计回答四次。点开图片可查看原图。
 
 <details>
-<summary><strong>维护与发布：Plus 功能和上游同步</strong></summary>
+<summary>更多整合版截图 · 提供商、答案决策、图文选区</summary>
 
-Plus 功能在默认分支维护，上游镜像保留原版代码。功能开发与上游同步通过独立分支和 PR 合入，正式安装与更新使用 [本仓库 Releases](https://github.com/broken-star1999/ocsjs-plus/releases)。
+![选择或配置模型提供商](docs/assets/providers.jpg)
 
-维护流程见 [Fork 维护说明](docs/maintaining-fork.md)，逐版改动与验证记录见 [CHANGELOG](CHANGELOG.md)。
+![客观题与主观题的答案采用规则](docs/assets/decision-settings.jpg)
+
+![在学习通页面预览选中的文字和图片](docs/assets/image-search.jpg)
 
 </details>
+
+## 查一道题时会发生什么
+
+1. **获取题目。** 整合版从课程页面读取题目。搭档版由官方 OCS 通过自定义题库传入题目，再把结果交回原版匹配和填写。
+2. **查询题库或模型。** 可选 DeepSeek、MiMo、OpenAI 或自定义兼容接口。图文题需要支持图片输入的模型。题目和选中的图片会发给你配置的服务。
+3. **核对答案。** 可以直接采用一次回答，也可以比较多次结果、请模型总结或自行选取。面板里的一致率表示有多少候选给出了相同答案。
+
+整合版的页面适配、单题重做和图片条件见[使用指南](docs/usage.md)。搭档版的原版题库接入、联网搜索和思考强度见[搭档指南](docs/companion.md)。
+
+## 开发与维护
+
+| 分支 | 用途 |
+| --- | --- |
+| `main` | 仓库首页、维护说明与整合版稳定源码 |
+| `beta` | 整合版的上游同步与发布前验收 |
+| `companion` | 搭档版独立源码、构建与测试 |
+
+整合版标签形如 `v0.1.10`，搭档正式版标签采用 `companion-vX.Y.Z`。搭档目前提供公开试用包。两版各自更新，可以只发布其中一种。
+
+[贡献与本地构建](CONTRIBUTING.md) · [维护与发布](docs/maintaining-fork.md) · [版本下载](https://github.com/broken-star1999/ocsjs-plus/releases) · [问题反馈](https://github.com/broken-star1999/ocsjs-plus/issues)
 
 ## 致谢与许可
 
-由 [broken-star1999](https://github.com/broken-star1999) 维护，基于 [enncy](https://github.com/enncy) 与 [OCS 贡献者](https://github.com/ocsjs/ocsjs/graphs/contributors) 的工作扩展，保留原作者署名与 [MIT License](LICENSE)。提供商图标使用 [LobeHub Icons](https://github.com/lobehub/lobe-icons) 的相关资源，许可声明保留在源文件中。
-
-<p align="center"><sub>OCS Plus · Open source, built on OCS.</sub></p>
+由 [broken-star1999](https://github.com/broken-star1999) 维护，基于 [enncy 与 OCS 贡献者](https://github.com/ocsjs/ocsjs/graphs/contributors) 的工作扩展。项目保留原作者署名与 MIT 许可，提供商图标沿用 LobeHub Icons 的源文件许可。[上游 OCS](https://github.com/ocsjs/ocsjs) · [MIT License](LICENSE) · [LobeHub Icons](https://github.com/lobehub/lobe-icons)

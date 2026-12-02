@@ -20,8 +20,11 @@ const distPath = process.env.BUILD_PATH || '../dist';
 console.log('BUILD_PATH: ', distPath);
 const distResolvedPath = path.resolve(__dirname, distPath);
 
-function cleanOutput() {
-	return del([distPath, '../lib'], { force: true });
+async function cleanOutput() {
+	// dist can also hold the independently built companion installer.
+	const files = ['core.js', 'index.js', 'ocs.user.js', 'ocs.meta.js', 'ocs.dev.user.js', 'style.css'];
+	await Promise.all(files.map((file) => fs.promises.rm(path.join(distResolvedPath, file), { force: true })));
+	await del(['../lib'], { cwd: __dirname, force: true });
 }
 
 async function testResolver() {

@@ -1,23 +1,8 @@
 #!/usr/bin/env bash
-set -e
+set -eu
 
-# Release helper - 推送代码到 5.0 分支
-# release-please 会自动创建/更新发布 PR
-# 合并发布 PR 即可触发自动发布
-
-echo "=== OCS Release Helper ==="
-echo ""
-echo "将推送代码到 5.0 分支，release-please 会自动创建/更新发布 PR。"
-echo "合并发布 PR 即可触发自动发布。"
-echo ""
-
-echo "Running lint check..."
-npm run lint
-
-echo ""
-echo "Lint 通过，推送到 origin/5.0..."
-git push origin 5.0
-
-echo ""
-echo "完成！请到 GitHub 查看 release-please 的发布 PR。"
-echo "审核并合并发布 PR 即可创建新的 Release。"
+cat <<'HELP'
+在 GitHub Actions 的 Build and Publish OCS Plus 中选择已经审核的标签。
+整合版使用 vX.Y.Z，搭档使用 companion-vX.Y.Z，测试版可加 -beta.1。
+分支、构建和安装包更新规则见 docs/maintaining-fork.md。
+HELP
