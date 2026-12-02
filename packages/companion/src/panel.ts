@@ -128,8 +128,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	};
 
 	function show(open: boolean) {
-		const restoring = open && layout.restore();
 		panel.hidden = !open;
+		const restoring = open && layout.restore(headerLogo);
 		launcher.hidden = open;
 		launcher.setAttribute('aria-expanded', String(open));
 		layout.reflow();
