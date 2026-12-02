@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.5
+// @version        0.1.6
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -51,6 +51,7 @@
 // @connect        api.deepseek.com
 // @connect        api.openai.com
 // @connect        api.xiaomimimo.com
+// @connect        raw.githubusercontent.com
 // @connect        localhost
 // @connect        127.0.0.1
 // @connect        *
@@ -73,6 +74,14 @@
     if (typeof require !== "undefined") return require.apply(this, arguments);
     throw Error('Dynamic require of "' + x + '" is not supported');
   });
+  var __esm = (fn, res, err) => function __init() {
+    if (err) throw err[0];
+    try {
+      return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+    } catch (e) {
+      throw err = [e], e;
+    }
+  };
   var __commonJS = (cb, mod) => function __require2() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -97,9 +106,18 @@
     mod
   ));
 
+  // <define:__COMPANION_RELEASE__>
+  var define_COMPANION_RELEASE_default;
+  var init_define_COMPANION_RELEASE = __esm({
+    "<define:__COMPANION_RELEASE__>"() {
+      define_COMPANION_RELEASE_default = { current: "0.1.6", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+    }
+  });
+
   // node_modules/string-similarity/src/index.js
   var require_src = __commonJS({
     "node_modules/string-similarity/src/index.js"(exports, module) {
+      init_define_COMPANION_RELEASE();
       module.exports = {
         compareTwoStrings,
         findBestMatch: findBestMatch2
@@ -154,7 +172,529 @@
     }
   });
 
+  // node_modules/semver/internal/debug.js
+  var require_debug = __commonJS({
+    "node_modules/semver/internal/debug.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var debug = typeof process === "object" && process.env && process.env.NODE_DEBUG && /\bsemver\b/i.test(process.env.NODE_DEBUG) ? (...args) => console.error("SEMVER", ...args) : () => {
+      };
+      module.exports = debug;
+    }
+  });
+
+  // node_modules/semver/internal/constants.js
+  var require_constants = __commonJS({
+    "node_modules/semver/internal/constants.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var SEMVER_SPEC_VERSION = "2.0.0";
+      var MAX_LENGTH = 256;
+      var MAX_SAFE_INTEGER = Number.MAX_SAFE_INTEGER || /* istanbul ignore next */
+      9007199254740991;
+      var MAX_SAFE_COMPONENT_LENGTH = 16;
+      var MAX_SAFE_BUILD_LENGTH = MAX_LENGTH - 6;
+      var RELEASE_TYPES = [
+        "major",
+        "premajor",
+        "minor",
+        "preminor",
+        "patch",
+        "prepatch",
+        "prerelease"
+      ];
+      module.exports = {
+        MAX_LENGTH,
+        MAX_SAFE_COMPONENT_LENGTH,
+        MAX_SAFE_BUILD_LENGTH,
+        MAX_SAFE_INTEGER,
+        RELEASE_TYPES,
+        SEMVER_SPEC_VERSION,
+        FLAG_INCLUDE_PRERELEASE: 1,
+        FLAG_LOOSE: 2
+      };
+    }
+  });
+
+  // node_modules/semver/internal/re.js
+  var require_re = __commonJS({
+    "node_modules/semver/internal/re.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var {
+        MAX_SAFE_COMPONENT_LENGTH,
+        MAX_SAFE_BUILD_LENGTH,
+        MAX_LENGTH
+      } = require_constants();
+      var debug = require_debug();
+      exports = module.exports = {};
+      var re = exports.re = [];
+      var safeRe = exports.safeRe = [];
+      var src = exports.src = [];
+      var safeSrc = exports.safeSrc = [];
+      var t = exports.t = {};
+      var R = 0;
+      var LETTERDASHNUMBER = "[a-zA-Z0-9-]";
+      var safeRegexReplacements = [
+        ["\\s", 1],
+        ["\\d", MAX_LENGTH],
+        [LETTERDASHNUMBER, MAX_SAFE_BUILD_LENGTH]
+      ];
+      var makeSafeRegex = (value) => {
+        for (const [token, max] of safeRegexReplacements) {
+          value = value.split(`${token}*`).join(`${token}{0,${max}}`).split(`${token}+`).join(`${token}{1,${max}}`);
+        }
+        return value;
+      };
+      var createToken = (name, value, isGlobal) => {
+        const safe = makeSafeRegex(value);
+        const index = R++;
+        debug(name, index, value);
+        t[name] = index;
+        src[index] = value;
+        safeSrc[index] = safe;
+        re[index] = new RegExp(value, isGlobal ? "g" : void 0);
+        safeRe[index] = new RegExp(safe, isGlobal ? "g" : void 0);
+      };
+      createToken("NUMERICIDENTIFIER", "0|[1-9]\\d*");
+      createToken("NUMERICIDENTIFIERLOOSE", "\\d+");
+      createToken("NONNUMERICIDENTIFIER", `\\d*[a-zA-Z-]${LETTERDASHNUMBER}*`);
+      createToken("MAINVERSION", `(${src[t.NUMERICIDENTIFIER]})\\.(${src[t.NUMERICIDENTIFIER]})\\.(${src[t.NUMERICIDENTIFIER]})`);
+      createToken("MAINVERSIONLOOSE", `(${src[t.NUMERICIDENTIFIERLOOSE]})\\.(${src[t.NUMERICIDENTIFIERLOOSE]})\\.(${src[t.NUMERICIDENTIFIERLOOSE]})`);
+      createToken("PRERELEASEIDENTIFIER", `(?:${src[t.NONNUMERICIDENTIFIER]}|${src[t.NUMERICIDENTIFIER]})`);
+      createToken("PRERELEASEIDENTIFIERLOOSE", `(?:${src[t.NONNUMERICIDENTIFIER]}|${src[t.NUMERICIDENTIFIERLOOSE]})`);
+      createToken("PRERELEASE", `(?:-(${src[t.PRERELEASEIDENTIFIER]}(?:\\.${src[t.PRERELEASEIDENTIFIER]})*))`);
+      createToken("PRERELEASELOOSE", `(?:-?(${src[t.PRERELEASEIDENTIFIERLOOSE]}(?:\\.${src[t.PRERELEASEIDENTIFIERLOOSE]})*))`);
+      createToken("BUILDIDENTIFIER", `${LETTERDASHNUMBER}+`);
+      createToken("BUILD", `(?:\\+(${src[t.BUILDIDENTIFIER]}(?:\\.${src[t.BUILDIDENTIFIER]})*))`);
+      createToken("FULLPLAIN", `v?${src[t.MAINVERSION]}${src[t.PRERELEASE]}?${src[t.BUILD]}?`);
+      createToken("FULL", `^${src[t.FULLPLAIN]}$`);
+      createToken("LOOSEPLAIN", `[v=\\s]*${src[t.MAINVERSIONLOOSE]}${src[t.PRERELEASELOOSE]}?${src[t.BUILD]}?`);
+      createToken("LOOSE", `^${src[t.LOOSEPLAIN]}$`);
+      createToken("GTLT", "((?:<|>)?=?)");
+      createToken("XRANGEIDENTIFIERLOOSE", `${src[t.NUMERICIDENTIFIERLOOSE]}|x|X|\\*`);
+      createToken("XRANGEIDENTIFIER", `${src[t.NUMERICIDENTIFIER]}|x|X|\\*`);
+      createToken("XRANGEPLAIN", `[v=\\s]*(${src[t.XRANGEIDENTIFIER]})(?:\\.(${src[t.XRANGEIDENTIFIER]})(?:\\.(${src[t.XRANGEIDENTIFIER]})(?:${src[t.PRERELEASE]})?${src[t.BUILD]}?)?)?`);
+      createToken("XRANGEPLAINLOOSE", `[v=\\s]*(${src[t.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})(?:${src[t.PRERELEASELOOSE]})?${src[t.BUILD]}?)?)?`);
+      createToken("XRANGE", `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAIN]}$`);
+      createToken("XRANGELOOSE", `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAINLOOSE]}$`);
+      createToken("COERCEPLAIN", `${"(^|[^\\d])(\\d{1,"}${MAX_SAFE_COMPONENT_LENGTH}})(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH}}))?(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH}}))?`);
+      createToken("COERCE", `${src[t.COERCEPLAIN]}(?:$|[^\\d])`);
+      createToken("COERCEFULL", src[t.COERCEPLAIN] + `(?:${src[t.PRERELEASE]})?(?:${src[t.BUILD]})?(?:$|[^\\d])`);
+      createToken("COERCERTL", src[t.COERCE], true);
+      createToken("COERCERTLFULL", src[t.COERCEFULL], true);
+      createToken("LONETILDE", "(?:~>?)");
+      createToken("TILDETRIM", `(\\s*)${src[t.LONETILDE]}\\s+`, true);
+      exports.tildeTrimReplace = "$1~";
+      createToken("TILDE", `^${src[t.LONETILDE]}${src[t.XRANGEPLAIN]}$`);
+      createToken("TILDELOOSE", `^${src[t.LONETILDE]}${src[t.XRANGEPLAINLOOSE]}$`);
+      createToken("LONECARET", "(?:\\^)");
+      createToken("CARETTRIM", `(\\s*)${src[t.LONECARET]}\\s+`, true);
+      exports.caretTrimReplace = "$1^";
+      createToken("CARET", `^${src[t.LONECARET]}${src[t.XRANGEPLAIN]}$`);
+      createToken("CARETLOOSE", `^${src[t.LONECARET]}${src[t.XRANGEPLAINLOOSE]}$`);
+      createToken("COMPARATORLOOSE", `^${src[t.GTLT]}\\s*(${src[t.LOOSEPLAIN]})$|^$`);
+      createToken("COMPARATOR", `^${src[t.GTLT]}\\s*(${src[t.FULLPLAIN]})$|^$`);
+      createToken("COMPARATORTRIM", `(\\s*)${src[t.GTLT]}\\s*(${src[t.LOOSEPLAIN]}|${src[t.XRANGEPLAIN]})`, true);
+      exports.comparatorTrimReplace = "$1$2$3";
+      createToken("HYPHENRANGE", `^\\s*(${src[t.XRANGEPLAIN]})\\s+-\\s+(${src[t.XRANGEPLAIN]})\\s*$`);
+      createToken("HYPHENRANGELOOSE", `^\\s*(${src[t.XRANGEPLAINLOOSE]})\\s+-\\s+(${src[t.XRANGEPLAINLOOSE]})\\s*$`);
+      createToken("STAR", "(<|>)?=?\\s*\\*");
+      createToken("GTE0", "^\\s*>=\\s*0\\.0\\.0\\s*$");
+      createToken("GTE0PRE", "^\\s*>=\\s*0\\.0\\.0-0\\s*$");
+    }
+  });
+
+  // node_modules/semver/internal/parse-options.js
+  var require_parse_options = __commonJS({
+    "node_modules/semver/internal/parse-options.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var looseOption = Object.freeze({ loose: true });
+      var emptyOpts = Object.freeze({});
+      var parseOptions = (options) => {
+        if (!options) {
+          return emptyOpts;
+        }
+        if (typeof options !== "object") {
+          return looseOption;
+        }
+        return options;
+      };
+      module.exports = parseOptions;
+    }
+  });
+
+  // node_modules/semver/internal/identifiers.js
+  var require_identifiers = __commonJS({
+    "node_modules/semver/internal/identifiers.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var numeric = /^[0-9]+$/;
+      var compareIdentifiers = (a, b) => {
+        if (typeof a === "number" && typeof b === "number") {
+          return a === b ? 0 : a < b ? -1 : 1;
+        }
+        const anum = numeric.test(a);
+        const bnum = numeric.test(b);
+        if (anum && bnum) {
+          a = +a;
+          b = +b;
+        }
+        return a === b ? 0 : anum && !bnum ? -1 : bnum && !anum ? 1 : a < b ? -1 : 1;
+      };
+      var rcompareIdentifiers = (a, b) => compareIdentifiers(b, a);
+      module.exports = {
+        compareIdentifiers,
+        rcompareIdentifiers
+      };
+    }
+  });
+
+  // node_modules/semver/classes/semver.js
+  var require_semver = __commonJS({
+    "node_modules/semver/classes/semver.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var debug = require_debug();
+      var { MAX_LENGTH, MAX_SAFE_INTEGER } = require_constants();
+      var { safeRe: re, t } = require_re();
+      var parseOptions = require_parse_options();
+      var { compareIdentifiers } = require_identifiers();
+      var SemVer = class _SemVer {
+        constructor(version, options) {
+          options = parseOptions(options);
+          if (version instanceof _SemVer) {
+            if (version.loose === !!options.loose && version.includePrerelease === !!options.includePrerelease) {
+              return version;
+            } else {
+              version = version.version;
+            }
+          } else if (typeof version !== "string") {
+            throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version}".`);
+          }
+          if (version.length > MAX_LENGTH) {
+            throw new TypeError(
+              `version is longer than ${MAX_LENGTH} characters`
+            );
+          }
+          debug("SemVer", version, options);
+          this.options = options;
+          this.loose = !!options.loose;
+          this.includePrerelease = !!options.includePrerelease;
+          const m = version.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
+          if (!m) {
+            throw new TypeError(`Invalid Version: ${version}`);
+          }
+          this.raw = version;
+          this.major = +m[1];
+          this.minor = +m[2];
+          this.patch = +m[3];
+          if (this.major > MAX_SAFE_INTEGER || this.major < 0) {
+            throw new TypeError("Invalid major version");
+          }
+          if (this.minor > MAX_SAFE_INTEGER || this.minor < 0) {
+            throw new TypeError("Invalid minor version");
+          }
+          if (this.patch > MAX_SAFE_INTEGER || this.patch < 0) {
+            throw new TypeError("Invalid patch version");
+          }
+          if (!m[4]) {
+            this.prerelease = [];
+          } else {
+            this.prerelease = m[4].split(".").map((id) => {
+              if (/^[0-9]+$/.test(id)) {
+                const num = +id;
+                if (num >= 0 && num < MAX_SAFE_INTEGER) {
+                  return num;
+                }
+              }
+              return id;
+            });
+          }
+          this.build = m[5] ? m[5].split(".") : [];
+          this.format();
+        }
+        format() {
+          this.version = `${this.major}.${this.minor}.${this.patch}`;
+          if (this.prerelease.length) {
+            this.version += `-${this.prerelease.join(".")}`;
+          }
+          return this.version;
+        }
+        toString() {
+          return this.version;
+        }
+        compare(other) {
+          debug("SemVer.compare", this.version, this.options, other);
+          if (!(other instanceof _SemVer)) {
+            if (typeof other === "string" && other === this.version) {
+              return 0;
+            }
+            other = new _SemVer(other, this.options);
+          }
+          if (other.version === this.version) {
+            return 0;
+          }
+          return this.compareMain(other) || this.comparePre(other);
+        }
+        compareMain(other) {
+          if (!(other instanceof _SemVer)) {
+            other = new _SemVer(other, this.options);
+          }
+          if (this.major < other.major) {
+            return -1;
+          }
+          if (this.major > other.major) {
+            return 1;
+          }
+          if (this.minor < other.minor) {
+            return -1;
+          }
+          if (this.minor > other.minor) {
+            return 1;
+          }
+          if (this.patch < other.patch) {
+            return -1;
+          }
+          if (this.patch > other.patch) {
+            return 1;
+          }
+          return 0;
+        }
+        comparePre(other) {
+          if (!(other instanceof _SemVer)) {
+            other = new _SemVer(other, this.options);
+          }
+          if (this.prerelease.length && !other.prerelease.length) {
+            return -1;
+          } else if (!this.prerelease.length && other.prerelease.length) {
+            return 1;
+          } else if (!this.prerelease.length && !other.prerelease.length) {
+            return 0;
+          }
+          let i = 0;
+          do {
+            const a = this.prerelease[i];
+            const b = other.prerelease[i];
+            debug("prerelease compare", i, a, b);
+            if (a === void 0 && b === void 0) {
+              return 0;
+            } else if (b === void 0) {
+              return 1;
+            } else if (a === void 0) {
+              return -1;
+            } else if (a === b) {
+              continue;
+            } else {
+              return compareIdentifiers(a, b);
+            }
+          } while (++i);
+        }
+        compareBuild(other) {
+          if (!(other instanceof _SemVer)) {
+            other = new _SemVer(other, this.options);
+          }
+          let i = 0;
+          do {
+            const a = this.build[i];
+            const b = other.build[i];
+            debug("build compare", i, a, b);
+            if (a === void 0 && b === void 0) {
+              return 0;
+            } else if (b === void 0) {
+              return 1;
+            } else if (a === void 0) {
+              return -1;
+            } else if (a === b) {
+              continue;
+            } else {
+              return compareIdentifiers(a, b);
+            }
+          } while (++i);
+        }
+        // preminor will bump the version up to the next minor release, and immediately
+        // down to pre-release. premajor and prepatch work the same way.
+        inc(release, identifier, identifierBase) {
+          if (release.startsWith("pre")) {
+            if (!identifier && identifierBase === false) {
+              throw new Error("invalid increment argument: identifier is empty");
+            }
+            if (identifier) {
+              const match = `-${identifier}`.match(this.options.loose ? re[t.PRERELEASELOOSE] : re[t.PRERELEASE]);
+              if (!match || match[1] !== identifier) {
+                throw new Error(`invalid identifier: ${identifier}`);
+              }
+            }
+          }
+          switch (release) {
+            case "premajor":
+              this.prerelease.length = 0;
+              this.patch = 0;
+              this.minor = 0;
+              this.major++;
+              this.inc("pre", identifier, identifierBase);
+              break;
+            case "preminor":
+              this.prerelease.length = 0;
+              this.patch = 0;
+              this.minor++;
+              this.inc("pre", identifier, identifierBase);
+              break;
+            case "prepatch":
+              this.prerelease.length = 0;
+              this.inc("patch", identifier, identifierBase);
+              this.inc("pre", identifier, identifierBase);
+              break;
+            // If the input is a non-prerelease version, this acts the same as
+            // prepatch.
+            case "prerelease":
+              if (this.prerelease.length === 0) {
+                this.inc("patch", identifier, identifierBase);
+              }
+              this.inc("pre", identifier, identifierBase);
+              break;
+            case "release":
+              if (this.prerelease.length === 0) {
+                throw new Error(`version ${this.raw} is not a prerelease`);
+              }
+              this.prerelease.length = 0;
+              break;
+            case "major":
+              if (this.minor !== 0 || this.patch !== 0 || this.prerelease.length === 0) {
+                this.major++;
+              }
+              this.minor = 0;
+              this.patch = 0;
+              this.prerelease = [];
+              break;
+            case "minor":
+              if (this.patch !== 0 || this.prerelease.length === 0) {
+                this.minor++;
+              }
+              this.patch = 0;
+              this.prerelease = [];
+              break;
+            case "patch":
+              if (this.prerelease.length === 0) {
+                this.patch++;
+              }
+              this.prerelease = [];
+              break;
+            // This probably shouldn't be used publicly.
+            // 1.0.0 'pre' would become 1.0.0-0 which is the wrong direction.
+            case "pre": {
+              const base = Number(identifierBase) ? 1 : 0;
+              if (this.prerelease.length === 0) {
+                this.prerelease = [base];
+              } else {
+                let i = this.prerelease.length;
+                while (--i >= 0) {
+                  if (typeof this.prerelease[i] === "number") {
+                    this.prerelease[i]++;
+                    i = -2;
+                  }
+                }
+                if (i === -1) {
+                  if (identifier === this.prerelease.join(".") && identifierBase === false) {
+                    throw new Error("invalid increment argument: identifier already exists");
+                  }
+                  this.prerelease.push(base);
+                }
+              }
+              if (identifier) {
+                let prerelease = [identifier, base];
+                if (identifierBase === false) {
+                  prerelease = [identifier];
+                }
+                if (compareIdentifiers(this.prerelease[0], identifier) === 0) {
+                  if (isNaN(this.prerelease[1])) {
+                    this.prerelease = prerelease;
+                  }
+                } else {
+                  this.prerelease = prerelease;
+                }
+              }
+              break;
+            }
+            default:
+              throw new Error(`invalid increment argument: ${release}`);
+          }
+          this.raw = this.format();
+          if (this.build.length) {
+            this.raw += `+${this.build.join(".")}`;
+          }
+          return this;
+        }
+      };
+      module.exports = SemVer;
+    }
+  });
+
+  // node_modules/semver/functions/compare.js
+  var require_compare = __commonJS({
+    "node_modules/semver/functions/compare.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var SemVer = require_semver();
+      var compare = (a, b, loose) => new SemVer(a, loose).compare(new SemVer(b, loose));
+      module.exports = compare;
+    }
+  });
+
+  // node_modules/semver/functions/gt.js
+  var require_gt = __commonJS({
+    "node_modules/semver/functions/gt.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var compare = require_compare();
+      var gt3 = (a, b, loose) => compare(a, b, loose) > 0;
+      module.exports = gt3;
+    }
+  });
+
+  // node_modules/semver/functions/parse.js
+  var require_parse = __commonJS({
+    "node_modules/semver/functions/parse.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var SemVer = require_semver();
+      var parse = (version, options, throwErrors = false) => {
+        if (version instanceof SemVer) {
+          return version;
+        }
+        try {
+          return new SemVer(version, options);
+        } catch (er) {
+          if (!throwErrors) {
+            return null;
+          }
+          throw er;
+        }
+      };
+      module.exports = parse;
+    }
+  });
+
+  // node_modules/semver/functions/valid.js
+  var require_valid = __commonJS({
+    "node_modules/semver/functions/valid.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var parse = require_parse();
+      var valid3 = (version, options) => {
+        const v = parse(version, options);
+        return v ? v.version : null;
+      };
+      module.exports = valid3;
+    }
+  });
+
+  // packages/companion/src/index.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/companion/src/bridge.ts
+  init_define_COMPANION_RELEASE();
   var address = "https://localhost:0/.well-known/ocs-plus-companion/v1/answer";
   var channel = "ocs-plus-companion:1";
   var waitMs = 11e4;
@@ -371,7 +911,30 @@ ${performance.timeOrigin}
     });
   }
 
+  // packages/companion/src/jobs.ts
+  init_define_COMPANION_RELEASE();
+
+  // packages/core/src/core/answer-wrapper/ai-question-type.ts
+  init_define_COMPANION_RELEASE();
+  function resolveAIQuestionType(question) {
+    if (["single", "multiple", "judgement", "completion"].includes(question.type || "")) {
+      return question.type;
+    }
+    if (question.type && question.type !== "unknown") return "unknown";
+    const label = question.title.match(
+      /^\s*(?:(?:\d+|[一二三四五六七八九十]+)\s*[.、．]\s*)?(?:\(|（|【|\[)?\s*(单选题|多选题|判断题|填空题|简答题)(?=$|[\s,，:：()（）【】[\]])/
+    )?.[1];
+    return label === "单选题" ? "single" : label === "多选题" ? "multiple" : label === "判断题" ? "judgement" : label === "填空题" || label === "简答题" ? "completion" : "unknown";
+  }
+
+  // packages/companion/src/answers.ts
+  init_define_COMPANION_RELEASE();
+
+  // packages/core/src/core/answer-wrapper/ai.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/core/src/core/answer-wrapper/ai-call-log.ts
+  init_define_COMPANION_RELEASE();
   var AI_REASONING_MAX_LENGTH = 2e4;
   var records = /* @__PURE__ */ new Map();
   var listeners = /* @__PURE__ */ new Set();
@@ -395,7 +958,11 @@ ${performance.timeOrigin}
     return Object.values(usage).some((n) => n !== void 0) ? usage : void 0;
   }
 
+  // packages/core/src/core/worker/resolvers/judgement.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/core/src/core/utils/string.ts
+  init_define_COMPANION_RELEASE();
   var import_string_similarity = __toESM(require_src());
   function clearString(str, ...exclude) {
     exclude.push(...["①②③④⑤⑥⑦⑧⑨"]);
@@ -478,19 +1045,11 @@ ${performance.timeOrigin}
     return hasCorrect && hasIncorrect;
   }
 
-  // packages/core/src/core/answer-wrapper/ai-question-type.ts
-  function resolveAIQuestionType(question) {
-    if (["single", "multiple", "judgement", "completion"].includes(question.type || "")) {
-      return question.type;
-    }
-    if (question.type && question.type !== "unknown") return "unknown";
-    const label = question.title.match(
-      /^\s*(?:(?:\d+|[一二三四五六七八九十]+)\s*[.、．]\s*)?(?:\(|（|【|\[)?\s*(单选题|多选题|判断题|填空题|简答题)(?=$|[\s,，:：()（）【】[\]])/
-    )?.[1];
-    return label === "单选题" ? "single" : label === "多选题" ? "multiple" : label === "判断题" ? "judgement" : label === "填空题" || label === "简答题" ? "completion" : "unknown";
-  }
+  // packages/core/src/core/answer-wrapper/deepseek.ts
+  init_define_COMPANION_RELEASE();
 
   // packages/core/src/core/answer-wrapper/web-search.ts
+  init_define_COMPANION_RELEASE();
   function addWebSearchSource(sources, source, cited) {
     if (sources.size >= 10 || typeof source?.url !== "string" || source.url.length > 2048) return;
     try {
@@ -567,6 +1126,7 @@ ${performance.timeOrigin}
   }
 
   // packages/core/src/core/answer-wrapper/mimo.ts
+  init_define_COMPANION_RELEASE();
   function isMiMoV26Model(model) {
     return /^mimo-v2\.6-(?:flash|pro|pro-ultraspeed)$/.test(model.trim());
   }
@@ -1058,6 +1618,7 @@ ${performance.timeOrigin}
   }
 
   // packages/core/src/core/answer-wrapper/ai-ensemble.ts
+  init_define_COMPANION_RELEASE();
   function canonicalEnsembleAnswers(answers, question) {
     if (!answers.length || answers.some((answer) => !answer.trim())) return;
     const type = resolveAIQuestionType(question);
@@ -1178,7 +1739,7 @@ ${performance.timeOrigin}
       })
     );
     ensemble.status = "review";
-    const valid = canonical.every(Boolean);
+    const valid3 = canonical.every(Boolean);
     const groups = /* @__PURE__ */ new Map();
     for (const answers2 of canonical)
       if (answers2) {
@@ -1191,7 +1752,7 @@ ${performance.timeOrigin}
     const winner = ranked[0];
     const objective = ["single", "multiple", "judgement"].includes(type);
     const unique = winner && (!ranked[1] || winner.count > ranked[1].count);
-    const agreed = unique && (objective ? winner.count * 100 >= threshold * canonical.length : valid && groups.size === 1);
+    const agreed = unique && (objective ? winner.count * 100 >= threshold * canonical.length : valid3 && groups.size === 1);
     if (objective || !subjective)
       ensemble.vote = { count: winner?.count || 0, total: canonical.length, threshold: objective ? threshold : 100 };
     let answers;
@@ -1207,7 +1768,7 @@ ${performance.timeOrigin}
         break;
       }
       if (strategy === "confidence" || strategy === "unanimous") {
-        if (!(strategy === "unanimous" ? valid && groups.size === 1 : agreed)) continue;
+        if (!(strategy === "unanimous" ? valid3 && groups.size === 1 : agreed)) continue;
         ensemble.status = "agreed";
         answers = winner.answers;
         ensemble.reason = strategy === "unanimous" ? "全部回答一致，按全票一致规则填写。" : `${winner.count}/${canonical.length} 次答案相同，达到 ${objective ? threshold : 100}% 一致率阈值。`;
@@ -1261,6 +1822,7 @@ ${performance.timeOrigin}
   }
 
   // packages/core/src/core/answer-wrapper/ai-providers.ts
+  init_define_COMPANION_RELEASE();
   function createAIAnswererWrappers(state, ensembleEnabled = false, assignments = [], options = {}) {
     const base = {
       name: "多模型联合答题",
@@ -1388,6 +1950,7 @@ ${performance.timeOrigin}
   }
 
   // packages/core/src/core/worker/utils.ts
+  init_define_COMPANION_RELEASE();
   function isProgramAnswer(answer) {
     const code = (answer ?? "").trim();
     if (!code) return false;
@@ -1465,7 +2028,11 @@ ${performance.timeOrigin}
     return [answer];
   }
 
+  // packages/scripts/src/utils/answerer-env.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/scripts/src/utils/png-upscaler.ts
+  init_define_COMPANION_RELEASE();
   function isNodeEnv() {
     return typeof process !== "undefined" && !!process.versions?.node && globalThis.GM_xmlhttpRequest === void 0;
   }
@@ -2048,6 +2615,7 @@ ${performance.timeOrigin}
   }
 
   // packages/companion/src/settings.ts
+  init_define_COMPANION_RELEASE();
   var settingsKey = "companion.settings";
   var secretKey = "companion.pairing";
   var defaults = {
@@ -2218,8 +2786,11 @@ ${performance.timeOrigin}
       }
       return;
     }
-    if (parts.some((part) => /[#|;；]|===|---/.test(part)) || type === "completion" && question.blank_count !== void 0 && parts.length !== question.blank_count)
-      return;
+    if (type === "completion") {
+      if (question.blank_count !== void 0 && parts.length !== question.blank_count) return;
+      return JSON.stringify(parts);
+    }
+    if (parts.some((part) => /[#|;；]|===|---/.test(part))) return;
     return parts.join("#");
   }
   function queryBank(bank, question) {
@@ -2277,8 +2848,14 @@ ${performance.timeOrigin}
       const raw = atPath(row, bank.answerPath);
       const group = Array.isArray(raw) ? raw : typeof raw === "string" ? splitAnswer(raw) : [raw];
       if (group.every((item) => typeof item === "string" || typeof item === "number")) {
-        const answer = replyAnswer(question, group.map(String));
-        if (answer) return answer;
+        const parts = group.map((item) => String(item).trim());
+        const answer = replyAnswer(question, parts);
+        if (answer)
+          return {
+            question: question.title,
+            answer,
+            extra_data: { answers: resolveAIQuestionType(question) === "completion" ? parts : [answer] }
+          };
       }
     }
   }
@@ -2288,21 +2865,10 @@ ${performance.timeOrigin}
         if (question.signal?.aborted) throw new Error("已停止搜题。");
         onBank(bank.name, "查询中");
         try {
-          const answer = bankAnswer(bank, await queryBank(bank, question), question);
-          if (answer) {
+          const result = bankAnswer(bank, await queryBank(bank, question), question);
+          if (result) {
             onBank(bank.name, "已匹配");
-            return {
-              name: bank.name,
-              results: [
-                {
-                  question: question.title,
-                  answer,
-                  extra_data: {
-                    answers: resolveAIQuestionType(question) === "completion" ? splitAnswer(answer) : [answer]
-                  }
-                }
-              ]
-            };
+            return { name: bank.name, results: [result] };
           }
           onBank(bank.name, "没有匹配答案");
         } catch (error) {
@@ -2431,6 +2997,10 @@ ${performance.timeOrigin}
           }
         } : {}
       };
+      function deliver(handoff) {
+        record.answer = resolveAIQuestionType(question) === "completion" ? JSON.parse(handoff).join("#") : handoff;
+        return { answer: handoff };
+      }
       save(record);
       for (const old of readRecords().slice(30)) {
         if (old.status !== "running" && !old.reviewUntil) GM_deleteValue(recordPrefix + old.id);
@@ -2462,8 +3032,9 @@ ${performance.timeOrigin}
         const handoff = replyAnswer(question, proposed);
         if (proposed.length && (via === "manual" || handoff)) {
           record.status = "done";
-          record.answer = via === "ocs" ? handoff : shortText(proposed.join(" / "), 8e3);
           record.message = via === "ocs" ? `已回传给原版 OCS · ${info.name}` : `已找到答案 · ${info.name}`;
+          if (via === "ocs" && handoff) return deliver(handoff);
+          record.answer = shortText(proposed.join(" / "), 8e3);
           return { answer: record.answer };
         }
         record.status = record.candidates.some((entry) => entry.answer) ? "review" : "error";
@@ -2490,9 +3061,8 @@ ${performance.timeOrigin}
           if (stop.signal.aborted) throw new Error("已停止搜题。");
           if (adopted) {
             record.status = "done";
-            record.answer = adopted;
             record.message = "已将你选择的答案回传给原版 OCS";
-            return { answer: adopted };
+            return deliver(adopted);
           }
         }
         return { error: record.message };
@@ -2522,7 +3092,14 @@ ${performance.timeOrigin}
     };
   }
 
+  // packages/companion/src/panel.ts
+  init_define_COMPANION_RELEASE();
+
+  // packages/scripts/src/utils/online-search-selection.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/scripts/src/utils/mathjax-content.ts
+  init_define_COMPANION_RELEASE();
   function prepareMathContent(root) {
     const nodes = Array.from(root.querySelectorAll("mjx-container, .MathJax, svg"));
     for (const node of nodes) {
@@ -2683,7 +3260,11 @@ ${performance.timeOrigin}
     return text ? { text, images } : void 0;
   }
 
+  // packages/companion/src/models-view.ts
+  init_define_COMPANION_RELEASE();
+
   // packages/companion/src/ui.ts
+  init_define_COMPANION_RELEASE();
   function el(tag, className = "", ...children) {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -3212,6 +3793,7 @@ ${performance.timeOrigin}
   }
 
   // packages/companion/src/strategy-view.ts
+  init_define_COMPANION_RELEASE();
   function createStrategyView(ctx) {
     let openBanks = false;
     let editor;
@@ -3497,7 +4079,152 @@ ${performance.timeOrigin}
     };
   }
 
+  // packages/companion/src/updates.ts
+  init_define_COMPANION_RELEASE();
+  var import_gt2 = __toESM(require_gt());
+  var import_valid2 = __toESM(require_valid());
+
+  // packages/scripts/src/utils/plus-update.ts
+  init_define_COMPANION_RELEASE();
+  var import_valid = __toESM(require_valid());
+  var import_gt = __toESM(require_gt());
+
+  // packages/scripts/src/config/plus-repository.json
+  var plus_repository_default = {
+    repository: "broken-star1999/ocsjs-plus"
+  };
+
+  // packages/scripts/src/utils/plus-update.ts
+  var PLUS_REPOSITORY = plus_repository_default.repository;
+  var PLUS_REPO_URL = "https://github.com/" + PLUS_REPOSITORY;
+  var PLUS_RELEASES_URL = PLUS_REPO_URL + "/releases";
+  var PLUS_VERSION_URL = PLUS_RELEASES_URL + "/latest/download/ocs.meta.js";
+  var PLUS_RELEASE_API = "https://api.github.com/repos/" + PLUS_REPOSITORY + "/releases/latest";
+  function stableVersion(value) {
+    const version = (0, import_valid.default)(value);
+    if (!version || version.includes("-")) throw new Error("发布文件中的正式版本号无效。");
+    return version;
+  }
+  function readPlusVersion(source, expectedNamespace) {
+    const header = /^\s*\/\/[ \t]+==UserScript==[ \t]*\r?\n([\s\S]*?)\r?\n\/\/[ \t]+==\/UserScript==[ \t]*(?:\r?\n|$)/.exec(
+      source
+    )?.[1];
+    if (!header) throw new Error("OCS Plus 版本文件格式错误。");
+    const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
+    if (namespace !== expectedNamespace) throw new Error("版本文件的更新来源与当前脚本不符。");
+    const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
+    if (versions.length !== 1) throw new Error("OCS Plus 版本文件缺少唯一的版本号。");
+    return stableVersion(versions[0][1].trim());
+  }
+  function requestRelease(url, method, headers) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest === "undefined") {
+        reject(new Error("检查更新需要脚本猫或 Tampermonkey"));
+        return;
+      }
+      GM_xmlhttpRequest({
+        url,
+        method,
+        anonymous: true,
+        timeout: 2e4,
+        headers,
+        onload: resolve,
+        onerror: () => reject(new Error("无法连接 GitHub，请检查网络或直接查看发布页。")),
+        ontimeout: () => reject(new Error("读取发布文件超时，请重试。")),
+        onabort: () => reject(new Error("发布文件请求已取消。"))
+      });
+    });
+  }
+  async function getStableUserscriptVersion(url, namespace) {
+    const metadata = await requestRelease(url, "GET");
+    if (metadata.status === 404) return;
+    if (metadata.status !== 200) throw new Error("读取版本文件失败：GitHub HTTP " + metadata.status);
+    return readPlusVersion(metadata.responseText, namespace);
+  }
+
+  // packages/companion/src/updates.ts
+  var companionRelease = define_COMPANION_RELEASE_default;
+  var autoKey = "companion.update.auto";
+  var cacheKey = "companion.update.check";
+  var hour = 36e5;
+  function createUpdateSection(indicate) {
+    const { current, meta, namespace, installer } = companionRelease;
+    const auto = check("自动检查新版本", true, "进入或返回课程页时检查，成功后 24 小时内复用结果。");
+    const manual = button("检查更新", "secondary compact", () => checkVersion(true));
+    const install = el("a", "update-install", "更新搭档");
+    install.href = installer;
+    install.target = "_blank";
+    install.rel = "noopener noreferrer";
+    const status = el("p", "muted");
+    status.setAttribute("role", "status");
+    const section = el(
+      "section",
+      "card update-card",
+      el("div", "spread", el("h3", "", "版本更新"), el("span", "badge", "v" + current)),
+      status,
+      el("div", "actions", manual, install),
+      auto.view
+    );
+    section.setAttribute("aria-label", "搭档版本更新");
+    let busy = false;
+    let error = "";
+    const cached = () => GM_getValue(cacheKey, {});
+    function render() {
+      const latest = (0, import_valid2.default)(cached().version);
+      const newer = latest && (0, import_gt2.default)(latest, current) ? latest : void 0;
+      indicate(newer);
+      manual.disabled = busy;
+      install.hidden = !newer;
+      install.textContent = newer ? "更新到 v" + newer : "更新搭档";
+      auto.control.checked = GM_getValue(autoKey, true);
+      status.textContent = busy ? "正在检查…" : error || (newer ? "发现新版本 v" + newer : latest === current ? "已是最新版本" : latest ? "公开版本为 v" + latest : "尚未检查");
+    }
+    async function checkVersion(manualCheck = false) {
+      const now = Date.now();
+      const previous = cached();
+      const recent = (stamp, span) => stamp !== void 0 && stamp <= now && now - stamp < span;
+      if (busy || !manualCheck && (!GM_getValue(autoKey, true) || recent(previous.checked, 24 * hour) || recent(previous.attempted, hour)))
+        return;
+      busy = true;
+      error = "";
+      GM_setValue(cacheKey, { ...previous, attempted: now });
+      render();
+      try {
+        const version = await getStableUserscriptVersion(meta, namespace);
+        if (!version) throw new Error("暂时找不到搭档版本文件，请稍后再试。");
+        if (cached().attempted === now) GM_setValue(cacheKey, { attempted: now, checked: Date.now(), version });
+      } catch (failure) {
+        error = errorMessage(failure);
+      } finally {
+        busy = false;
+        render();
+      }
+    }
+    auto.control.onchange = () => {
+      GM_setValue(autoKey, auto.control.checked);
+      if (auto.control.checked) checkVersion();
+    };
+    GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
+      if (remote) {
+        error = "";
+        render();
+      }
+    });
+    GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
+      if (remote) render();
+    });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkVersion();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    render();
+    onVisible();
+    return section;
+  }
+
   // packages/companion/src/window-layout.ts
+  init_define_COMPANION_RELEASE();
   var key = "companion.windowLayout";
   var clamp = (n, low, high) => Math.max(low, Math.min(n, high));
   function point(value) {
@@ -3748,7 +4475,7 @@ ${performance.timeOrigin}
   }
 
   // packages/companion/src/panel.css
-  var panel_default = ":host {\n	all: initial;\n	--ink: #292632;\n	--muted: #696570;\n	--surface: #fff;\n	--canvas: #f8f7fa;\n	--line: #e0dce6;\n	--accent: #62459e;\n	--accent-dark: #463077;\n	--accent-faint: #f0eaf9;\n	--danger: #a03648;\n	color: var(--ink);\n	font: 14px/1.52 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1,\nh2,\nh3,\nstrong {\n	font-weight: 680;\n}\nh1 {\n	font-size: 18px;\n	line-height: 1.25;\n	letter-spacing: -0.6px;\n}\nh2 {\n	font-size: 26px;\n	line-height: 1.27;\n	letter-spacing: -0.9px;\n}\nh3 {\n	font-size: 15px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	gap: 7px;\n	min-height: 36px;\n	padding: 7px 12px;\n	border: 1px solid transparent;\n	border-radius: 8px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-size: 13px;\n	font-weight: 600;\n	line-height: 1.35;\n}\nbutton:disabled,\ninput:disabled,\nselect:disabled {\n	opacity: 0.55;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #7151ae;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d7d3dd;\n	border-radius: 7px;\n	background: var(--surface);\n	color: var(--ink);\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\n::placeholder {\n	color: #77727e;\n	opacity: 1;\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 8px;\n	accent-color: var(--accent);\n}\n.grow {\n	flex: 1;\n	min-width: 0;\n}\n.ellipsis {\n	display: block;\n	overflow: hidden;\n	white-space: nowrap;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	background: var(--accent);\n	color: white;\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary,\n.tool-button {\n	border-color: var(--line);\n	background: white;\n}\n.secondary:hover:not(:disabled),\n.tool-button:hover:not(:disabled),\n.quiet:hover:not(:disabled) {\n	color: var(--accent-dark);\n	border-color: #c8bed9;\n	background: var(--accent-faint);\n}\n.quiet,\n.danger {\n	padding-inline: 7px;\n	color: var(--muted);\n}\n.danger {\n	color: var(--danger);\n}\n.danger:hover {\n	background: #fcecf0;\n}\n.compact {\n	padding-inline: 8px;\n}\n\n/* Interface symbols are drawn locally so the floating window never needs a font or image request. */\n.glyph {\n	position: relative;\n	display: inline-block;\n	width: 18px;\n	height: 18px;\n	flex: none;\n	color: inherit;\n}\n.glyph::before,\n.glyph::after {\n	content: '';\n	position: absolute;\n	display: block;\n}\n.glyph-connect::before,\n.glyph-connect::after {\n	width: 11px;\n	height: 8px;\n	border: 1.8px solid currentColor;\n	border-radius: 5px;\n	transform: rotate(-38deg);\n}\n.glyph-connect::before {\n	left: 0;\n	top: 8px;\n}\n.glyph-connect::after {\n	right: 0;\n	top: 3px;\n}\n.glyph-models::before {\n	left: 2px;\n	top: 2px;\n	width: 6px;\n	height: 6px;\n	border-radius: 1.5px;\n	background: currentColor;\n	box-shadow: 8px 0, 0 8px, 8px 8px;\n}\n.glyph-strategy {\n	background: linear-gradient(currentColor, currentColor) 1px 5px/16px 1.6px no-repeat,\n		linear-gradient(currentColor, currentColor) 1px 12px/16px 1.6px no-repeat;\n}\n.glyph-strategy::before,\n.glyph-strategy::after {\n	width: 4px;\n	height: 6px;\n	border-radius: 2px;\n	background: currentColor;\n}\n.glyph-strategy::before {\n	top: 3px;\n	left: 5px;\n}\n.glyph-strategy::after {\n	top: 10px;\n	right: 4px;\n}\n.glyph-search::before {\n	left: 1px;\n	top: 1px;\n	width: 12px;\n	height: 12px;\n	border: 1.8px solid currentColor;\n	border-radius: 50%;\n}\n.glyph-search::after {\n	left: 12px;\n	top: 11px;\n	width: 7px;\n	height: 2px;\n	background: currentColor;\n	transform: rotate(45deg);\n	transform-origin: left center;\n}\n.glyph-log::before,\n.glyph-window::before,\n.glyph-image::before {\n	inset: 2px 1px;\n	border: 1.6px solid currentColor;\n	border-radius: 3px;\n}\n.glyph-log::before {\n	inset: 1px 3px;\n}\n.glyph-log::after {\n	left: 6px;\n	top: 6px;\n	width: 6px;\n	height: 1.6px;\n	background: currentColor;\n	box-shadow: 0 4px;\n}\n.glyph-window::after {\n	left: 3px;\n	top: 6px;\n	width: 12px;\n	height: 1.5px;\n	background: currentColor;\n}\n.glyph-plus::before,\n.glyph-plus::after {\n	top: 8px;\n	left: 3px;\n	width: 12px;\n	height: 1.8px;\n	background: currentColor;\n}\n.glyph-plus::after {\n	transform: rotate(90deg);\n}\n.glyph-copy::before,\n.glyph-copy::after {\n	width: 10px;\n	height: 12px;\n	border: 1.5px solid currentColor;\n	border-radius: 2px;\n}\n.glyph-copy::before {\n	top: 1px;\n	left: 2px;\n}\n.glyph-copy::after {\n	top: 5px;\n	left: 6px;\n	background: var(--copy-surface, var(--surface));\n}\n.glyph-selection::before {\n	inset: 2px;\n	border: 1.6px dashed currentColor;\n	border-radius: 3px;\n}\n.glyph-selection::after {\n	left: 8px;\n	top: 9px;\n	width: 7px;\n	height: 8px;\n	background: currentColor;\n	clip-path: polygon(0 0, 100% 55%, 55% 66%, 35% 100%);\n}\n.glyph-image::after {\n	left: 4px;\n	bottom: 5px;\n	width: 10px;\n	height: 7px;\n	background: currentColor;\n	clip-path: polygon(0 100%, 35% 30%, 55% 60%, 76% 10%, 100% 100%);\n}\nbutton > .glyph {\n	pointer-events: none;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	left: max(18px, env(safe-area-inset-left));\n	bottom: max(18px, env(safe-area-inset-bottom));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	gap: 8px;\n	min-height: 44px;\n	padding: 5px 15px 5px 7px;\n	border: 1px solid #514361;\n	border-radius: 25px;\n	background: #30293c;\n	box-shadow: 0 5px 18px #29233732;\n	color: #fff;\n}\n.launcher:hover {\n	background: #463859;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	flex: none;\n	width: 32px;\n	height: 32px;\n	border-radius: 10px;\n	background: #c9b7f5;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	padding: 0;\n	justify-content: center;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	isolation: isolate;\n	container: companion / size;\n	width: min(536px, calc(100vw - 36px));\n	height: min(672px, calc(100dvh - 36px));\n	border: 1px solid #cec9d5;\n	border-radius: 17px;\n	background: var(--surface);\n	color: var(--ink);\n	box-shadow: 0 18px 60px #24202f35, 0 3px 12px #24202f14;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	flex: none;\n	gap: 9px;\n	min-height: 55px;\n	padding: 9px 12px 9px 16px;\n	border-bottom: 1px solid var(--line);\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n	background: var(--surface);\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	display: flex;\n	align-items: baseline;\n	gap: 7px;\n	overflow: hidden;\n	white-space: nowrap;\n}\n.top h1 span {\n	color: #6a6275;\n	font-size: 13px;\n	letter-spacing: 0;\n	font-weight: 600;\n}\n.window-toggle,\n.top .close {\n	width: 30px;\n	min-height: 30px;\n	flex: none;\n	padding: 0;\n	color: #615a69;\n	border-radius: 6px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'],\n.top .close:hover {\n	color: var(--ink);\n	background: #efedf2;\n}\n.window-toggle {\n	width: auto;\n	padding-inline: 5px;\n	gap: 4px;\n}\n.window-label {\n	font-size: 12px;\n}\n.top .close {\n	font: 21px/1 system-ui, sans-serif;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	flex: none;\n	gap: 6px;\n	font-size: 11.5px;\n	font-weight: 600;\n	white-space: nowrap;\n	color: #635971;\n	margin-right: 3px;\n}\n.connect-status::before,\n.row-dot {\n	content: '';\n	width: 7px;\n	height: 7px;\n	border-radius: 50%;\n	background: #9d87bf;\n}\n.connect-status.online {\n	color: #2f6451;\n}\n.connect-status.online::before {\n	background: #358662;\n}\n.connect-status.paused::before {\n	background: #a99981;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	container: page / inline-size;\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n\n.workspace {\n	min-height: 0;\n	flex: 1;\n	display: grid;\n	grid-template-columns: 63px minmax(0, 1fr);\n	grid-template-rows: minmax(0, 1fr);\n}\n.nav {\n	display: flex;\n	flex-direction: column;\n	align-items: stretch;\n	gap: 6px;\n	padding: 13px 7px;\n	border-right: 1px solid var(--line);\n	background: #fbfafc;\n}\n.nav button {\n	position: relative;\n	flex: none;\n	flex-direction: column;\n	gap: 4px;\n	min-width: 0;\n	min-height: 54px;\n	padding: 6px 0;\n	border-radius: 10px;\n	color: #6e6877;\n	font-size: 11px;\n	font-weight: 570;\n}\n.nav button:hover {\n	color: var(--ink);\n	background: #eeedf1;\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: #ece5f8;\n	font-weight: 700;\n}\n.nav button.current::before {\n	content: '';\n	position: absolute;\n	width: 3px;\n	height: 18px;\n	border-radius: 2px;\n	background: #7855af;\n	left: -7px;\n	top: calc(50% - 9px);\n}\n.content {\n	min-width: 0;\n	min-height: 0;\n	padding: 20px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n	scrollbar-color: #c8c2d1 transparent;\n	background: var(--canvas);\n}\n.stack,\n.card,\n.editor,\n.search-form,\n.records-layout {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr);\n	align-content: start;\n	gap: 13px;\n	min-width: 0;\n}\n.page-heading {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 10px;\n	padding: 1px 1px 3px;\n}\n.page-heading p {\n	margin-top: 5px;\n	font-size: 12.5px;\n}\n.page-heading > button {\n	flex: none;\n}\n.card,\n.empty,\n.composer {\n	padding: 16px;\n	border: 1px solid var(--line);\n	border-radius: 12px;\n	background: var(--surface);\n}\n.empty {\n	display: grid;\n	gap: 8px;\n	justify-items: center;\n	text-align: center;\n	padding: 27px 14px;\n}\n.empty > .glyph {\n	color: var(--accent);\n	margin-bottom: 3px;\n}\n.empty p {\n	font-size: 13px;\n}\n.hero {\n	position: relative;\n	isolation: isolate;\n	overflow: hidden;\n	display: grid;\n	justify-items: start;\n	gap: 9px;\n	padding: 21px;\n	border: 1px solid #3b2f4d;\n	border-radius: 13px;\n	color: #fff;\n	background: #30283e;\n}\n.hero h2,\n.hero > p {\n	max-width: calc(100% - 53px);\n	overflow-wrap: anywhere;\n}\n.hero h2 {\n	font-size: 24px;\n	letter-spacing: -0.7px;\n}\n.hero > p {\n	max-width: min(30ch, calc(100% - 64px));\n	font-size: 12.5px;\n	line-height: 1.65;\n	color: #e0d9e9;\n}\n.hero .actions {\n	margin-top: 5px;\n}\n.hero .primary {\n	background: #dfcef9;\n	color: #30243e;\n	--copy-surface: #dfcef9;\n}\n.hero .primary:hover {\n	background: #ede2ff;\n	--copy-surface: #ede2ff;\n}\n.hero-link {\n	color: #f3ebfc;\n}\n.hero-link:hover {\n	background: #ffffff13;\n}\n.connection-art {\n	position: absolute;\n	z-index: -1;\n	top: 0;\n	bottom: 0;\n	right: 0;\n	width: 106px;\n	pointer-events: none;\n	background: radial-gradient(#c9b6ec40 0.8px, transparent 1px) right top / 8px 8px;\n	mask-image: linear-gradient(90deg, transparent, #000 28%);\n}\n.connection-art::before,\n.connection-art::after {\n	content: '';\n	position: absolute;\n	top: calc(50% - 21px);\n	right: 16px;\n	width: 60px;\n	height: 31px;\n	border: 4px solid #c3a7eb;\n	border-radius: 30px;\n	transform: rotate(-37deg);\n}\n.connection-art::after {\n	top: calc(50% - 4px);\n	right: 38px;\n	border-color: #89739e;\n}\n.hero .field {\n	width: 100%;\n	padding: 10px;\n	border-radius: 7px;\n	background: #fbf9ff;\n	color: var(--ink);\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	display: grid;\n	padding: 0;\n	list-style: none;\n	counter-reset: step;\n}\n.steps li {\n	position: relative;\n	display: flex;\n	align-items: flex-start;\n	gap: 11px;\n	padding: 0 0 16px;\n	counter-increment: step;\n}\n.steps li:last-child {\n	padding-bottom: 0;\n}\n.steps li:not(:last-child)::after {\n	content: '';\n	position: absolute;\n	left: 10px;\n	top: 24px;\n	bottom: 4px;\n	border-left: 1px solid #ded9e6;\n}\n.steps li::before {\n	content: counter(step);\n	display: grid;\n	flex: none;\n	place-content: center;\n	width: 21px;\n	height: 21px;\n	margin-top: 1px;\n	color: #655577;\n	background: #f0edf4;\n	border: 1px solid #e3deea;\n	border-radius: 50%;\n	font: 600 11px/1 'Segoe UI', sans-serif;\n}\n.steps li.complete::before {\n	content: '✓';\n	color: #2e6048;\n	background: #e9f4ed;\n	border-color: #d1e4d8;\n}\n.steps strong {\n	font-size: 13px;\n}\n.steps p {\n	font-size: 12px;\n	line-height: 1.55;\n	margin-top: 3px;\n}\n.steps button {\n	min-height: 28px;\n	padding: 3px 7px;\n	font-size: 12px;\n}\n.receiver {\n	gap: 8px;\n}\n.help {\n	border-top: 1px solid var(--line);\n	padding-top: 8px;\n	font-size: 12px;\n}\n.help > summary,\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n}\n.full-question summary {\n	cursor: pointer;\n	font-size: 12px;\n	color: var(--accent-dark);\n}\n.full-question p {\n	margin-top: 6px;\n}\n.help > p {\n	margin-top: 5px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns,\n.web-status,\n.composer-tools,\n.record-filters {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions,\n.web-status,\n.composer-tools {\n	flex-wrap: wrap;\n}\n.spread,\n.settings-line {\n	justify-content: space-between;\n}\n.spread > *,\n.model-row > *,\n.provider-row > *,\n.columns > *,\n.with-action > * {\n	min-width: 0;\n}\n.badge {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	max-width: 100%;\n	border-radius: 5px;\n	background: #efedf2;\n	color: #655f6d;\n	padding: 2px 7px;\n	font-size: 11px;\n	line-height: 1.7;\n	font-weight: 650;\n	overflow-wrap: anywhere;\n}\n.badge.violet,\n.badge.running {\n	background: #efe9fa;\n	color: var(--accent-dark);\n}\n.badge.positive,\n.badge.done {\n	background: #e8f2eb;\n	color: #2e614b;\n}\n.badge.review {\n	background: #faf0d9;\n	color: #775315;\n}\n.badge.error {\n	background: #fae9ed;\n	color: var(--danger);\n}\n.notice {\n	flex: none;\n	padding: 7px 16px;\n	background: #edf6ef;\n	color: #2c6048;\n	border-bottom: 1px solid #d5e7d9;\n	font-size: 12px;\n}\n.notice.error {\n	background: #fbecef;\n	color: var(--danger);\n	border-color: #ebd2d8;\n}\n.field {\n	display: grid;\n	align-content: start;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.field small,\n.check small {\n	line-height: 1.48;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 9px;\n	min-width: 0;\n	min-height: 28px;\n	cursor: pointer;\n	color: var(--ink);\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.receiver > .check {\n	justify-content: space-between;\n	flex-direction: row-reverse;\n	font-size: 13px;\n	font-weight: 620;\n}\n.receiver > .check input {\n	appearance: none;\n	cursor: pointer;\n	width: 32px;\n	height: 19px;\n	background: #a6a2ab;\n	border-radius: 12px;\n	padding: 3px;\n}\n.receiver > .check input::after {\n	content: '';\n	display: block;\n	width: 13px;\n	height: 13px;\n	border-radius: 50%;\n	background: #fff;\n}\n.receiver > .check input:checked {\n	background: var(--accent);\n}\n.receiver > .check input:checked::after {\n	margin-left: auto;\n}\n.editor {\n	padding: 14px;\n	border: 1px solid #d7d1e0;\n	border-radius: 10px;\n	background: #fbfafd;\n}\n.stack > .editor {\n	background: var(--surface);\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field,\n.columns .field {\n	flex: 1;\n}\n.settings-line {\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.model-settings {\n	display: grid;\n	gap: 9px;\n	padding: 12px;\n	border-radius: 8px;\n	background: #f1edf7;\n	border-left: 3px solid #a48bc3;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.provider-row {\n	gap: 9px;\n}\n.provider-row h3,\n.participant .grow {\n	overflow-wrap: anywhere;\n}\n.provider-row .badge {\n	flex: none;\n}\n.provider-mark {\n	display: inline-grid;\n	flex: none;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	color: #654d81;\n	background: #eee9f6;\n	border-radius: 9px;\n	font: 700 15px/1 'Segoe UI', sans-serif;\n}\n.provider-mark.deepseek {\n	color: #2e52ac;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #994719;\n	background: #ffeddb;\n}\n.provider-mark.openai {\n	color: #276151;\n	background: #e6f4ec;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 9px;\n}\n.preset {\n	justify-content: flex-start;\n	gap: 10px;\n	padding: 12px;\n	border-color: var(--line);\n	background: white;\n}\n.preset::after {\n	content: '+';\n	margin-left: auto;\n	color: #8c8396;\n	font-weight: 400;\n}\n.preset:hover {\n	border-color: #ad97cb;\n	background: #faf7fe;\n}\n.model-row {\n	padding-top: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 13px;\n}\n.model-row .check {\n	flex: 1;\n}\n.model-row button {\n	min-height: 29px;\n	padding: 3px 7px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.catalog .model-row {\n	padding: 6px 0;\n}\n.mode-picker {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 8px;\n}\n.mode-picker button {\n	position: relative;\n	align-items: flex-start;\n	justify-content: flex-start;\n	padding: 13px 10px;\n	gap: 8px;\n	min-width: 0;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	background: var(--surface);\n	text-align: left;\n}\n.mode-picker .glyph {\n	margin-top: 1px;\n	color: #78717e;\n	transform: scale(0.87);\n}\n.mode-picker .chosen {\n	border-color: #8c73ae;\n	background: #f1eafa;\n}\n.mode-picker .chosen .glyph {\n	color: var(--accent);\n}\n.mode-text {\n	display: grid;\n	gap: 3px;\n	min-width: 0;\n}\n.mode-text small {\n	font-weight: 400;\n	color: var(--muted);\n}\n.participant {\n	align-items: center;\n}\n.participant .field {\n	max-width: 70px;\n}\n.rule-group {\n	display: grid;\n	gap: 9px;\n}\n.rule-group + .rule-group {\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.participant input {\n	min-height: 33px;\n	padding: 4px 8px;\n}\n.composer {\n	padding: 0;\n	overflow: hidden;\n}\n.composer:focus-within {\n	border-color: #9c82b9;\n}\n.composer .field-name {\n	padding: 12px 14px 0;\n}\n.composer textarea {\n	min-height: 112px;\n	padding: 4px 14px 10px;\n	border: 0;\n	border-radius: 0;\n}\n.composer textarea:focus-visible {\n	outline: 2px solid #9273b6;\n	outline-offset: -2px;\n}\n.composer-tools {\n	padding: 8px 10px;\n	border-top: 1px solid var(--line);\n	background: #fcfbfd;\n}\n.tool-button {\n	min-height: 31px;\n	padding: 4px 8px;\n	font-size: 12px;\n}\n.tool-button .glyph,\n.answer-copy .glyph {\n	transform: scale(0.85);\n}\n.form-actions {\n	flex-direction: row-reverse;\n	justify-content: flex-start;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 7px;\n	padding: 5px 12px 9px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	justify-items: center;\n	padding: 4px;\n	border: 1px solid var(--line);\n	border-radius: 7px;\n	background: #f7f5fa;\n}\n.preview img {\n	width: 78px;\n	height: 55px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 25px;\n	padding: 1px 5px;\n	font-size: 12px;\n}\n.record-filters {\n	gap: 5px;\n}\n.filter {\n	min-height: 30px;\n	padding: 3px 9px;\n	border-radius: 14px;\n	color: var(--muted);\n	font-size: 12px;\n}\n.filter[aria-pressed='true'] {\n	background: #e9e1f4;\n	color: var(--accent-dark);\n}\n.count {\n	font-size: 11px;\n	font-variant-numeric: tabular-nums;\n}\n.history {\n	display: grid;\n	gap: 1px;\n	max-height: 113px;\n	overflow: auto;\n	border: 1px solid var(--line);\n	border-radius: 9px;\n	background: var(--surface);\n	scrollbar-width: thin;\n}\n.history-row {\n	justify-content: flex-start;\n	width: 100%;\n	min-width: 0;\n	padding: 5px 9px;\n	min-height: 35px;\n	gap: 7px;\n	border: 0;\n	border-radius: 0;\n	text-align: start;\n	font-size: 12px;\n}\n.history-row .row-dot {\n	flex: none;\n	width: 5px;\n	height: 5px;\n	background: #c9c4ce;\n}\n.history-row .badge {\n	flex: none;\n}\n.history-row:hover,\n.history-row.selected {\n	background: #f1edf7;\n}\n.history-row.selected .row-dot {\n	background: var(--accent);\n}\n.result {\n	gap: 10px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr) auto;\n	gap: 2px 7px;\n	align-items: center;\n	padding: 12px;\n	border-left: 3px solid #59836a;\n	background: #edf4ef;\n	color: #2c503a;\n	border-radius: 5px;\n	--copy-surface: #edf4ef;\n}\n.answer-box strong {\n	grid-column: 1;\n	font-size: 11px;\n}\n.answer-box .answer-text {\n	grid-column: 1;\n	font-size: 17px;\n	line-height: 1.5;\n	font-weight: 630;\n}\n.answer-copy {\n	grid-column: 2;\n	grid-row: 1 / span 2;\n	min-height: 29px;\n	color: inherit;\n	padding: 3px 5px;\n	font-size: 12px;\n}\n.answer-copy:hover {\n	background: #e0ece4;\n}\n.review-note {\n	color: #745322;\n	background: #faf0df;\n	padding: 9px;\n	border-radius: 6px;\n}\n.diagnostics {\n	display: grid;\n	min-width: 0;\n	gap: 8px;\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.candidate {\n	display: grid;\n	gap: 6px;\n	min-width: 0;\n	padding: 10px 11px;\n	border: 1px solid var(--line);\n	border-radius: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n	font-size: 13px;\n}\n.candidate summary {\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-top: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 28px;\n	padding: 3px 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 6px;\n	margin: 7px 0;\n	padding-left: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@container companion (max-width: 449px) or (max-height: 410px) {\n	.window-label {\n		display: none;\n	}\n	.window-toggle {\n		width: 30px;\n		padding: 0;\n	}\n	.workspace {\n		display: flex;\n		flex-direction: column;\n	}\n	.content {\n		flex: 1;\n		order: 0;\n		padding: 14px;\n	}\n	.nav {\n		flex: none;\n		order: 1;\n		flex-direction: row;\n		gap: 3px;\n		padding: 4px 7px;\n		border: 0;\n		border-top: 1px solid var(--line);\n		background: white;\n	}\n	.nav button {\n		flex: 1;\n		min-height: 46px;\n		gap: 2px;\n		padding: 4px 0;\n	}\n	.nav button.current::before {\n		display: none;\n	}\n	.top {\n		gap: 6px;\n		padding-inline: 10px 7px;\n	}\n	.top h1 {\n		gap: 4px;\n	}\n	.hero {\n		padding: 17px;\n	}\n	.hero h2 {\n		font-size: 22px;\n	}\n}\n@container companion (max-width: 345px) {\n	.content {\n		padding: 10px;\n	}\n	.top {\n		gap: 3px;\n	}\n	.top > .logo {\n		width: 28px;\n		height: 28px;\n	}\n	.top h1 {\n		font-size: 16px;\n	}\n	.top h1 span {\n		font-size: 11px;\n	}\n	.connect-status {\n		font-size: 11px;\n	}\n	.card {\n		padding: 12px;\n	}\n	.connection-art {\n		width: 70px;\n		opacity: 0.7;\n	}\n}\n@container companion (min-width: 680px) {\n	.workspace {\n		grid-template-columns: 83px minmax(0, 1fr);\n	}\n	.content {\n		padding: 24px;\n	}\n	.presets {\n		grid-template-columns: repeat(4, minmax(0, 1fr));\n	}\n	.preset {\n		gap: 5px;\n		padding: 9px 6px;\n	}\n	.search-options {\n		grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n}\n@container companion (min-width: 810px) {\n	.records-layout {\n		grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n	.history {\n		max-height: 360px;\n	}\n}\n@container page (max-width: 300px) {\n	.hero h2,\n	.hero > p {\n		max-width: 100%;\n	}\n	.connection-art {\n		display: none;\n	}\n	.page-heading {\n		flex-wrap: wrap;\n	}\n	.page-heading .grow {\n		flex-basis: 150px;\n	}\n	.steps li {\n		flex-wrap: wrap;\n	}\n	.steps li .grow {\n		flex-basis: 65%;\n	}\n	.steps li button {\n		margin-left: 32px;\n	}\n	.columns,\n	.settings-line {\n		flex-direction: column;\n		align-items: stretch;\n	}\n	.settings-line .field {\n		max-width: none;\n	}\n	.presets,\n	.mode-picker,\n	.records-layout,\n	.search-options {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.provider-row {\n		flex-wrap: wrap;\n	}\n	.provider-row .grow {\n		flex-basis: 55%;\n	}\n	.answer-box {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.answer-copy {\n		grid-column: 1;\n		grid-row: auto;\n		justify-self: start;\n	}\n}\n@media (forced-colors: active) {\n	.receiver > .check input {\n		appearance: auto;\n	}\n	.receiver > .check input::after {\n		display: none;\n	}\n	.nav button.current,\n	.mode-picker .chosen,\n	.filter[aria-pressed='true'] {\n		outline: 1px solid Highlight;\n	}\n}\n@media (max-width: 570px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		height: min(672px, calc(100dvh - 16px));\n		border-radius: 13px;\n	}\n}\n";
+  var panel_default = ":host {\n	all: initial;\n	--ink: #292632;\n	--muted: #696570;\n	--surface: #fff;\n	--canvas: #f8f7fa;\n	--line: #e0dce6;\n	--accent: #62459e;\n	--accent-dark: #463077;\n	--accent-faint: #f0eaf9;\n	--danger: #a03648;\n	color: var(--ink);\n	font: 14px/1.52 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1,\nh2,\nh3,\nstrong {\n	font-weight: 680;\n}\nh1 {\n	font-size: 18px;\n	line-height: 1.25;\n	letter-spacing: -0.6px;\n}\nh2 {\n	font-size: 26px;\n	line-height: 1.27;\n	letter-spacing: -0.9px;\n}\nh3 {\n	font-size: 15px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	gap: 7px;\n	min-height: 36px;\n	padding: 7px 12px;\n	border: 1px solid transparent;\n	border-radius: 8px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-size: 13px;\n	font-weight: 600;\n	line-height: 1.35;\n}\nbutton:disabled,\ninput:disabled,\nselect:disabled {\n	opacity: 0.55;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #7151ae;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d7d3dd;\n	border-radius: 7px;\n	background: var(--surface);\n	color: var(--ink);\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\n::placeholder {\n	color: #77727e;\n	opacity: 1;\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 8px;\n	accent-color: var(--accent);\n}\n.grow {\n	flex: 1;\n	min-width: 0;\n}\n.ellipsis {\n	display: block;\n	overflow: hidden;\n	white-space: nowrap;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	background: var(--accent);\n	color: white;\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary,\n.tool-button {\n	border-color: var(--line);\n	background: white;\n}\n.secondary:hover:not(:disabled),\n.tool-button:hover:not(:disabled),\n.quiet:hover:not(:disabled) {\n	color: var(--accent-dark);\n	border-color: #c8bed9;\n	background: var(--accent-faint);\n}\n.quiet,\n.danger {\n	padding-inline: 7px;\n	color: var(--muted);\n}\n.danger {\n	color: var(--danger);\n}\n.danger:hover {\n	background: #fcecf0;\n}\n.compact {\n	padding-inline: 8px;\n}\n\n/* Interface symbols are drawn locally so the floating window never needs a font or image request. */\n.glyph {\n	position: relative;\n	display: inline-block;\n	width: 18px;\n	height: 18px;\n	flex: none;\n	color: inherit;\n}\n.glyph::before,\n.glyph::after {\n	content: '';\n	position: absolute;\n	display: block;\n}\n.glyph-connect::before,\n.glyph-connect::after {\n	width: 11px;\n	height: 8px;\n	border: 1.8px solid currentColor;\n	border-radius: 5px;\n	transform: rotate(-38deg);\n}\n.glyph-connect::before {\n	left: 0;\n	top: 8px;\n}\n.glyph-connect::after {\n	right: 0;\n	top: 3px;\n}\n.glyph-models::before {\n	left: 2px;\n	top: 2px;\n	width: 6px;\n	height: 6px;\n	border-radius: 1.5px;\n	background: currentColor;\n	box-shadow: 8px 0, 0 8px, 8px 8px;\n}\n.glyph-strategy {\n	background: linear-gradient(currentColor, currentColor) 1px 5px/16px 1.6px no-repeat,\n		linear-gradient(currentColor, currentColor) 1px 12px/16px 1.6px no-repeat;\n}\n.glyph-strategy::before,\n.glyph-strategy::after {\n	width: 4px;\n	height: 6px;\n	border-radius: 2px;\n	background: currentColor;\n}\n.glyph-strategy::before {\n	top: 3px;\n	left: 5px;\n}\n.glyph-strategy::after {\n	top: 10px;\n	right: 4px;\n}\n.glyph-search::before {\n	left: 1px;\n	top: 1px;\n	width: 12px;\n	height: 12px;\n	border: 1.8px solid currentColor;\n	border-radius: 50%;\n}\n.glyph-search::after {\n	left: 12px;\n	top: 11px;\n	width: 7px;\n	height: 2px;\n	background: currentColor;\n	transform: rotate(45deg);\n	transform-origin: left center;\n}\n.glyph-log::before,\n.glyph-window::before,\n.glyph-image::before {\n	inset: 2px 1px;\n	border: 1.6px solid currentColor;\n	border-radius: 3px;\n}\n.glyph-log::before {\n	inset: 1px 3px;\n}\n.glyph-log::after {\n	left: 6px;\n	top: 6px;\n	width: 6px;\n	height: 1.6px;\n	background: currentColor;\n	box-shadow: 0 4px;\n}\n.glyph-window::after {\n	left: 3px;\n	top: 6px;\n	width: 12px;\n	height: 1.5px;\n	background: currentColor;\n}\n.glyph-plus::before,\n.glyph-plus::after {\n	top: 8px;\n	left: 3px;\n	width: 12px;\n	height: 1.8px;\n	background: currentColor;\n}\n.glyph-plus::after {\n	transform: rotate(90deg);\n}\n.glyph-copy::before,\n.glyph-copy::after {\n	width: 10px;\n	height: 12px;\n	border: 1.5px solid currentColor;\n	border-radius: 2px;\n}\n.glyph-copy::before {\n	top: 1px;\n	left: 2px;\n}\n.glyph-copy::after {\n	top: 5px;\n	left: 6px;\n	background: var(--copy-surface, var(--surface));\n}\n.glyph-selection::before {\n	inset: 2px;\n	border: 1.6px dashed currentColor;\n	border-radius: 3px;\n}\n.glyph-selection::after {\n	left: 8px;\n	top: 9px;\n	width: 7px;\n	height: 8px;\n	background: currentColor;\n	clip-path: polygon(0 0, 100% 55%, 55% 66%, 35% 100%);\n}\n.glyph-image::after {\n	left: 4px;\n	bottom: 5px;\n	width: 10px;\n	height: 7px;\n	background: currentColor;\n	clip-path: polygon(0 100%, 35% 30%, 55% 60%, 76% 10%, 100% 100%);\n}\nbutton > .glyph {\n	pointer-events: none;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	left: max(18px, env(safe-area-inset-left));\n	bottom: max(18px, env(safe-area-inset-bottom));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	gap: 8px;\n	min-height: 44px;\n	padding: 5px 15px 5px 7px;\n	border: 1px solid #514361;\n	border-radius: 25px;\n	background: #30293c;\n	box-shadow: 0 5px 18px #29233732;\n	color: #fff;\n}\n.launcher:hover {\n	background: #463859;\n}\n.launcher.update-available::after {\n	content: '';\n	position: absolute;\n	inset: 1px 1px auto auto;\n	width: 9px;\n	height: 9px;\n	border: 2px solid white;\n	border-radius: 50%;\n	background: #9a74df;\n	pointer-events: none;\n}\n.top .version-chip {\n	flex: none;\n	min-height: 26px;\n	padding: 2px 6px;\n	color: #675b75;\n	background: #f2eff6;\n	font-size: 11px;\n}\n.top .version-chip.available,\n.update-install {\n	color: white;\n	background: #634292;\n}\n.update-install {\n	display: inline-flex;\n	align-items: center;\n	min-height: 32px;\n	padding: 4px 12px;\n	border-radius: 8px;\n	font-size: 13px;\n	font-weight: 600;\n	text-decoration: none;\n}\n.update-card .actions {\n	margin-block: 10px;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	flex: none;\n	width: 32px;\n	height: 32px;\n	border-radius: 10px;\n	background: #c9b7f5;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	padding: 0;\n	justify-content: center;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	isolation: isolate;\n	container: companion / size;\n	width: min(536px, calc(100vw - 36px));\n	height: min(672px, calc(100dvh - 36px));\n	border: 1px solid #cec9d5;\n	border-radius: 17px;\n	background: var(--surface);\n	color: var(--ink);\n	box-shadow: 0 18px 60px #24202f35, 0 3px 12px #24202f14;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	flex: none;\n	gap: 9px;\n	min-height: 55px;\n	padding: 9px 12px 9px 16px;\n	border-bottom: 1px solid var(--line);\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n	background: var(--surface);\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	display: flex;\n	align-items: baseline;\n	gap: 7px;\n	overflow: hidden;\n	white-space: nowrap;\n}\n.top h1 span {\n	color: #6a6275;\n	font-size: 13px;\n	letter-spacing: 0;\n	font-weight: 600;\n}\n.window-toggle,\n.top .close {\n	width: 30px;\n	min-height: 30px;\n	flex: none;\n	padding: 0;\n	color: #615a69;\n	border-radius: 6px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'],\n.top .close:hover {\n	color: var(--ink);\n	background: #efedf2;\n}\n.window-toggle {\n	width: auto;\n	padding-inline: 5px;\n	gap: 4px;\n}\n.window-label {\n	font-size: 12px;\n}\n.top .close {\n	font: 21px/1 system-ui, sans-serif;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	flex: none;\n	gap: 6px;\n	font-size: 11.5px;\n	font-weight: 600;\n	white-space: nowrap;\n	color: #635971;\n	margin-right: 3px;\n}\n.connect-status::before,\n.row-dot {\n	content: '';\n	width: 7px;\n	height: 7px;\n	border-radius: 50%;\n	background: #9d87bf;\n}\n.connect-status.online {\n	color: #2f6451;\n}\n.connect-status.online::before {\n	background: #358662;\n}\n.connect-status.paused::before {\n	background: #a99981;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	container: page / inline-size;\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n\n.workspace {\n	min-height: 0;\n	flex: 1;\n	display: grid;\n	grid-template-columns: 63px minmax(0, 1fr);\n	grid-template-rows: minmax(0, 1fr);\n}\n.nav {\n	display: flex;\n	flex-direction: column;\n	align-items: stretch;\n	gap: 6px;\n	padding: 13px 7px;\n	border-right: 1px solid var(--line);\n	background: #fbfafc;\n}\n.nav button {\n	position: relative;\n	flex: none;\n	flex-direction: column;\n	gap: 4px;\n	min-width: 0;\n	min-height: 54px;\n	padding: 6px 0;\n	border-radius: 10px;\n	color: #6e6877;\n	font-size: 11px;\n	font-weight: 570;\n}\n.nav button:hover {\n	color: var(--ink);\n	background: #eeedf1;\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: #ece5f8;\n	font-weight: 700;\n}\n.nav button.current::before {\n	content: '';\n	position: absolute;\n	width: 3px;\n	height: 18px;\n	border-radius: 2px;\n	background: #7855af;\n	left: -7px;\n	top: calc(50% - 9px);\n}\n.content {\n	min-width: 0;\n	min-height: 0;\n	padding: 20px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n	scrollbar-color: #c8c2d1 transparent;\n	background: var(--canvas);\n}\n.stack,\n.card,\n.editor,\n.search-form,\n.records-layout {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr);\n	align-content: start;\n	gap: 13px;\n	min-width: 0;\n}\n.page-heading {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 10px;\n	padding: 1px 1px 3px;\n}\n.page-heading p {\n	margin-top: 5px;\n	font-size: 12.5px;\n}\n.page-heading > button {\n	flex: none;\n}\n.card,\n.empty,\n.composer {\n	padding: 16px;\n	border: 1px solid var(--line);\n	border-radius: 12px;\n	background: var(--surface);\n}\n.empty {\n	display: grid;\n	gap: 8px;\n	justify-items: center;\n	text-align: center;\n	padding: 27px 14px;\n}\n.empty > .glyph {\n	color: var(--accent);\n	margin-bottom: 3px;\n}\n.empty p {\n	font-size: 13px;\n}\n.hero {\n	position: relative;\n	isolation: isolate;\n	overflow: hidden;\n	display: grid;\n	justify-items: start;\n	gap: 9px;\n	padding: 21px;\n	border: 1px solid #3b2f4d;\n	border-radius: 13px;\n	color: #fff;\n	background: #30283e;\n}\n.hero h2,\n.hero > p {\n	max-width: calc(100% - 53px);\n	overflow-wrap: anywhere;\n}\n.hero h2 {\n	font-size: 24px;\n	letter-spacing: -0.7px;\n}\n.hero > p {\n	max-width: min(30ch, calc(100% - 64px));\n	font-size: 12.5px;\n	line-height: 1.65;\n	color: #e0d9e9;\n}\n.hero .actions {\n	margin-top: 5px;\n}\n.hero .primary {\n	background: #dfcef9;\n	color: #30243e;\n	--copy-surface: #dfcef9;\n}\n.hero .primary:hover {\n	background: #ede2ff;\n	--copy-surface: #ede2ff;\n}\n.hero-link {\n	color: #f3ebfc;\n}\n.hero-link:hover {\n	background: #ffffff13;\n}\n.connection-art {\n	position: absolute;\n	z-index: -1;\n	top: 0;\n	bottom: 0;\n	right: 0;\n	width: 106px;\n	pointer-events: none;\n	background: radial-gradient(#c9b6ec40 0.8px, transparent 1px) right top / 8px 8px;\n	mask-image: linear-gradient(90deg, transparent, #000 28%);\n}\n.connection-art::before,\n.connection-art::after {\n	content: '';\n	position: absolute;\n	top: calc(50% - 21px);\n	right: 16px;\n	width: 60px;\n	height: 31px;\n	border: 4px solid #c3a7eb;\n	border-radius: 30px;\n	transform: rotate(-37deg);\n}\n.connection-art::after {\n	top: calc(50% - 4px);\n	right: 38px;\n	border-color: #89739e;\n}\n.hero .field {\n	width: 100%;\n	padding: 10px;\n	border-radius: 7px;\n	background: #fbf9ff;\n	color: var(--ink);\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	display: grid;\n	padding: 0;\n	list-style: none;\n	counter-reset: step;\n}\n.steps li {\n	position: relative;\n	display: flex;\n	align-items: flex-start;\n	gap: 11px;\n	padding: 0 0 16px;\n	counter-increment: step;\n}\n.steps li:last-child {\n	padding-bottom: 0;\n}\n.steps li:not(:last-child)::after {\n	content: '';\n	position: absolute;\n	left: 10px;\n	top: 24px;\n	bottom: 4px;\n	border-left: 1px solid #ded9e6;\n}\n.steps li::before {\n	content: counter(step);\n	display: grid;\n	flex: none;\n	place-content: center;\n	width: 21px;\n	height: 21px;\n	margin-top: 1px;\n	color: #655577;\n	background: #f0edf4;\n	border: 1px solid #e3deea;\n	border-radius: 50%;\n	font: 600 11px/1 'Segoe UI', sans-serif;\n}\n.steps li.complete::before {\n	content: '✓';\n	color: #2e6048;\n	background: #e9f4ed;\n	border-color: #d1e4d8;\n}\n.steps strong {\n	font-size: 13px;\n}\n.steps p {\n	font-size: 12px;\n	line-height: 1.55;\n	margin-top: 3px;\n}\n.steps button {\n	min-height: 28px;\n	padding: 3px 7px;\n	font-size: 12px;\n}\n.receiver {\n	gap: 8px;\n}\n.help {\n	border-top: 1px solid var(--line);\n	padding-top: 8px;\n	font-size: 12px;\n}\n.help > summary,\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n}\n.full-question summary {\n	cursor: pointer;\n	font-size: 12px;\n	color: var(--accent-dark);\n}\n.full-question p {\n	margin-top: 6px;\n}\n.help > p {\n	margin-top: 5px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns,\n.web-status,\n.composer-tools,\n.record-filters {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions,\n.web-status,\n.composer-tools {\n	flex-wrap: wrap;\n}\n.spread,\n.settings-line {\n	justify-content: space-between;\n}\n.spread > *,\n.model-row > *,\n.provider-row > *,\n.columns > *,\n.with-action > * {\n	min-width: 0;\n}\n.badge {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	max-width: 100%;\n	border-radius: 5px;\n	background: #efedf2;\n	color: #655f6d;\n	padding: 2px 7px;\n	font-size: 11px;\n	line-height: 1.7;\n	font-weight: 650;\n	overflow-wrap: anywhere;\n}\n.badge.violet,\n.badge.running {\n	background: #efe9fa;\n	color: var(--accent-dark);\n}\n.badge.positive,\n.badge.done {\n	background: #e8f2eb;\n	color: #2e614b;\n}\n.badge.review {\n	background: #faf0d9;\n	color: #775315;\n}\n.badge.error {\n	background: #fae9ed;\n	color: var(--danger);\n}\n.notice {\n	flex: none;\n	padding: 7px 16px;\n	background: #edf6ef;\n	color: #2c6048;\n	border-bottom: 1px solid #d5e7d9;\n	font-size: 12px;\n}\n.notice.error {\n	background: #fbecef;\n	color: var(--danger);\n	border-color: #ebd2d8;\n}\n.field {\n	display: grid;\n	align-content: start;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.field small,\n.check small {\n	line-height: 1.48;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 9px;\n	min-width: 0;\n	min-height: 28px;\n	cursor: pointer;\n	color: var(--ink);\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.receiver > .check {\n	justify-content: space-between;\n	flex-direction: row-reverse;\n	font-size: 13px;\n	font-weight: 620;\n}\n.receiver > .check input {\n	appearance: none;\n	cursor: pointer;\n	width: 32px;\n	height: 19px;\n	background: #a6a2ab;\n	border-radius: 12px;\n	padding: 3px;\n}\n.receiver > .check input::after {\n	content: '';\n	display: block;\n	width: 13px;\n	height: 13px;\n	border-radius: 50%;\n	background: #fff;\n}\n.receiver > .check input:checked {\n	background: var(--accent);\n}\n.receiver > .check input:checked::after {\n	margin-left: auto;\n}\n.editor {\n	padding: 14px;\n	border: 1px solid #d7d1e0;\n	border-radius: 10px;\n	background: #fbfafd;\n}\n.stack > .editor {\n	background: var(--surface);\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field,\n.columns .field {\n	flex: 1;\n}\n.settings-line {\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.model-settings {\n	display: grid;\n	gap: 9px;\n	padding: 12px;\n	border-radius: 8px;\n	background: #f1edf7;\n	border-left: 3px solid #a48bc3;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.provider-row {\n	gap: 9px;\n}\n.provider-row h3,\n.participant .grow {\n	overflow-wrap: anywhere;\n}\n.provider-row .badge {\n	flex: none;\n}\n.provider-mark {\n	display: inline-grid;\n	flex: none;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	color: #654d81;\n	background: #eee9f6;\n	border-radius: 9px;\n	font: 700 15px/1 'Segoe UI', sans-serif;\n}\n.provider-mark.deepseek {\n	color: #2e52ac;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #994719;\n	background: #ffeddb;\n}\n.provider-mark.openai {\n	color: #276151;\n	background: #e6f4ec;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 9px;\n}\n.preset {\n	justify-content: flex-start;\n	gap: 10px;\n	padding: 12px;\n	border-color: var(--line);\n	background: white;\n}\n.preset::after {\n	content: '+';\n	margin-left: auto;\n	color: #8c8396;\n	font-weight: 400;\n}\n.preset:hover {\n	border-color: #ad97cb;\n	background: #faf7fe;\n}\n.model-row {\n	padding-top: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 13px;\n}\n.model-row .check {\n	flex: 1;\n}\n.model-row button {\n	min-height: 29px;\n	padding: 3px 7px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.catalog .model-row {\n	padding: 6px 0;\n}\n.mode-picker {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 8px;\n}\n.mode-picker button {\n	position: relative;\n	align-items: flex-start;\n	justify-content: flex-start;\n	padding: 13px 10px;\n	gap: 8px;\n	min-width: 0;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	background: var(--surface);\n	text-align: left;\n}\n.mode-picker .glyph {\n	margin-top: 1px;\n	color: #78717e;\n	transform: scale(0.87);\n}\n.mode-picker .chosen {\n	border-color: #8c73ae;\n	background: #f1eafa;\n}\n.mode-picker .chosen .glyph {\n	color: var(--accent);\n}\n.mode-text {\n	display: grid;\n	gap: 3px;\n	min-width: 0;\n}\n.mode-text small {\n	font-weight: 400;\n	color: var(--muted);\n}\n.participant {\n	align-items: center;\n}\n.participant .field {\n	max-width: 70px;\n}\n.rule-group {\n	display: grid;\n	gap: 9px;\n}\n.rule-group + .rule-group {\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.participant input {\n	min-height: 33px;\n	padding: 4px 8px;\n}\n.composer {\n	padding: 0;\n	overflow: hidden;\n}\n.composer:focus-within {\n	border-color: #9c82b9;\n}\n.composer .field-name {\n	padding: 12px 14px 0;\n}\n.composer textarea {\n	min-height: 112px;\n	padding: 4px 14px 10px;\n	border: 0;\n	border-radius: 0;\n}\n.composer textarea:focus-visible {\n	outline: 2px solid #9273b6;\n	outline-offset: -2px;\n}\n.composer-tools {\n	padding: 8px 10px;\n	border-top: 1px solid var(--line);\n	background: #fcfbfd;\n}\n.tool-button {\n	min-height: 31px;\n	padding: 4px 8px;\n	font-size: 12px;\n}\n.tool-button .glyph,\n.answer-copy .glyph {\n	transform: scale(0.85);\n}\n.form-actions {\n	flex-direction: row-reverse;\n	justify-content: flex-start;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 7px;\n	padding: 5px 12px 9px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	justify-items: center;\n	padding: 4px;\n	border: 1px solid var(--line);\n	border-radius: 7px;\n	background: #f7f5fa;\n}\n.preview img {\n	width: 78px;\n	height: 55px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 25px;\n	padding: 1px 5px;\n	font-size: 12px;\n}\n.record-filters {\n	gap: 5px;\n}\n.filter {\n	min-height: 30px;\n	padding: 3px 9px;\n	border-radius: 14px;\n	color: var(--muted);\n	font-size: 12px;\n}\n.filter[aria-pressed='true'] {\n	background: #e9e1f4;\n	color: var(--accent-dark);\n}\n.count {\n	font-size: 11px;\n	font-variant-numeric: tabular-nums;\n}\n.history {\n	display: grid;\n	gap: 1px;\n	max-height: 113px;\n	overflow: auto;\n	border: 1px solid var(--line);\n	border-radius: 9px;\n	background: var(--surface);\n	scrollbar-width: thin;\n}\n.history-row {\n	justify-content: flex-start;\n	width: 100%;\n	min-width: 0;\n	padding: 5px 9px;\n	min-height: 35px;\n	gap: 7px;\n	border: 0;\n	border-radius: 0;\n	text-align: start;\n	font-size: 12px;\n}\n.history-row .row-dot {\n	flex: none;\n	width: 5px;\n	height: 5px;\n	background: #c9c4ce;\n}\n.history-row .badge {\n	flex: none;\n}\n.history-row:hover,\n.history-row.selected {\n	background: #f1edf7;\n}\n.history-row.selected .row-dot {\n	background: var(--accent);\n}\n.result {\n	gap: 10px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr) auto;\n	gap: 2px 7px;\n	align-items: center;\n	padding: 12px;\n	border-left: 3px solid #59836a;\n	background: #edf4ef;\n	color: #2c503a;\n	border-radius: 5px;\n	--copy-surface: #edf4ef;\n}\n.answer-box strong {\n	grid-column: 1;\n	font-size: 11px;\n}\n.answer-box .answer-text {\n	grid-column: 1;\n	font-size: 17px;\n	line-height: 1.5;\n	font-weight: 630;\n}\n.answer-copy {\n	grid-column: 2;\n	grid-row: 1 / span 2;\n	min-height: 29px;\n	color: inherit;\n	padding: 3px 5px;\n	font-size: 12px;\n}\n.answer-copy:hover {\n	background: #e0ece4;\n}\n.review-note {\n	color: #745322;\n	background: #faf0df;\n	padding: 9px;\n	border-radius: 6px;\n}\n.diagnostics {\n	display: grid;\n	min-width: 0;\n	gap: 8px;\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.candidate {\n	display: grid;\n	gap: 6px;\n	min-width: 0;\n	padding: 10px 11px;\n	border: 1px solid var(--line);\n	border-radius: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n	font-size: 13px;\n}\n.candidate summary {\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-top: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 28px;\n	padding: 3px 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 6px;\n	margin: 7px 0;\n	padding-left: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@container companion (max-width: 449px) or (max-height: 410px) {\n	.window-label {\n		display: none;\n	}\n	.window-toggle {\n		width: 30px;\n		padding: 0;\n	}\n	.workspace {\n		display: flex;\n		flex-direction: column;\n	}\n	.content {\n		flex: 1;\n		order: 0;\n		padding: 14px;\n	}\n	.nav {\n		flex: none;\n		order: 1;\n		flex-direction: row;\n		gap: 3px;\n		padding: 4px 7px;\n		border: 0;\n		border-top: 1px solid var(--line);\n		background: white;\n	}\n	.nav button {\n		flex: 1;\n		min-height: 46px;\n		gap: 2px;\n		padding: 4px 0;\n	}\n	.nav button.current::before {\n		display: none;\n	}\n	.top {\n		gap: 6px;\n		padding-inline: 10px 7px;\n	}\n	.top h1 {\n		gap: 4px;\n	}\n	.hero {\n		padding: 17px;\n	}\n	.hero h2 {\n		font-size: 22px;\n	}\n}\n@container companion (max-width: 345px) {\n	.content {\n		padding: 10px;\n	}\n	.top {\n		gap: 3px;\n	}\n	.top > .logo {\n		width: 28px;\n		height: 28px;\n	}\n	.top h1 {\n		font-size: 16px;\n	}\n	.top h1 span {\n		font-size: 11px;\n	}\n	.connect-status {\n		font-size: 11px;\n	}\n	.card {\n		padding: 12px;\n	}\n	.connection-art {\n		width: 70px;\n		opacity: 0.7;\n	}\n}\n@container companion (min-width: 680px) {\n	.workspace {\n		grid-template-columns: 83px minmax(0, 1fr);\n	}\n	.content {\n		padding: 24px;\n	}\n	.presets {\n		grid-template-columns: repeat(4, minmax(0, 1fr));\n	}\n	.preset {\n		gap: 5px;\n		padding: 9px 6px;\n	}\n	.search-options {\n		grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n}\n@container companion (min-width: 810px) {\n	.records-layout {\n		grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n	.history {\n		max-height: 360px;\n	}\n}\n@container page (max-width: 300px) {\n	.hero h2,\n	.hero > p {\n		max-width: 100%;\n	}\n	.connection-art {\n		display: none;\n	}\n	.page-heading {\n		flex-wrap: wrap;\n	}\n	.page-heading .grow {\n		flex-basis: 150px;\n	}\n	.steps li {\n		flex-wrap: wrap;\n	}\n	.steps li .grow {\n		flex-basis: 65%;\n	}\n	.steps li button {\n		margin-left: 32px;\n	}\n	.columns,\n	.settings-line {\n		flex-direction: column;\n		align-items: stretch;\n	}\n	.settings-line .field {\n		max-width: none;\n	}\n	.presets,\n	.mode-picker,\n	.records-layout,\n	.search-options {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.provider-row {\n		flex-wrap: wrap;\n	}\n	.provider-row .grow {\n		flex-basis: 55%;\n	}\n	.answer-box {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.answer-copy {\n		grid-column: 1;\n		grid-row: auto;\n		justify-self: start;\n	}\n}\n@media (forced-colors: active) {\n	.receiver > .check input {\n		appearance: auto;\n	}\n	.receiver > .check input::after {\n		display: none;\n	}\n	.nav button.current,\n	.mode-picker .chosen,\n	.filter[aria-pressed='true'] {\n		outline: 1px solid Highlight;\n	}\n}\n@media (max-width: 570px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		height: min(672px, calc(100dvh - 16px));\n		border-radius: 13px;\n	}\n}\n";
 
   // packages/companion/src/panel.ts
   var tabs = [
@@ -3798,11 +4525,25 @@ ${performance.timeOrigin}
     minimize.setAttribute("aria-label", "最小化搭档面板");
     minimize.title = "最小化";
     const connection = el("span", "connect-status");
+    const version = button("v" + companionRelease.current, "version-chip", () => {
+      go("connect");
+      updateSection.scrollIntoView({ block: "nearest" });
+      updateSection.querySelector("button")?.focus({ preventScroll: true });
+    });
+    const updateSection = createUpdateSection((newer) => {
+      version.textContent = newer ? "有新版" : "v" + companionRelease.current;
+      version.title = newer ? "发现搭档 v" + newer : "查看搭档版本与更新";
+      version.setAttribute("aria-label", version.title);
+      version.classList.toggle("available", !!newer);
+      launcher.classList.toggle("update-available", !!newer);
+      launcher.title = newer ? "搭档有新版本 v" + newer : "打开 OCS Plus 搭档";
+    });
     const head = el(
       "header",
       "top",
       el("span", "logo"),
       el("h1", "grow", "OCS Plus ", el("span", "", "搭档")),
+      version,
       connection,
       minimize,
       close
@@ -3992,7 +4733,8 @@ ${performance.timeOrigin}
             el("summary", "", "为什么原版显示“连接失败”？"),
             el("p", "muted", "原版会用 HTTP 探测题库。搭档通过浏览器接收题目，请以实际搜题记录为准。")
           )
-        )
+        ),
+        updateSection
       );
     }
     function searchView(settings) {
