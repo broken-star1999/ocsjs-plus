@@ -16,7 +16,7 @@
       <h3>搭档版</h3>
       <p>保留官方 OCS。另装搭档，把它生成的配置粘到原版题库里，就能接入 AI。</p>
       <p><a href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js"><img src="docs/assets/button-companion.svg" width="250" alt="安装 OCS Plus 搭档版"></a></p>
-      <p>公开试用 · <a href="docs/companion.md#安装与接入">原版接入指南</a></p>
+      <p>正式版 · <a href="docs/companion.md#安装与接入">原版接入指南</a></p>
     </td>
   </tr>
 </table>
@@ -80,7 +80,7 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
 | `companion` | 搭档版通过验收的源码与发布基线 |
 | [`companion-beta`](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) | 搭档版新功能、修复与发布前测试，验收后合入 `companion` |
 
-整合版标签形如 `v0.1.10`，搭档正式版标签采用 `companion-vX.Y.Z`。搭档目前提供公开试用包。两版各自更新，可以只发布其中一种。
+整合版标签形如 `v0.1.10`，搭档版标签形如 `companion-v0.1.6`。两版独立发布，搭档面板也可以单独检查更新。[搭档版发布记录](https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v)
 
 [贡献与本地构建](CONTRIBUTING.md) · [维护与发布](docs/maintaining-fork.md) · [版本下载](https://github.com/broken-star1999/ocsjs-plus/releases) · [问题反馈](https://github.com/broken-star1999/ocsjs-plus/issues)
 
