@@ -2,14 +2,23 @@
 import { button, el, input } from './ui';
 
 type Point = { x: number; y: number };
-type Rect = Point & { width: number; height: number };
+type Size = { width: number; height: number };
+type Rect = Point & Size;
 type Mini = Point & { side?: 'left' | 'right' };
-type Layout = { panel?: Rect; launcher?: Point; zoom?: number; icon?: Mini; minimized?: boolean };
+type Layout = { panel?: Point & Partial<Size>; launcher?: Point; zoom?: number; icon?: Mini; minimized?: boolean };
 const key = 'companion.windowLayout';
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
 
 function point(value?: Point) {
 	return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : undefined;
+}
+
+function hasSize(value: Partial<Size>): value is Size {
+	return Number.isFinite(value.width) && Number.isFinite(value.height);
+}
+
+function centeredOn(anchor: Rect, size: Size): Point {
+	return { x: anchor.x + (anchor.width - size.width) / 2, y: anchor.y + (anchor.height - size.height) / 2 };
 }
 
 function viewport() {
@@ -55,10 +64,7 @@ function resize(rect: Rect, edge: string, dx: number, dy: number): Rect {
 export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launcher: HTMLButtonElement) {
 	const read = (): Layout => GM_getValue(key, {}) || {};
 	const layout = read();
-	let panelRect =
-		point(layout.panel) && Number.isFinite(layout.panel?.width) && Number.isFinite(layout.panel?.height)
-			? layout.panel
-			: undefined;
+	let panelRect = point(layout.panel) ? layout.panel : undefined;
 	let launcherPoint = point(layout.launcher);
 	let mini = layout.minimized && point(layout.icon) ? layout.icon : undefined;
 	let zoom = typeof layout.zoom === 'number' && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
@@ -108,12 +114,16 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 		element.style.bottom = 'auto';
 	}
 	function reflow() {
-		if (panelRect) {
+		if (panelRect && hasSize(panelRect)) {
 			const rect = fit(panelRect, 308, 220);
 			position(panel, rect);
 			panel.style.width = rect.width + 'px';
 			panel.style.height = rect.height + 'px';
 			panel.dataset.positioned = 'true';
+		} else if (panelRect && !panel.hidden) {
+			// Moving only the icon keeps the default window size responsive.
+			const { width, height } = panel.getBoundingClientRect();
+			position(panel, fit({ ...panelRect, width, height }, 0, 0));
 		}
 		launcher.classList.toggle('minimized', Boolean(mini));
 		launcher.setAttribute('aria-label', mini ? '还原 OCS Plus 搭档' : '打开 OCS Plus 搭档');
@@ -139,14 +149,26 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 		// The hidden launcher has no size. Measure it in its round state before closing the panel.
 		launcher.classList.add('minimized');
 		launcher.hidden = false;
-		const icon = launcher.getBoundingClientRect();
-		mini = { x: logo.x + (logo.width - icon.width) / 2, y: logo.y + (logo.height - icon.height) / 2 };
+		mini = centeredOn(logo, launcher.getBoundingClientRect());
 		save({ icon: mini, minimized: true });
 	}
-	function restore() {
+	function restore(headerLogo: HTMLElement) {
 		if (!mini) return false;
+		const logo = headerLogo.getBoundingClientRect();
+		const target = centeredOn(launcher.getBoundingClientRect(), logo);
+		const rect = panel.getBoundingClientRect();
+		const { x, y } = fit(
+			{ x: rect.x + target.x - logo.x, y: rect.y + target.y - logo.y, width: rect.width, height: rect.height },
+			0,
+			0
+		);
+		const change: Layout = { minimized: false };
+		if (panelRect || x !== rect.x || y !== rect.y) {
+			panelRect = { ...panelRect, x, y };
+			change.panel = panelRect;
+		}
 		mini = undefined;
-		save({ minimized: false });
+		save(change);
 		return true;
 	}
 	function reset() {
