@@ -64,7 +64,15 @@ const metadata = {
 		'GM_registerMenuCommand',
 		'GM_setClipboard'
 	],
-	connect: ['api.deepseek.com', 'api.openai.com', 'api.xiaomimimo.com', 'localhost', '127.0.0.1', '*'],
+	connect: [
+		'api.deepseek.com',
+		'api.openai.com',
+		'api.xiaomimimo.com',
+		'raw.githubusercontent.com',
+		'localhost',
+		'127.0.0.1',
+		'*'
+	],
 	'run-at': 'document-start',
 	sandbox: 'DOM',
 	'inject-into': 'content',
@@ -87,6 +95,14 @@ const header = [
 		format: 'iife',
 		platform: 'browser',
 		target: 'es2020',
+		define: {
+			__COMPANION_RELEASE__: JSON.stringify({
+				current: version,
+				namespace: metadata.namespace,
+				meta: metadata.updateURL,
+				installer: metadata.downloadURL
+			})
+		},
 		charset: 'utf8',
 		loader: { '.css': 'text' },
 		external: ['node-fetch'],

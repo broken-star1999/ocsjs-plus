@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src about:; style-src 'unsafe-inline'; script-src 'sha256-veANLFrgw0XBY5Hl6H7YDR13EiqMRvE5Mrqe29sfoiE='; form-action 'none'; base-uri 'none'">
+    <title>程序基础练习 · 离线模拟</title>
+    <style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f8;color:#202735;font:16px/1.65 system-ui,sans-serif}
+header{background:#3d4d66;color:white;text-align:center;padding:12px}
+main{max-width:900px;margin:28px auto;padding:0 16px}
+article{background:white;border-radius:8px;padding:clamp(16px,4vw,48px)}
+h1{font-size:24px;margin:0 0 20px}
+.type_tit{font-size:18px;border-bottom:1px solid #dce1e9;padding-bottom:10px}
+.questionLi{padding:8px 0 22px}
+.mark_name{font-size:16px;font-weight:500;white-space:pre-line;margin:12px 0}
+.colorShallow{color:#697382}
+.answerBg{display:flex;align-items:baseline;gap:12px;padding:5px 8px;border-radius:5px;cursor:pointer}
+.answerBg:hover,.answerBg[aria-checked=true]{background:#edf3ff}
+.num_option{min-width:1.4em;text-align:center}
+.check_answer{color:#245cc4;font-weight:bold}
+.answer_p p{margin:0}
+.Answer{display:flex;gap:12px;margin:8px 0}
+.divText{flex:1}
+textarea{display:block;width:100%;min-height:48px;padding:8px;border:1px solid #b6bfcc;border-radius:4px;font:inherit}
+</style>
+  </head>
+  <body>
+    <header>作业作答 · 离线模拟</header>
+    <main class="fanyaMarking TiMu">
+      <article class="fanyaMarking_left whiteBg">
+        <h1>程序基础练习</h1>
+        <div class="mark_table padTop20 ans-cc">
+          <div class="whiteDiv">
+            <h2 class="type_tit">一. 单选题（共10题，50分）</h2>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question1" data="1" typename="单选题" aria-label="题目 1.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">1. <span class="colorShallow">(单选题)</span> 哪个操作可取得字符串的长度？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype1" id="answertype1" value="0">
+              <input type="hidden" name="answer1" id="answer1" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 查找字符选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice1 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>查找字符</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 长度函数选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice1 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>长度函数</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 拆分字符串选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice1 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>拆分字符串</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 替换字符选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice1 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>替换字符</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question2" data="2" typename="单选题" aria-label="题目 2.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">2. <span class="colorShallow">(单选题)</span> 整数列表如何从小到大排列？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype2" id="answertype2" value="0">
+              <input type="hidden" name="answer2" id="answer2" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 逆序选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice2 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>逆序</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 截取选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice2 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>截取</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 排序选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice2 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>排序</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 拼接选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice2 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>拼接</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question3" data="3" typename="单选题" aria-label="题目 3.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">3. <span class="colorShallow">(单选题)</span> 将一个新元素加入列表的末尾，可以使用哪个方法？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype3" id="answertype3" value="0">
+              <input type="hidden" name="answer3" id="answer3" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A append选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice3 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>append</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B clear选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice3 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>clear</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C pop选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice3 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>pop</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D index选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice3 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>index</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question4" data="4" typename="单选题" aria-label="题目 4.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">4. <span class="colorShallow">(单选题)</span> 下列哪个数是正数？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype4" id="answertype4" value="0">
+              <input type="hidden" name="answer4" id="answer4" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 零选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice4 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>零</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 负一选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice4 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>负一</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 负二选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice4 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>负二</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question5" data="5" typename="单选题" aria-label="题目 5.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">5. <span class="colorShallow">(单选题)</span> 执行下面的代码后，最后打印的字符串是什么？
+word = "ab"
+print(word[::-1])</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype5" id="answertype5" value="0">
+              <input type="hidden" name="answer5" id="answer5" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A aa选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice5 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>aa</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B ab选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice5 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>ab</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C bb选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice5 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>bb</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D ba选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice5 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>ba</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question6" data="6" typename="单选题" aria-label="题目 6.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">6. <span class="colorShallow">(单选题)</span> 两个表达式的值是否相同？
+表达式一：3 + 4
+表达式二：4 + 3</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype6" id="answertype6" value="0">
+              <input type="hidden" name="answer6" id="answer6" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 仅第一个有值选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice6 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>仅第一个有值</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 两者相同选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice6 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>两者相同</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 仅第二个有值选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice6 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>仅第二个有值</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 两者都无值选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice6 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>两者都无值</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question7" data="7" typename="单选题" aria-label="题目 7.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">7. <span class="colorShallow">(单选题)</span> 哪种类型可以保存不重复的元素？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype7" id="answertype7" value="0">
+              <input type="hidden" name="answer7" id="answer7" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 字符串选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice7 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>字符串</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 元组选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice7 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>元组</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 集合选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice7 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>集合</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 整数选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice7 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>整数</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question8" data="8" typename="单选题" aria-label="题目 8.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">8. <span class="colorShallow">(单选题)</span> 下列循环执行几次？
+for k in range(3):
+    print(k)</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype8" id="answertype8" value="0">
+              <input type="hidden" name="answer8" id="answer8" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 三次选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice8 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>三次</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 一次选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice8 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>一次</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 两次选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice8 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>两次</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 四次选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice8 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>四次</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question9" data="9" typename="单选题" aria-label="题目 9.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">9. <span class="colorShallow">(单选题)</span> 列表索引从哪个位置开始？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype9" id="answertype9" value="0">
+              <input type="hidden" name="answer9" id="answer9" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A 第二个选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice9 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>第二个</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B 末尾选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice9 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>末尾</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C 中间选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice9 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>中间</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D 零选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice9 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>零</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question10" data="10" typename="单选题" aria-label="题目 10.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">10. <span class="colorShallow">(单选题)</span> 在同一个目录中，哪个名称通常表示文本文件？</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype10" id="answertype10" value="0">
+              <input type="hidden" name="answer10" id="answer10" value="">
+              <div class="stem_answer qtDetail">
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="A data.png选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice10 num_option fl" tabindex="-1" data="A">A</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>data.png</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="B notes.txt选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice10 num_option fl" tabindex="-1" data="B">B</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>notes.txt</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="C track.wav选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice10 num_option fl" tabindex="-1" data="C">C</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>track.wav</p></div>
+                </div>
+                <div class="clearfix answerBg workTextWrap" tabindex="0" role="radio" aria-label="D clip.mp4选择" aria-checked="false">
+                  <span aria-hidden="true" class="choice10 num_option fl" tabindex="-1" data="D">D</span>
+                  <div aria-hidden="true" class="fl answer_p" tabindex="-1"><p>clip.mp4</p></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="whiteDiv">
+            <h2 class="type_tit">二. 填空题（共10题，50分）</h2>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question11" data="11" typename="填空题" aria-label="题目 11.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">11. <span class="colorShallow">(填空题)</span> 直角三角形的两条直角边长分别为____和____。已知较短边为三，较长边比它长一。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype11" id="answertype11" value="2">
+              <input type="hidden" name="tiankongsize11" value="2">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor11_1" id="answerEditor11_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+                <div class="Answer">
+                  <span class="tiankong fl">第2空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor11_2" id="answerEditor11_2"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question12" data="12" typename="填空题" aria-label="题目 12.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">12. <span class="colorShallow">(填空题)</span> 红灯表示____，绿灯表示____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype12" id="answertype12" value="2">
+              <input type="hidden" name="tiankongsize12" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor12_1" id="answerEditor12_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question13" data="13" typename="填空题" aria-label="题目 13.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">13. <span class="colorShallow">(填空题)</span> 一个小时包含____分钟。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype13" id="answertype13" value="2">
+              <input type="hidden" name="tiankongsize13" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor13_1" id="answerEditor13_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question14" data="14" typename="填空题" aria-label="题目 14.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">14. <span class="colorShallow">(填空题)</span> 下列代码打印的数是____。
+values = [2, 4]
+print(sum(values))</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype14" id="answertype14" value="2">
+              <input type="hidden" name="tiankongsize14" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor14_1" id="answerEditor14_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question15" data="15" typename="填空题" aria-label="题目 15.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">15. <span class="colorShallow">(填空题)</span> 下面一行的输出是____。
+print(2, 5)</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype15" id="answertype15" value="2">
+              <input type="hidden" name="tiankongsize15" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor15_1" id="answerEditor15_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question16" data="16" typename="填空题" aria-label="题目 16.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">16. <span class="colorShallow">(填空题)</span> 已知 d = {"a": 1}，表达式 d["a"] 的值是____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype16" id="answertype16" value="2">
+              <input type="hidden" name="tiankongsize16" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor16_1" id="answerEditor16_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question17" data="17" typename="填空题" aria-label="题目 17.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">17. <span class="colorShallow">(填空题)</span> Python 中表示空列表的字面量是____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype17" id="answertype17" value="2">
+              <input type="hidden" name="tiankongsize17" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor17_1" id="answerEditor17_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question18" data="18" typename="填空题" aria-label="题目 18.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">18. <span class="colorShallow">(填空题)</span> 用一个单词填写打开文本文件的内置函数名____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype18" id="answertype18" value="2">
+              <input type="hidden" name="tiankongsize18" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor18_1" id="answerEditor18_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question19" data="19" typename="填空题" aria-label="题目 19.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">19. <span class="colorShallow">(填空题)</span> 有序对 (5, 8) 的第一个分量是____，第二个分量是____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype19" id="answertype19" value="2">
+              <input type="hidden" name="tiankongsize19" value="2">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor19_1" id="answerEditor19_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+                <div class="Answer">
+                  <span class="tiankong fl">第2空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor19_2" id="answerEditor19_2"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+            <div class="padBom50 questionLi fontLabel singleQuesId" tabindex="0" role="option" id="question20" data="20" typename="填空题" aria-label="题目 20.">
+              <h3 aria-hidden="true" class="mark_name colorDeep fontLabel workTextWrap" tabindex="0" role="option">20. <span class="colorShallow">(填空题)</span> 十进制整数十六写成小写十六进制数是____。</h3>
+              <div class="clear"></div>
+              <input type="hidden" name="answertype20" id="answertype20" value="2">
+              <input type="hidden" name="tiankongsize20" value="1">
+              <div class="stem_answer">
+                <div class="Answer">
+                  <span class="tiankong fl">第1空</span>
+                  <div class="divText fl wid750">
+                    <div class="textDIV">
+                      <textarea name="answerEditor20_1" id="answerEditor20_1"></textarea>
+                    </div>
+                  </div>
+                  <div class="clear"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+    </main>
+    <script>function selectChoice(row) {
+  const question = row.closest('.questionLi');
+  for (const choice of question.querySelectorAll('.answerBg')) {
+    const selected = choice === row;
+    choice.setAttribute('aria-checked', String(selected));
+    choice.querySelector('.num_option').classList.toggle('check_answer', selected);
+  }
+  question.querySelector('input[name^="answer"]:not([id^="answertype"])').value = row.querySelector('.num_option').getAttribute('data');
+}
+document.addEventListener('click', event => {
+  const row = event.target.closest('.answerBg');
+  if (row) selectChoice(row);
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const row = event.target.closest('.answerBg');
+  if (row) { event.preventDefault(); selectChoice(row); }
+});
+// The captured page initialized UEditor for each textarea. Model only its editable frame locally.
+for (const field of document.querySelectorAll('.textDIV textarea')) {
+  const frame = document.createElement('iframe');
+  frame.title = field.closest('.Answer').querySelector('.tiankong').textContent.trim();
+  frame.style.cssText = 'display:block;width:100%;height:56px;border:1px solid #b6bfcc;border-radius:4px';
+  field.after(frame);
+  const editor = frame.contentDocument?.body;
+  if (!editor) { frame.remove(); continue; }
+  editor.contentEditable = 'true';
+  editor.style.cssText = 'margin:8px;font:16px/1.5 system-ui,sans-serif;white-space:pre-wrap';
+  editor.addEventListener('input', () => { field.value = editor.innerText; });
+  field.hidden = true;
+  field.style.display = 'none';
+}</script>
+  </body>
+</html>

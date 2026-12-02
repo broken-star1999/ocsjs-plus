@@ -1,6 +1,7 @@
 /* global GM_getValue, GM_setValue, GM_listValues, GM_deleteValue, GM_addValueChangeListener */
 import type { AIEnsembleResult } from '../../core/src/core/answer-wrapper/ai-ensemble';
 import type { AICallDetails } from '../../core/src/core/answer-wrapper/ai-call-log';
+import { resolveAIQuestionType } from '../../core/src/core/answer-wrapper/ai-question-type';
 import type { SearchInformation } from '../../core/src/core/answer-wrapper/interface';
 import { answerParts, checkQuestion, lookup, replyAnswer } from './answers';
 import type { BridgeRequest, BridgeResult, Question } from './bridge';
@@ -158,6 +159,12 @@ export function createJobs() {
 				  }
 				: {})
 		};
+		function deliver(handoff: string): BridgeResult {
+			// Keep the native fill envelope out of history and the copy-answer button.
+			record.answer =
+				resolveAIQuestionType(question) === 'completion' ? (JSON.parse(handoff) as string[]).join('#') : handoff;
+			return { answer: handoff };
+		}
 		save(record);
 		for (const old of readRecords().slice(30)) {
 			if (old.status !== 'running' && !old.reviewUntil) GM_deleteValue(recordPrefix + old.id);
@@ -189,8 +196,9 @@ export function createJobs() {
 			const handoff = replyAnswer(question, proposed);
 			if (proposed.length && (via === 'manual' || handoff)) {
 				record.status = 'done';
-				record.answer = via === 'ocs' ? handoff : shortText(proposed.join(' / '), 8000);
 				record.message = via === 'ocs' ? `已回传给原版 OCS · ${info.name}` : `已找到答案 · ${info.name}`;
+				if (via === 'ocs' && handoff) return deliver(handoff);
+				record.answer = shortText(proposed.join(' / '), 8000);
 				return { answer: record.answer };
 			}
 			record.status = record.candidates.some((entry) => entry.answer) ? 'review' : 'error';
@@ -217,9 +225,8 @@ export function createJobs() {
 				if (stop.signal.aborted) throw new Error('已停止搜题。');
 				if (adopted) {
 					record.status = 'done';
-					record.answer = adopted;
 					record.message = '已将你选择的答案回传给原版 OCS';
-					return { answer: adopted };
+					return deliver(adopted);
 				}
 			}
 			return { error: record.message };
