@@ -261,12 +261,15 @@ async function run() {
 		const panel = page.locator('#ocs-plus-companion');
 		const pane = panel.locator('aside');
 		const button = (name) => panel.getByRole('button', { name, exact: true });
+		const openPanel = button('打开 OCS Plus 搭档');
+		const closePanel = button('关闭搭档面板');
 		const screenshot = (name) => screenshots && pane.screenshot({ path: path.join(screenshots, name + '.png') });
-		await button('打开 OCS Plus 搭档').click();
+		await openPanel.click();
 		await screenshot('connection');
 		await button('复制题库配置').click();
 		const config = await fromCompanion('clipboardFixture');
 		assert.ok(config.includes('localhost:0') && !config.includes(mockKey));
+		await closePanel.click();
 		const openSettings = 'OCS.RenderScript.methods.pin(OCS.CommonProject.scripts.settings)';
 		await fromOriginal(openSettings);
 		const configButton = page.getByRole('button', { name: '点击进入配置', exact: true });
@@ -291,6 +294,7 @@ async function run() {
 		);
 		console.log(`Official ${officialVersion} title-bank dialog imported the generated configuration.`);
 
+		await openPanel.click();
 		await button('模型').click();
 		await panel.getByRole('button', { name: /添加\s*自定义\s*提供商/ }).click();
 		await panel.getByLabel('提供商名称').fill('演示模型服务');
@@ -379,6 +383,7 @@ async function run() {
 			'Concurrent requests match the correct native controls, forged reply rejected, regular fetch untouched.'
 		);
 
+		await closePanel.click();
 		await fromOriginal('OCS.RenderScript.methods.pin(OCS.CommonProject.scripts.onlineSearch)');
 		const originalSearch = page.getByPlaceholder('输入题目，请尽量保证题目完整，不要漏字');
 		await originalSearch.fill('实际原版在线搜题');
@@ -399,6 +404,7 @@ async function run() {
 		assert.match(html.error, /核对/);
 		console.log('Original online search and compatible text completion work; no HTML is handed to the native editor.');
 
+		await openPanel.click();
 		await button('策略').click();
 		await button('联合答题').click();
 		const add = panel.getByLabel('添加参与模型');
@@ -416,8 +422,10 @@ async function run() {
 			"C. <class 'set'>",
 			"D. <class 'frozenset'>"
 		].join('\n');
+		await closePanel.click();
 		await originalSearch.fill(pythonChoice);
 		await page.getByRole('button', { name: '搜索', exact: true }).click();
+		await openPanel.click();
 		await button('记录').click();
 		await pane.getByText(/一致 3 \/ 3 · 阈值 100%/).waitFor();
 		const originalResult = await page.getByText(/搜索到 [01] 个结果/).innerText();
