@@ -6,6 +6,8 @@
 
 搭档使用独立的正式更新通道。通过固定地址安装后，脚本管理器会按自己的更新设置检查后续版本。[安装 OCS Plus 搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)
 
+已安装 0.1.5 的用户可以点上面的安装链接，在油猴中确认更新，再刷新已打开的课程页。原来的模型设置和题库配对继续使用。
+
 从 0.1.6 起，点搭档标题栏的版本号即可进入 **接入 → 版本更新**。进入或返回课程页时，搭档会自动检查，成功后 24 小时内复用结果。发现新版时，收起的搭档图标会亮一个提示点，面板会提供 **更新到新版本** 的安装入口。也可以随时点 **检查更新**。此处的自动检查开关只控制搭档面板，油猴自己的检查频率由油猴设置决定。
 
 搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
