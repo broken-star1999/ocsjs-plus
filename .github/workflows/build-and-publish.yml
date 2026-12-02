@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '已审核的版本标签，如 v0.1.2 或 v0.1.2-beta.1；须与 package.json 一致'
+        description: '整合版用 vX.Y.Z，搭档版用 companion-vX.Y.Z。测试标签可加 -beta.1'
         required: true
         type: string
       notes:
@@ -14,6 +14,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: ocs-publish-${{ inputs.tag }}
+  cancel-in-progress: false
 
 jobs:
   build-and-publish:
@@ -25,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag }}
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -40,37 +44,62 @@ jobs:
           test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
           node <<'NODE'
           const semver = require('semver');
-          const version = semver.valid(process.env.RELEASE_TAG);
-          const pkg = require('./package.json');
+          const tag = process.env.RELEASE_TAG;
+          const companion = tag.startsWith('companion-v');
+          const pkg = companion ? require('./packages/companion/package.json') : require('./package.json');
+          const version = semver.valid(pkg.version);
           const config = require('./packages/scripts/src/config/plus-repository.json');
-          if (!version || version !== pkg.version) {
-            throw new Error('发布标签须与 package.json 的版本一致');
+          if (!version || tag !== (companion ? 'companion-v' : 'v') + version) {
+            throw new Error('发布标签须与所选脚本的版本完全一致');
           }
           if (config.repository !== process.env.GITHUB_REPOSITORY) {
             throw new Error('发布仓库与脚本更新源不一致');
           }
+          const prerelease = !!semver.prerelease(version);
+          const outputs = {
+            edition: companion ? 'companion' : 'standard',
+            name: companion ? 'OCS Plus 搭档' : 'OCS Plus',
+            asset: companion ? 'ocs-plus-companion' : 'ocs',
+            prerelease,
+            latest: !companion && !prerelease
+          };
           require('fs').appendFileSync(process.env.GITHUB_OUTPUT,
-            `prerelease=${!!semver.prerelease(version)}\n`);
+            Object.entries(outputs).map(([k, v]) => `${k}=${v}\n`).join(''));
           NODE
       # Build workspace package entry points before running integration regressions.
       - run: npm run build
+        if: steps.identity.outputs.edition == 'standard'
       - run: npm test
+        if: steps.identity.outputs.edition == 'standard'
+      - uses: ./.github/actions/check-companion
+        if: steps.identity.outputs.edition == 'companion'
       - name: Publish reviewed userscript
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ inputs.tag }}
-          name: OCS Plus ${{ inputs.tag }}
+          name: ${{ steps.identity.outputs.name }} ${{ inputs.tag }}
           prerelease: ${{ steps.identity.outputs.prerelease == 'true' }}
-          makeLatest: ${{ steps.identity.outputs.prerelease == 'true' && 'false' || 'true' }}
-          artifacts: release/ocs.user.js,release/ocs.meta.js
+          makeLatest: ${{ steps.identity.outputs.latest }}
+          artifacts: release/${{ steps.identity.outputs.asset }}.user.js,release/${{ steps.identity.outputs.asset }}.meta.js
           artifactErrorsFailBuild: true
-          allowUpdates: true
+          allowUpdates: ${{ steps.identity.outputs.edition == 'standard' }}
+          immutableCreate: ${{ steps.identity.outputs.edition == 'companion' }}
+          skipIfReleaseExists: ${{ steps.identity.outputs.edition == 'companion' }}
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true
           body: |
             ${{ inputs.notes }}
 
             ---
-            安装：[OCS Plus（支持任意 AI 接口域名）](https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/ocs.user.js)
+            [安装${{ steps.identity.outputs.name }}](https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/${{ steps.identity.outputs.asset }}.user.js)
 
-            [更新元信息](https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/ocs.meta.js)
+            [更新元信息](https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/${{ steps.identity.outputs.asset }}.meta.js)
+      - name: Update companion stable downloads
+        if: steps.identity.outputs.edition == 'companion' && steps.identity.outputs.prerelease == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$RELEASE_TAG" --dir "$RUNNER_TEMP/companion-release" --pattern 'ocs-plus-companion.*.js'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/publish-companion-channel.js "$RUNNER_TEMP/companion-release"

@@ -1,0 +1,15 @@
+name: Build and test the OCS Plus companion
+description: Build both companion files and exercise the official OCS question bank on a fixture page.
+runs:
+  using: composite
+  steps:
+    - run: npm run build:companion
+      shell: bash
+    - name: Test with official OCS 5.8.0
+      shell: bash
+      run: |
+        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.8.0.user.js"
+        curl --fail --silent --show-error --location --retry 3 \
+          https://github.com/ocsjs/ocsjs/releases/download/5.8.0/ocs.user.js -o "$OCS_ORIGINAL_SCRIPT"
+        export OCS_TEST_CHROME="$(command -v google-chrome)"
+        npm run test:companion

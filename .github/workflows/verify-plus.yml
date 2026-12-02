@@ -2,9 +2,9 @@ name: Verify OCS Plus
 
 on:
   push:
-    branches: ['feat/ai-answerer', 'beta', 'codex/**']
+    branches: ['main', 'beta', 'companion', 'codex/**']
   pull_request:
-    branches: ['5.0', 'feat/ai-answerer', 'beta']
+    branches: ['5.0', 'main', 'beta', 'companion']
   workflow_dispatch:
 
 permissions:
@@ -30,4 +30,24 @@ jobs:
           path: |
             dist/ocs.user.js
             dist/ocs.meta.js
+          if-no-files-found: error
+
+  verify-companion:
+    if: github.ref_name == 'companion' || github.base_ref == 'companion' || startsWith(github.ref_name, 'codex/companion-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/check-companion
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ocs-plus-companion-userscript
+          path: |
+            dist/ocs-plus-companion.user.js
+            dist/ocs-plus-companion.meta.js
           if-no-files-found: error

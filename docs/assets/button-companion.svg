@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="74" viewBox="0 0 250 74" role="img" aria-labelledby="title">
+  <title id="title">安装搭档版</title>
+  <rect x="1" y="1" width="248" height="72" rx="14" fill="#c4b5fa" stroke="#a18bde" stroke-width="2"/>
+  <g fill="none" stroke="#302644" stroke-width="3.5" transform="translate(46 37) rotate(-29)">
+    <rect x="-18" y="-8" width="23" height="16" rx="8"/><rect x="-5" y="-8" width="23" height="16" rx="8"/>
+  </g>
+  <text x="78" y="47" fill="#302644" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="27" font-weight="700">安装搭档版</text>
+</svg>

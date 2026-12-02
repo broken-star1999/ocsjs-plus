@@ -16,6 +16,14 @@ body:
         - label: 我已搜索过现有 issues，没有找到类似建议
           required: true
 
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 希望在哪个版本使用
+      options:
+        - 两个版本
+        - OCS Plus 整合版
+        - 官方 OCS 和搭档版
   - type: textarea
     id: problem
     attributes:

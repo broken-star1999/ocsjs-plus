@@ -1,9 +1,12 @@
 const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
+const { build } = require('esbuild');
+const { version } = require('../packages/companion/package.json');
+const { repository } = require('../packages/scripts/src/config/plus-repository.json');
 
 const root = path.resolve(__dirname, '..');
-const { build } = require(require.resolve('esbuild', { paths: [path.dirname(require.resolve('tsx'))] }));
-const repository = 'https://github.com/broken-star1999/ocsjs-plus';
+const repositoryUrl = 'https://github.com/' + repository;
+const channelUrl = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
 
 // Match the domains in the official OCS 5.7.1 userscript, including course iframes.
 const domains = [
@@ -42,12 +45,14 @@ const domains = [
 ];
 const metadata = {
 	name: 'OCS Plus 搭档',
-	namespace: repository + '/companion',
-	version: '0.1.3',
+	namespace: repositoryUrl + '/companion',
+	version,
 	description: '为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。',
 	author: 'broken-star1999 (OCS Plus), enncy (OCS)',
 	license: 'MIT',
-	homepage: repository,
+	homepage: repositoryUrl,
+	updateURL: channelUrl + '.meta.js',
+	downloadURL: channelUrl + '.user.js',
 	match: domains.map((domain) => `*://*.${domain}/*`),
 	grant: [
 		'GM_getValue',
@@ -74,7 +79,7 @@ const header = [
 ].join('\n');
 
 (async () => {
-	const output = path.join(root, 'dist', 'ocs-plus-companion.user.js');
+	const output = path.resolve(__dirname, process.env.BUILD_PATH || '../dist');
 	const result = await build({
 		absWorkingDir: root,
 		entryPoints: ['packages/companion/src/index.ts'],
@@ -88,9 +93,10 @@ const header = [
 		banner: { js: header },
 		write: false
 	});
-	await mkdir(path.dirname(output), { recursive: true });
-	await writeFile(output, result.outputFiles[0].contents);
-	console.log(`OCS Plus 搭档安装包 ${path.relative(root, output)}`);
+	await mkdir(output, { recursive: true });
+	await writeFile(path.join(output, 'ocs-plus-companion.user.js'), result.outputFiles[0].contents);
+	await writeFile(path.join(output, 'ocs-plus-companion.meta.js'), header + '\n');
+	console.log(`OCS Plus 搭档安装包和更新元信息已写入 ${path.relative(root, output)}`);
 })().catch((error) => {
 	console.error(error);
 	process.exitCode = 1;

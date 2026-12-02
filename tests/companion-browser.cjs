@@ -14,7 +14,8 @@ const officialVersions = {
 };
 const officialVersion = officialVersions[digest];
 assert.ok(officialVersion, 'Use the published OCS 5.7.1 or 5.8.0 userscript.');
-const companion = readFileSync(path.join(root, 'dist', 'ocs-plus-companion.user.js'), 'utf8');
+const output = path.resolve(root, 'scripts', process.env.BUILD_PATH || '../dist');
+const companion = readFileSync(path.join(output, 'ocs-plus-companion.user.js'), 'utf8');
 const origin = 'https://fixture.chaoxing.com';
 const mockKey = 'fixture-key-for-local-testing';
 const png =
