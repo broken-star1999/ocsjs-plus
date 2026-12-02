@@ -3,6 +3,7 @@
 		"target": "es2020",
 		"module": "esnext",
 		"moduleResolution": "node",
+		"resolveJsonModule": true,
 		"baseUrl": ".",
 		"paths": { "@ocsjs/core": ["../core/src/index.ts"] },
 		"lib": ["DOM", "ES2020"],

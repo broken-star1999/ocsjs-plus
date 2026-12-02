@@ -338,6 +338,43 @@ button > .glyph {
 .launcher:hover {
 	background: #463859;
 }
+.launcher.update-available::after {
+	content: '';
+	position: absolute;
+	inset: 1px 1px auto auto;
+	width: 9px;
+	height: 9px;
+	border: 2px solid white;
+	border-radius: 50%;
+	background: #9a74df;
+	pointer-events: none;
+}
+.top .version-chip {
+	flex: none;
+	min-height: 26px;
+	padding: 2px 6px;
+	color: #675b75;
+	background: #f2eff6;
+	font-size: 11px;
+}
+.top .version-chip.available,
+.update-install {
+	color: white;
+	background: #634292;
+}
+.update-install {
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	padding: 4px 12px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	text-decoration: none;
+}
+.update-card .actions {
+	margin-block: 10px;
+}
 .launcher > * {
 	pointer-events: none;
 }

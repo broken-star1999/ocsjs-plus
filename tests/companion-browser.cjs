@@ -72,8 +72,15 @@ function fakeManager(namespace, metadata, officialVersion) {
 		globalThis.clipboardFixture = text;
 	};
 	globalThis.networkFixture = [];
+	globalThis.updateRequests = [];
 	globalThis.GM_xmlhttpRequest = (request) => {
 		const url = new URL(request.url);
+		if (namespace === 'plus-companion' && url.href === metadata.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1]) {
+			updateRequests.push({ url: request.url, method: request.method, anonymous: request.anonymous, headers: request.headers, data: request.data });
+			const response = globalThis.updateFixture || { status: 200, responseText: metadata + '// ==/UserScript==' };
+			const timer = setTimeout(() => request.onload(response), 20);
+			return { abort: () => clearTimeout(timer) };
+		}
 		const config = request.data ? JSON.parse(request.data) : undefined;
 		const text = config?.messages?.[1]?.content;
 		const input = typeof text === 'string' ? JSON.parse(text) : text?.[0]?.text ? JSON.parse(text[0].text) : {};
@@ -287,6 +294,7 @@ async function run() {
 		const closePanel = button('关闭搭档面板');
 		const screenshot = (name) => screenshots && pane.screenshot({ path: path.join(screenshots, name + '.png') });
 		await openPanel.click();
+		await require('./companion-updates.cjs')(page, panel, fromCompanion);
 		const nav = panel.getByRole('navigation', { name: '搭档导航' });
 		const content = pane.locator('main');
 		const hasHorizontalOverflow = () => content.evaluate((element) => element.scrollWidth > element.clientWidth + 1);
