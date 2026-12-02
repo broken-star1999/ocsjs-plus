@@ -50,7 +50,7 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
   <a href="docs/assets/companion-strategy.png"><img src="docs/assets/companion-strategy.png" height="250" alt="搭档版的策略面板，给两个模型分别分配三次和一次回答"></a>
 </p>
 
-**整合版高级模式**截自学习通页面。**搭档版策略面板**截自浏览器测试页，演示两个模型合计回答四次。点开图片可查看原图。
+**整合版高级模式**截自学习通页面。**搭档版策略面板**截自浏览器测试页，演示两个模型合计回答四次。搭档面板可移动、缩放，点 **−** 会收成可拖动图标。点开图片可查看原图。
 
 <details>
 <summary>更多整合版截图 · 提供商、答案决策、图文选区</summary>
