@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.3
+// @version        0.1.4
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT

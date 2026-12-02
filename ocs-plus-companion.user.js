@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.3
+// @version        0.1.4
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -82,9 +82,9 @@
   };
   var __copyProps = (to, from, except, desc) => {
     if (from && typeof from === "object" || typeof from === "function") {
-      for (let key of __getOwnPropNames(from))
-        if (!__hasOwnProp.call(to, key) && key !== except)
-          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+      for (let key2 of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key2) && key2 !== except)
+          __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
     }
     return to;
   };
@@ -166,7 +166,7 @@ ${performance.timeOrigin}
     const encoder = new TextEncoder();
     const hex = (bytes2) => Array.from(bytes2, (value) => value.toString(16).padStart(2, "0")).join("");
     const bytes = (value) => Uint8Array.from(value.match(/../g) || [], (pair) => parseInt(pair, 16));
-    const key = crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-256" }, false, [
+    const key2 = crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-256" }, false, [
       "sign",
       "verify"
     ]);
@@ -175,7 +175,7 @@ ${performance.timeOrigin}
         const payload = JSON.stringify(value);
         const signature = hex(
           new Uint8Array(
-            await crypto.subtle.sign("HMAC", await key, encoder.encode(context + direction + "\n" + payload))
+            await crypto.subtle.sign("HMAC", await key2, encoder.encode(context + direction + "\n" + payload))
           )
         );
         document.dispatchEvent(
@@ -190,7 +190,7 @@ ${performance.timeOrigin}
           if (typeof payload !== "string" || typeof signature !== "string" || !/^[\da-f]{64}$/.test(signature)) return;
           if (await crypto.subtle.verify(
             "HMAC",
-            await key,
+            await key2,
             bytes(signature),
             encoder.encode(context + direction + "\n" + payload)
           )) {
@@ -637,8 +637,8 @@ ${performance.timeOrigin}
   async function requestAIJSON(url, endpoint, timeoutMs, body, sourceId, authMode, signal) {
     if (signal?.aborted) throw new Error("AI 请求已取消");
     const requiresKey = getAIAuthMode({ endpoint, authMode }) === "api-key";
-    const key = requiresKey ? readAIKey(endpoint, sourceId) : "";
-    if (requiresKey && !key) throw new Error("尚未填写 API Key，本次未请求 AI。请保存密钥或选择“无需 API Key”。");
+    const key2 = requiresKey ? readAIKey(endpoint, sourceId) : "";
+    if (requiresKey && !key2) throw new Error("尚未填写 API Key，本次未请求 AI。请保存密钥或选择“无需 API Key”。");
     if (typeof GM_xmlhttpRequest === "undefined") throw new Error("AI 请求需要脚本猫或 Tampermonkey");
     const timeout = Math.max(1e3, Math.min(timeoutMs, 18e4));
     const timeoutMessage = "AI 请求超时，请重试或调整搜题最大耗时";
@@ -649,7 +649,7 @@ ${performance.timeOrigin}
         method: body ? "POST" : "GET",
         anonymous: true,
         timeout,
-        headers: { "Content-Type": "application/json", ...key ? { Authorization: "Bearer " + key } : {} },
+        headers: { "Content-Type": "application/json", ...key2 ? { Authorization: "Bearer " + key2 } : {} },
         ...body ? { data: JSON.stringify(body) } : {},
         onload: (res) => {
           if (res.status < 200 || res.status >= 300) {
@@ -927,8 +927,8 @@ ${performance.timeOrigin}
       "seed",
       "response_format"
     ];
-    for (const key of Object.keys(value)) {
-      if (!allowed.includes(key)) throw new Error("不支持的模型参数：" + key);
+    for (const key2 of Object.keys(value)) {
+      if (!allowed.includes(key2)) throw new Error("不支持的模型参数：" + key2);
     }
     return value;
   }
@@ -1152,9 +1152,9 @@ ${performance.timeOrigin}
     ensemble.reason = "正在等待参与模型返回答案。";
     ensemble.progress = { stage: "members", completed: 0, total: config.models.length };
     const invocations = config.models.map((model) => {
-      const key = JSON.stringify([model.sourceId || "", model.endpoint, model.model]);
-      const index = (counts.get(key) || 0) + 1;
-      counts.set(key, index);
+      const key2 = JSON.stringify([model.sourceId || "", model.endpoint, model.model]);
+      const index = (counts.get(key2) || 0) + 1;
+      counts.set(key2, index);
       return config.repeat ? { ...model, label: `${model.label || model.model} · 第 ${index} 次` } : model;
     });
     ensemble.members = invocations.map((model) => ({ name: model.label || "AI · " + model.model }));
@@ -1182,10 +1182,10 @@ ${performance.timeOrigin}
     const groups = /* @__PURE__ */ new Map();
     for (const answers2 of canonical)
       if (answers2) {
-        const key = JSON.stringify(answers2);
-        const group = groups.get(key) || { answers: answers2, count: 0 };
+        const key2 = JSON.stringify(answers2);
+        const group = groups.get(key2) || { answers: answers2, count: 0 };
         group.count++;
-        groups.set(key, group);
+        groups.set(key2, group);
       }
     const ranked = [...groups.values()].sort((a, b) => b.count - a.count);
     const winner = ranked[0];
@@ -2181,9 +2181,9 @@ ${performance.timeOrigin}
     return checkQuestion({ ...env, title: selection.text.trim(), options });
   }
   function atPath(value, path) {
-    for (const key of path.split(".").filter(Boolean)) {
-      if (value === null || typeof value !== "object" || !Object.prototype.hasOwnProperty.call(value, key)) return;
-      value = value[key];
+    for (const key2 of path.split(".").filter(Boolean)) {
+      if (value === null || typeof value !== "object" || !Object.prototype.hasOwnProperty.call(value, key2)) return;
+      value = value[key2];
     }
     return value;
   }
@@ -2224,7 +2224,7 @@ ${performance.timeOrigin}
   }
   function queryBank(bank, question) {
     const url = checkEndpoint(bank.endpoint);
-    const key = GM_getValue(bankKey(bank), "").trim();
+    const key2 = GM_getValue(bankKey(bank), "").trim();
     const data = { [bank.queryField]: question.title };
     if (bank.optionsField) data[bank.optionsField] = question.options || "";
     if (bank.method === "GET") Object.entries(data).forEach(([field2, value]) => url.searchParams.set(field2, value));
@@ -2249,7 +2249,7 @@ ${performance.timeOrigin}
           method: bank.method,
           url: url.href,
           anonymous: true,
-          headers: { "Content-Type": "application/json", ...key ? { Authorization: `Bearer ${key}` } : {} },
+          headers: { "Content-Type": "application/json", ...key2 ? { Authorization: `Bearer ${key2}` } : {} },
           ...bank.method === "POST" ? { data: JSON.stringify(data) } : {},
           onload: (response) => {
             if (response.status < 200 || response.status >= 300) return done(`题库返回 HTTP ${response.status}。`);
@@ -2333,7 +2333,7 @@ ${performance.timeOrigin}
   var actionKey = "companion.record-action";
   var lastBridgeKey = "companion.last-bridge";
   function readRecords() {
-    return GM_listValues().filter((key) => key.startsWith(recordPrefix)).map((key) => GM_getValue(key, void 0)).filter((record) => Boolean(record)).sort((a, b) => b.started - a.started).map((record) => {
+    return GM_listValues().filter((key2) => key2.startsWith(recordPrefix)).map((key2) => GM_getValue(key2, void 0)).filter((record) => Boolean(record)).sort((a, b) => b.started - a.started).map((record) => {
       if (record.deadline > Date.now()) return record;
       if (record.status === "running") return { ...record, status: "error", message: "等待已结束，请重新搜题。" };
       return record.reviewUntil ? { ...record, reviewUntil: void 0 } : record;
@@ -2769,7 +2769,7 @@ ${performance.timeOrigin}
     updateSettings((current) => {
       const providers = change(current.providers);
       const options = modelChoices(providers);
-      const keys = new Set(options.map(([key]) => key));
+      const keys = new Set(options.map(([key2]) => key2));
       return {
         ...current,
         providers: {
@@ -2794,14 +2794,14 @@ ${performance.timeOrigin}
       ctx.refresh();
     };
     async function test(source, model, trigger) {
-      const key = aiModelKey(source.id, model.id);
+      const key2 = aiModelKey(source.id, model.id);
       const searchProvider = model.mimoWebSearch ? "MiMo" : model.deepSeek?.webSearch ? "DeepSeek" : "";
-      if (testing.has(key)) return;
-      testing.add(key);
+      if (testing.has(key2)) return;
+      testing.add(key2);
       trigger.disabled = true;
       trigger.textContent = "测试中…";
       try {
-        const state = { sources: [{ ...source, models: [{ ...model, enabled: true }] }], selection: key };
+        const state = { sources: [{ ...source, models: [{ ...model, enabled: true }] }], selection: key2 };
         const config = resolveAISelection(state);
         const warning = getAIConfigurationError(config);
         if (warning) throw new Error(warning);
@@ -2821,7 +2821,7 @@ ${performance.timeOrigin}
       } catch (error) {
         ctx.announce(errorMessage(error), true);
       } finally {
-        testing.delete(key);
+        testing.delete(key2);
         trigger.disabled = false;
         trigger.textContent = searchProvider ? "测试联网" : "测试";
       }
@@ -2946,12 +2946,12 @@ ${performance.timeOrigin}
       endpoint.required = true;
       const timeout = numberInput(source?.timeoutSeconds ?? (preset.id === "deepseek" ? 60 : 30), 10, 180);
       const stored = source && GM_getValue(getAIKeyStorage(source.endpoint, source.id), "");
-      const key = input("", stored ? "已保存密钥，留空保留" : "粘贴 API Key", "password");
-      key.autocomplete = "new-password";
+      const key2 = input("", stored ? "已保存密钥，留空保留" : "粘贴 API Key", "password");
+      key2.autocomplete = "new-password";
       const noAuth = check("无需 API Key", source?.authMode === "none", "用于本机或无需鉴权的兼容接口。");
       const reveal = button("显示", "quiet", () => {
-        key.type = key.type === "password" ? "text" : "password";
-        reveal.textContent = key.type === "password" ? "显示" : "隐藏";
+        key2.type = key2.type === "password" ? "text" : "password";
+        reveal.textContent = key2.type === "password" ? "显示" : "隐藏";
       });
       function syncAuth() {
         let mandatory = preset.id !== "custom";
@@ -2961,7 +2961,7 @@ ${performance.timeOrigin}
         }
         if (mandatory) noAuth.control.checked = false;
         noAuth.control.disabled = mandatory;
-        key.disabled = reveal.disabled = noAuth.control.checked;
+        key2.disabled = reveal.disabled = noAuth.control.checked;
       }
       endpoint.oninput = noAuth.control.onchange = syncAuth;
       syncAuth();
@@ -2971,7 +2971,7 @@ ${performance.timeOrigin}
         el("h3", "", source ? "接口设置" : `添加 ${preset.label}`),
         field("提供商名称", name),
         field("API 地址", endpoint, "可输入 Base URL 或完整的 Chat Completions 地址。"),
-        el("div", "with-action", field("API Key", key), reveal),
+        el("div", "with-action", field("API Key", key2), reveal),
         el("div", "settings-line", noAuth.view, field("单次超时（秒）", timeout))
       );
       const save = button("保存", "secondary");
@@ -3012,7 +3012,7 @@ ${performance.timeOrigin}
           };
           const storage = getAIKeyStorage(url, next.id);
           if (authMode === "none") GM_deleteValue(storage);
-          else if (key.value.trim()) GM_setValue(storage, key.value.trim());
+          else if (key2.value.trim()) GM_setValue(storage, key2.value.trim());
           updateProviders((state) => saveAISource(state, next));
           if (fetchCatalog) {
             discover.textContent = "正在读取…";
@@ -3061,14 +3061,14 @@ ${performance.timeOrigin}
           updateProviders((state) => saveAIModel(state, source.id, { ...model, enabled: toggle.control.checked }));
           ctx.refresh();
         };
-        const key = aiModelKey(source.id, model.id);
+        const key2 = aiModelKey(source.id, model.id);
         const testLabel = model.deepSeek?.webSearch || model.mimoWebSearch ? "测试联网" : "测试";
         const testBtn = button(
-          testing.has(key) ? "测试中…" : testLabel,
+          testing.has(key2) ? "测试中…" : testLabel,
           "quiet",
           (event) => test(source, model, event.currentTarget)
         );
-        testBtn.disabled = testing.has(key);
+        testBtn.disabled = testing.has(key2);
         card.append(
           el(
             "div",
@@ -3203,8 +3203,8 @@ ${performance.timeOrigin}
       const itemsPath = input(existing?.itemsPath ?? "", "例如 data.items");
       const questionPath = input(existing?.questionPath ?? "", "例如 question（可留空）");
       const answerPath = input(existing?.answerPath ?? "answer", "例如 answer");
-      const key = input("", existing && GM_getValue(bankKey(existing), "") ? "已保存，留空保留" : "可留空", "password");
-      key.autocomplete = "new-password";
+      const key2 = input("", existing && GM_getValue(bankKey(existing), "") ? "已保存，留空保留" : "可留空", "password");
+      key2.autocomplete = "new-password";
       name.required = endpoint.required = question.required = true;
       const submit = button("保存题库", "primary");
       submit.type = "submit";
@@ -3214,7 +3214,7 @@ ${performance.timeOrigin}
         el("h3", "", existing ? "编辑题库" : "添加 JSON 题库"),
         field("题库名称", name),
         field("接口地址", endpoint),
-        el("div", "columns", field("请求方式", method), field("访问令牌", key)),
+        el("div", "columns", field("请求方式", method), field("访问令牌", key2)),
         el("div", "columns", field("题干参数名", question), field("选项参数名", options)),
         field("结果路径", itemsPath, "JSON 对象或数组所在位置。留空代表整个响应。"),
         el("div", "columns", field("结果中题干的路径", questionPath), field("答案路径", answerPath)),
@@ -3250,7 +3250,7 @@ ${performance.timeOrigin}
           )) {
             throw new Error("结果字段使用点号分隔，例如 data.answer。");
           }
-          if (key.value.trim()) GM_setValue(bankKey(entry), key.value.trim());
+          if (key2.value.trim()) GM_setValue(bankKey(entry), key2.value.trim());
           editor = void 0;
           patch({ banks: existing ? banks.map((bank) => bank.id === entry.id ? entry : bank) : [...banks, entry] });
           ctx.announce("题库已保存。");
@@ -3359,7 +3359,7 @@ ${performance.timeOrigin}
           el("div", "spread", el("h3", "", "参与模型"), badge(`每题并行 ${calls} 次`, "violet"))
         );
         for (const assignment of participants) {
-          const label = choices.find(([key]) => key === assignment.key)?.[1] || "已停用模型";
+          const label = choices.find(([key2]) => key2 === assignment.key)?.[1] || "已停用模型";
           const threads = numberInput(assignment.threads, 1, 8);
           threads.onchange = () => {
             if (threads.reportValidity() && Number.isInteger(threads.valueAsNumber)) {
@@ -3385,7 +3385,7 @@ ${performance.timeOrigin}
           );
         }
         const available = choices.filter(
-          ([key]) => participants.every((assignment) => assignment.key !== key)
+          ([key2]) => participants.every((assignment) => assignment.key !== key2)
         );
         const add = select([["", available.length ? "添加参与模型…" : "没有其他已启用模型"], ...available], "");
         add.setAttribute("aria-label", "添加参与模型");
@@ -3420,7 +3420,7 @@ ${performance.timeOrigin}
         }
         if (settings.subjective === "selected") {
           const preferred = select(
-            [["", "请选择参与模型"], ...choices.filter(([key]) => participants.some((m) => m.key === key))],
+            [["", "请选择参与模型"], ...choices.filter(([key2]) => participants.some((m) => m.key === key2))],
             settings.subjectiveModel
           );
           preferred.onchange = () => patch({ subjectiveModel: preferred.value });
@@ -3455,8 +3455,252 @@ ${performance.timeOrigin}
     };
   }
 
+  // packages/companion/src/window-layout.ts
+  var key = "companion.windowLayout";
+  var clamp = (n, low, high) => Math.max(low, Math.min(n, high));
+  function point(value) {
+    return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : void 0;
+  }
+  function viewport() {
+    const view = window.visualViewport;
+    const x = (view?.offsetLeft || 0) + 6;
+    const y = (view?.offsetTop || 0) + 6;
+    return {
+      x,
+      y,
+      width: Math.max(1, (view?.width ?? document.documentElement.clientWidth) - 12),
+      height: Math.max(1, (view?.height ?? window.innerHeight) - 12)
+    };
+  }
+  function fit(rect, minWidth, minHeight) {
+    const view = viewport();
+    const width = clamp(rect.width, Math.min(minWidth, view.width), view.width);
+    const height = clamp(rect.height, Math.min(minHeight, view.height), view.height);
+    return {
+      width,
+      height,
+      x: clamp(rect.x, view.x, view.x + view.width - width),
+      y: clamp(rect.y, view.y, view.y + view.height - height)
+    };
+  }
+  function resize(rect, edge, dx, dy) {
+    const view = viewport();
+    const minWidth = Math.min(308, view.width);
+    const minHeight = Math.min(220, view.height);
+    let { x, y, width, height } = rect;
+    if (edge.includes("w")) {
+      x = clamp(x + dx, view.x, rect.x + width - minWidth);
+      width += rect.x - x;
+    } else if (edge.includes("e")) width = clamp(width + dx, minWidth, view.x + view.width - x);
+    if (edge.includes("n")) {
+      y = clamp(y + dy, view.y, rect.y + height - minHeight);
+      height += rect.y - y;
+    } else if (edge.includes("s")) height = clamp(height + dy, minHeight, view.y + view.height - y);
+    return { x, y, width, height };
+  }
+  function attachWindowLayout(panel, head, launcher) {
+    const read = () => GM_getValue(key, {}) || {};
+    const layout = read();
+    let panelRect = point(layout.panel) && Number.isFinite(layout.panel?.width) && Number.isFinite(layout.panel?.height) ? layout.panel : void 0;
+    let launcherPoint = point(layout.launcher);
+    let iconPosition = layout.icon && point(layout.icon) ? layout.icon : void 0;
+    let mini = layout.minimized ? iconPosition : void 0;
+    let zoom = typeof layout.zoom === "number" && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
+    const toggle = button("窗口", "window-toggle", () => {
+      tools.hidden = !tools.hidden;
+      toggle.setAttribute("aria-expanded", String(!tools.hidden));
+    });
+    toggle.setAttribute("aria-label", "窗口设置");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.title = "调整内容缩放或恢复窗口布局";
+    head.insertBefore(toggle, head.querySelector(".minimize") || head.lastElementChild);
+    head.tabIndex = 0;
+    head.title = "拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。";
+    const slider = input(String(zoom), "", "range");
+    slider.min = "70";
+    slider.max = "160";
+    slider.setAttribute("aria-label", "内容缩放");
+    const percent = el("output");
+    const resetButton = button("恢复默认", "quiet compact", reset);
+    const tools = el("div", "window-tools", el("label", "", "内容缩放", slider, percent), resetButton);
+    tools.hidden = true;
+    head.after(tools);
+    function save(change) {
+      GM_setValue(key, { ...read(), ...change });
+    }
+    function applyZoom() {
+      panel.style.setProperty("--companion-content-zoom", String(zoom / 100));
+      slider.value = String(zoom);
+      percent.textContent = zoom + "%";
+      slider.setAttribute("aria-valuetext", percent.textContent);
+    }
+    slider.addEventListener("input", () => {
+      zoom = slider.valueAsNumber;
+      applyZoom();
+    });
+    slider.addEventListener("change", () => save({ zoom }));
+    function position(element, p) {
+      element.style.left = p.x + "px";
+      element.style.top = p.y + "px";
+      element.style.bottom = "auto";
+    }
+    function reflow() {
+      if (panelRect) {
+        const rect = fit(panelRect, 308, 220);
+        position(panel, rect);
+        panel.style.width = rect.width + "px";
+        panel.style.height = rect.height + "px";
+        panel.dataset.positioned = "true";
+      }
+      launcher.classList.toggle("minimized", Boolean(mini));
+      launcher.setAttribute("aria-label", mini ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档");
+      launcher.title = mini ? "点击还原搭档，可拖动贴边" : "打开搭档，可拖动";
+      const p = mini || launcherPoint;
+      if (p && !launcher.hidden) {
+        const { width, height } = launcher.getBoundingClientRect();
+        const view = viewport();
+        const x = mini?.side === "left" ? view.x : mini?.side === "right" ? view.x + view.width - width : p.x;
+        position(launcher, fit({ x, y: p.y, width, height }, 0, 0));
+      } else if (!p) {
+        for (const property of ["left", "top", "bottom"]) launcher.style.removeProperty(property);
+      }
+    }
+    function dock(x, y) {
+      const view = viewport();
+      const threshold = Math.min(100, view.width / 4);
+      const side = x < view.x + threshold ? "left" : x > view.x + view.width - threshold ? "right" : void 0;
+      return side ? { x, y, side } : { x, y };
+    }
+    function minimize() {
+      const rect = panel.getBoundingClientRect();
+      const view = viewport();
+      const nearRight = rect.right >= view.x + view.width - 25 && rect.left > view.x + 25;
+      mini = iconPosition || dock(nearRight ? rect.right - 22 : rect.left + 18, rect.top);
+      iconPosition = mini;
+      save({ icon: mini, minimized: true });
+    }
+    function restore() {
+      if (!mini) return false;
+      mini = void 0;
+      save({ minimized: false });
+      return true;
+    }
+    function reset() {
+      panelRect = void 0;
+      launcherPoint = void 0;
+      iconPosition = void 0;
+      mini = void 0;
+      zoom = 100;
+      delete panel.dataset.positioned;
+      for (const property of ["left", "top", "bottom", "width", "height"]) {
+        panel.style.removeProperty(property);
+        launcher.style.removeProperty(property);
+      }
+      GM_setValue(key, {});
+      applyZoom();
+      reflow();
+    }
+    let suppressLauncherClick = false;
+    launcher.addEventListener(
+      "click",
+      (event) => {
+        if (suppressLauncherClick && event.detail) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+        suppressLauncherClick = false;
+      },
+      true
+    );
+    let active = false;
+    function enableDrag(handle, edge) {
+      handle.addEventListener("pointerdown", (event) => {
+        if (active || !event.isPrimary || event.button !== 0) return;
+        if (handle === head && event.target.closest("button")) return;
+        const isLauncher = handle === launcher;
+        const element = isLauncher ? launcher : panel;
+        const initial = element.getBoundingClientRect();
+        const { x, y, width, height } = initial;
+        const start = { x, y, width, height };
+        const pressX = event.clientX;
+        const pressY = event.clientY;
+        const id = event.pointerId;
+        let moved = false;
+        if (isLauncher) suppressLauncherClick = false;
+        active = true;
+        if (event.pointerType === "mouse") handle.setPointerCapture(id);
+        const move = (e) => {
+          if (e.pointerId !== id) return;
+          const dx = e.clientX - pressX;
+          const dy = e.clientY - pressY;
+          if (!moved && Math.hypot(dx, dy) < 4) return;
+          moved = true;
+          if (isLauncher && mini) mini = { x: x + dx, y: y + dy };
+          else if (isLauncher) launcherPoint = fit({ ...start, x: x + dx, y: y + dy }, 0, 0);
+          else if (edge) panelRect = resize(start, edge, dx, dy);
+          else panelRect = fit({ ...start, x: x + dx, y: y + dy }, 308, 220);
+          reflow();
+        };
+        const finish = (e) => {
+          if (e.pointerId !== id) return;
+          handle.removeEventListener("pointermove", move);
+          handle.removeEventListener("pointerup", finish);
+          handle.removeEventListener("pointercancel", finish);
+          handle.removeEventListener("lostpointercapture", finish);
+          active = false;
+          if (!moved) {
+            if (isLauncher && e.pointerType === "touch" && e.type === "pointerup") {
+              e.preventDefault();
+              launcher.click();
+              suppressLauncherClick = true;
+            }
+            return;
+          }
+          suppressLauncherClick = isLauncher;
+          if (isLauncher && mini) {
+            const box = launcher.getBoundingClientRect();
+            mini = dock(box.x + box.width / 2, box.y);
+            if (!mini.side) mini.x = box.x;
+            reflow();
+            iconPosition = mini;
+            save({ icon: mini, minimized: true });
+          } else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
+        };
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", finish);
+        handle.addEventListener("pointercancel", finish);
+        handle.addEventListener("lostpointercapture", finish);
+      });
+    }
+    enableDrag(head, "");
+    enableDrag(launcher, "");
+    for (const edge of ["n", "e", "s", "w", "ne", "nw", "se", "sw"]) {
+      const handle = el("span", "resize-handle");
+      handle.dataset.edge = edge;
+      handle.setAttribute("aria-hidden", "true");
+      panel.append(handle);
+      enableDrag(handle, edge);
+    }
+    head.addEventListener("keydown", (event) => {
+      if (event.target !== head || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const rect = panel.getBoundingClientRect();
+      const dx = event.key === "ArrowLeft" ? -10 : event.key === "ArrowRight" ? 10 : 0;
+      const dy = event.key === "ArrowUp" ? -10 : event.key === "ArrowDown" ? 10 : 0;
+      panelRect = event.shiftKey ? resize(rect, "se", dx, dy) : fit({ x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height }, 308, 220);
+      reflow();
+      save({ panel: panelRect });
+    });
+    window.addEventListener("resize", reflow);
+    window.visualViewport?.addEventListener("resize", reflow);
+    window.visualViewport?.addEventListener("scroll", reflow);
+    applyZoom();
+    reflow();
+    return { reflow, reset, minimize, restore };
+  }
+
   // packages/companion/src/panel.css
-  var panel_default = ":host {\n	all: initial;\n	--ink: #222139;\n	--muted: #625e75;\n	--surface: #fff;\n	--canvas: #f7f6fb;\n	--line: #e5e0ef;\n	--accent: #5835bc;\n	--accent-dark: #46259f;\n	--accent-faint: #eee7ff;\n	--danger: #982d4d;\n	--radius: 16px;\n	color: var(--ink);\n	font: 14px/1.52 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1 {\n	font-size: 17px;\n	letter-spacing: -0.2px;\n}\nh2 {\n	font-size: 19px;\n	line-height: 1.35;\n}\nh3 {\n	font-size: 14px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nstrong {\n	font-weight: 650;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	min-height: 36px;\n	padding: 6px 13px;\n	border: 1px solid transparent;\n	border-radius: 9px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-weight: 600;\n	white-space: nowrap;\n}\nbutton:disabled {\n	opacity: 0.5;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #724de0;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d9d4e6;\n	border-radius: 9px;\n	background: var(--surface);\n	color: var(--ink);\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 12px;\n	accent-color: var(--accent);\n}\n.grow {\n	min-width: 0;\n	flex: 1;\n}\n.ellipsis {\n	display: block;\n	white-space: nowrap;\n	overflow: hidden;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	color: #fff;\n	background: var(--accent);\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary {\n	color: var(--accent-dark);\n	background: var(--accent-faint);\n}\n.secondary:hover:not(:disabled) {\n	background: #e4d9ff;\n}\n.quiet {\n	color: var(--muted);\n	padding-inline: 9px;\n}\n.quiet:hover:not(:disabled) {\n	color: var(--ink);\n	background: #eeebf6;\n}\n.danger {\n	color: var(--danger);\n	padding-inline: 9px;\n}\n.danger:hover:not(:disabled) {\n	background: #fae8ef;\n}\n.compact {\n	padding-inline: 7px;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	bottom: max(18px, env(safe-area-inset-bottom));\n	left: max(18px, env(safe-area-inset-left));\n	z-index: 2147483002;\n}\n.launcher {\n	display: inline-flex;\n	align-items: center;\n	gap: 9px;\n	min-height: 45px;\n	padding-inline: 12px 15px;\n	border: 1px solid #ffffff30;\n	border-radius: 25px;\n	background: #29223f;\n	box-shadow: 0 7px 22px #2420383d;\n	color: #fff;\n}\n.launcher:hover {\n	background: #473675;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	width: 32px;\n	height: 32px;\n	flex: none;\n	border-radius: 10px;\n	background: #baa5fd;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	width: min(462px, calc(100vw - 36px));\n	max-height: min(740px, calc(100dvh - 36px));\n	border: 1px solid #e2dced;\n	border-radius: 20px;\n	background: var(--canvas);\n	color: var(--ink);\n	box-shadow: 0 20px 72px #2219423b, 0 3px 14px #241a4519;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	gap: 10px;\n	min-height: 62px;\n	padding: 9px 12px 9px 17px;\n	background: #29223f;\n	color: #fff;\n}\n.top h1 span {\n	color: #ded2fc;\n	font-size: 14px;\n	margin-inline-start: 3px;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	gap: 6px;\n	color: #eee7ff;\n	background: #ffffff14;\n	border-radius: 16px;\n	padding: 4px 9px;\n	font-size: 12px;\n	white-space: nowrap;\n}\n.connect-status::before {\n	content: '';\n	width: 6px;\n	height: 6px;\n	border-radius: 50%;\n	background: #c7b1fb;\n}\n.connect-status.online::before {\n	background: #7ce3b4;\n}\n.close {\n	color: #efe8ff;\n	font-size: 25px;\n	font-weight: 400;\n	line-height: 1;\n	padding-inline: 10px;\n}\n.close:hover {\n	background: #ffffff18;\n}\n.nav {\n	display: grid;\n	grid-template-columns: repeat(5, minmax(0, 1fr));\n	gap: 4px;\n	padding: 8px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.nav button {\n	color: var(--muted);\n	min-width: 0;\n	padding-inline: 0;\n}\n.nav button:hover {\n	background: var(--canvas);\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: var(--accent-faint);\n}\n.content {\n	padding: 16px;\n	min-height: 280px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n}\n.stack,\n.card,\n.editor,\n.search-form {\n	display: grid;\n	gap: 12px;\n	min-width: 0;\n}\n.card,\n.empty {\n	border: 1px solid var(--line);\n	border-radius: var(--radius);\n	padding: 15px;\n	background: var(--surface);\n}\n.empty {\n	color: var(--muted);\n	padding: 25px 16px;\n	border-style: dashed;\n	text-align: center;\n}\n.section-heading {\n	display: grid;\n	gap: 3px;\n}\n.section-heading p {\n	font-size: 13px;\n}\n.card .section-heading h2 {\n	font-size: 15px;\n}\n.hero {\n	display: grid;\n	gap: 8px;\n	justify-items: start;\n	padding: 18px;\n	border-radius: var(--radius);\n	background: linear-gradient(117deg, #ede5ff 12%, #e7e0fa 60%, #e0e5ff 100%);\n	border: 1px solid #ddd1fa;\n}\n.hero h2 {\n	font-size: 22px;\n}\n.hero p {\n	color: #4f416d;\n	font-size: 13px;\n}\n.hero .actions {\n	margin-block-start: 5px;\n}\n.hero-link {\n	color: var(--accent-dark);\n}\n.hero-link:hover {\n	background: #ffffff9b;\n}\n.hero .field {\n	width: 100%;\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	padding-inline-start: 19px;\n	display: grid;\n	gap: 10px;\n}\n.steps ::marker {\n	font-weight: 700;\n	color: var(--accent);\n}\n.steps p {\n	font-size: 12.5px;\n	margin-top: 1px;\n}\n.pairing-note {\n	padding-block-start: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 12px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions {\n	flex-wrap: wrap;\n}\n.spread {\n	justify-content: space-between;\n}\n.provider-row {\n	gap: 9px;\n}\n.badge {\n	display: inline-block;\n	max-width: 100%;\n	border-radius: 14px;\n	background: #efedf4;\n	color: #5c566d;\n	padding: 3px 8px;\n	font-size: 11px;\n	font-weight: 650;\n	white-space: nowrap;\n	vertical-align: middle;\n}\n.badge.hero-badge {\n	color: #543692;\n	background: #ffffffac;\n}\n.badge.violet,\n.badge.running {\n	background: #eee6ff;\n	color: #5232a3;\n}\n.badge.positive,\n.badge.done {\n	background: #e4f7ee;\n	color: #245e4b;\n}\n.badge.review {\n	background: #fcf0d9;\n	color: #77521a;\n}\n.badge.error {\n	background: #fae6ef;\n	color: var(--danger);\n}\n.notice {\n	padding: 8px 16px;\n	font-size: 13px;\n	color: #245e4b;\n	border-bottom: 1px solid #cfebd9;\n	background: #ecfaf1;\n}\n.notice.error {\n	background: #fceaf0;\n	color: var(--danger);\n	border-color: #edceda;\n}\n.field {\n	display: grid;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n	min-height: 30px;\n	cursor: pointer;\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.editor {\n	background: #faf8ff;\n	border-radius: 12px;\n	border: 1px solid var(--line);\n	padding: 12px;\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field {\n	flex: 1;\n}\n.model-settings {\n	display: grid;\n	gap: 8px;\n	padding: 11px;\n	border-radius: 10px;\n	background: #f0eaff;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.settings-line {\n	justify-content: space-between;\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.columns .field {\n	flex: 1;\n}\n.model-row {\n	padding-block: 7px;\n	border-top: 1px solid var(--line);\n}\n.model-row .check {\n	flex: 1;\n}\n.participant .field {\n	max-width: 70px;\n}\n.participant input {\n	min-height: 34px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(4, minmax(0, 1fr));\n	gap: 8px;\n}\n.preset {\n	display: grid;\n	justify-items: center;\n	gap: 5px;\n	padding: 9px 3px;\n	border-color: var(--line);\n	background: var(--surface);\n	font-size: 12px;\n}\n.preset:hover {\n	border-color: #977ede;\n	background: #f7f2ff;\n}\n.provider-mark {\n	display: inline-grid;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	flex: none;\n	border-radius: 9px;\n	background: #f0ebfa;\n	color: #5a4190;\n	font-size: 16px;\n	font-weight: 750;\n}\n.provider-mark.deepseek {\n	color: #2349b9;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #a94817;\n	background: #fff0df;\n}\n.provider-mark.openai {\n	color: #216151;\n	background: #e8f6ee;\n}\n.segmented {\n	display: grid;\n	grid-template-columns: 1fr 1fr;\n	border-radius: 11px;\n	background: #ebe7f4;\n	padding: 4px;\n}\n.segmented button {\n	color: var(--muted);\n}\n.segmented .chosen {\n	background: var(--surface);\n	color: var(--accent-dark);\n	box-shadow: 0 2px 5px #34245c19;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 8px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	place-items: center;\n	border: 1px solid var(--line);\n	background: #faf8ff;\n	border-radius: 10px;\n}\n.preview img {\n	display: block;\n	width: 78px;\n	height: 56px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 28px;\n	padding-block: 3px;\n	font-size: 12px;\n}\n.history {\n	display: grid;\n	gap: 4px;\n	max-height: 136px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.history-row {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	border-color: var(--line);\n	background: #fff;\n	text-align: start;\n}\n.history-row:hover,\n.history-row.selected {\n	border-color: #b8a4ec;\n	background: #f0e9ff;\n}\n.result {\n	gap: 9px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	gap: 3px;\n	padding: 10px 12px;\n	background: #efe8ff;\n	border-radius: 10px;\n	color: #473082;\n}\n.answer-box strong {\n	font-size: 12px;\n}\n.answer-box .answer-text {\n	font-size: 16px;\n	font-weight: 650;\n}\n.review-note {\n	color: #755226;\n	padding: 8px;\n	border-radius: 8px;\n	background: #fff3dc;\n}\n.diagnostics {\n	display: grid;\n	gap: 7px;\n	border-top: 1px solid var(--line);\n	padding-top: 9px;\n}\n.candidate {\n	display: grid;\n	gap: 5px;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	padding: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n}\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-block-start: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 32px;\n}\n.web-status {\n	display: flex;\n	align-items: center;\n	flex-wrap: wrap;\n	gap: 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 7px;\n	margin: 6px 0;\n	padding-inline-start: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@media (max-width: 520px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		max-height: calc(100dvh - 16px);\n		border-radius: 15px;\n	}\n	.top {\n		min-height: 54px;\n		padding-inline: 11px 7px;\n	}\n	.content {\n		min-height: 0;\n		padding: 11px;\n	}\n	.hero,\n	.card {\n		padding: 12px;\n	}\n	.hero h2 {\n		font-size: 19px;\n	}\n}\n";
+  var panel_default = ":host {\n	all: initial;\n	--ink: #222139;\n	--muted: #625e75;\n	--surface: #fff;\n	--canvas: #f7f6fb;\n	--line: #e5e0ef;\n	--accent: #5835bc;\n	--accent-dark: #46259f;\n	--accent-faint: #eee7ff;\n	--danger: #982d4d;\n	--radius: 16px;\n	color: var(--ink);\n	font: 14px/1.52 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1 {\n	font-size: 17px;\n	letter-spacing: -0.2px;\n}\nh2 {\n	font-size: 19px;\n	line-height: 1.35;\n}\nh3 {\n	font-size: 14px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nstrong {\n	font-weight: 650;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	min-height: 36px;\n	padding: 6px 13px;\n	border: 1px solid transparent;\n	border-radius: 9px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-weight: 600;\n	white-space: nowrap;\n}\nbutton:disabled {\n	opacity: 0.5;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #724de0;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d9d4e6;\n	border-radius: 9px;\n	background: var(--surface);\n	color: var(--ink);\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 12px;\n	accent-color: var(--accent);\n}\n.grow {\n	min-width: 0;\n	flex: 1;\n}\n.ellipsis {\n	display: block;\n	white-space: nowrap;\n	overflow: hidden;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	color: #fff;\n	background: var(--accent);\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary {\n	color: var(--accent-dark);\n	background: var(--accent-faint);\n}\n.secondary:hover:not(:disabled) {\n	background: #e4d9ff;\n}\n.quiet {\n	color: var(--muted);\n	padding-inline: 9px;\n}\n.quiet:hover:not(:disabled) {\n	color: var(--ink);\n	background: #eeebf6;\n}\n.danger {\n	color: var(--danger);\n	padding-inline: 9px;\n}\n.danger:hover:not(:disabled) {\n	background: #fae8ef;\n}\n.compact {\n	padding-inline: 7px;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	bottom: max(18px, env(safe-area-inset-bottom));\n	left: max(18px, env(safe-area-inset-left));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	display: inline-flex;\n	align-items: center;\n	gap: 9px;\n	min-height: 45px;\n	padding-inline: 12px 15px;\n	border: 1px solid #ffffff30;\n	border-radius: 25px;\n	background: #29223f;\n	box-shadow: 0 7px 22px #2420383d;\n	color: #fff;\n}\n.launcher:hover {\n	background: #473675;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	justify-content: center;\n	padding: 0;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	width: 32px;\n	height: 32px;\n	flex: none;\n	border-radius: 10px;\n	background: #baa5fd;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	width: min(462px, calc(100vw - 36px));\n	max-height: min(740px, calc(100dvh - 36px));\n	border: 1px solid #e2dced;\n	border-radius: 20px;\n	background: var(--canvas);\n	color: var(--ink);\n	box-shadow: 0 20px 72px #2219423b, 0 3px 14px #241a4519;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	gap: 10px;\n	min-height: 62px;\n	padding: 9px 12px 9px 17px;\n	background: #29223f;\n	color: #fff;\n	flex-shrink: 0;\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	white-space: nowrap;\n	overflow: hidden;\n}\n.window-toggle {\n	padding: 4px 8px;\n	min-height: 32px;\n	color: #eee7ff;\n	border-color: #ffffff38;\n	font-size: 12px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'] {\n	background: #ffffff20;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n.top h1 span {\n	color: #ded2fc;\n	font-size: 14px;\n	margin-inline-start: 3px;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	gap: 6px;\n	color: #eee7ff;\n	background: #ffffff14;\n	border-radius: 16px;\n	padding: 4px 9px;\n	font-size: 12px;\n	white-space: nowrap;\n}\n.connect-status::before {\n	content: '';\n	width: 6px;\n	height: 6px;\n	border-radius: 50%;\n	background: #c7b1fb;\n}\n.connect-status.online::before {\n	background: #7ce3b4;\n}\n.close {\n	color: #efe8ff;\n	font-size: 25px;\n	font-weight: 400;\n	line-height: 1;\n	padding-inline: 10px;\n}\n.close:hover {\n	background: #ffffff18;\n}\n.top .close {\n	flex: none;\n	padding-inline: 7px;\n}\n.top .minimize {\n	font-size: 23px;\n}\n.nav {\n	display: grid;\n	grid-template-columns: repeat(5, minmax(0, 1fr));\n	gap: 4px;\n	padding: 8px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.nav button {\n	color: var(--muted);\n	min-width: 0;\n	padding-inline: 0;\n}\n.nav button:hover {\n	background: var(--canvas);\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: var(--accent-faint);\n}\n.content {\n	padding: 16px;\n	min-height: 280px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n}\n.stack,\n.card,\n.editor,\n.search-form {\n	display: grid;\n	gap: 12px;\n	min-width: 0;\n}\n.card,\n.empty {\n	border: 1px solid var(--line);\n	border-radius: var(--radius);\n	padding: 15px;\n	background: var(--surface);\n}\n.empty {\n	color: var(--muted);\n	padding: 25px 16px;\n	border-style: dashed;\n	text-align: center;\n}\n.section-heading {\n	display: grid;\n	gap: 3px;\n}\n.section-heading p {\n	font-size: 13px;\n}\n.card .section-heading h2 {\n	font-size: 15px;\n}\n.hero {\n	display: grid;\n	gap: 8px;\n	justify-items: start;\n	padding: 18px;\n	border-radius: var(--radius);\n	background: linear-gradient(117deg, #ede5ff 12%, #e7e0fa 60%, #e0e5ff 100%);\n	border: 1px solid #ddd1fa;\n}\n.hero h2 {\n	font-size: 22px;\n}\n.hero p {\n	color: #4f416d;\n	font-size: 13px;\n}\n.hero .actions {\n	margin-block-start: 5px;\n}\n.hero-link {\n	color: var(--accent-dark);\n}\n.hero-link:hover {\n	background: #ffffff9b;\n}\n.hero .field {\n	width: 100%;\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	padding-inline-start: 19px;\n	display: grid;\n	gap: 10px;\n}\n.steps ::marker {\n	font-weight: 700;\n	color: var(--accent);\n}\n.steps p {\n	font-size: 12.5px;\n	margin-top: 1px;\n}\n.pairing-note {\n	padding-block-start: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 12px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions {\n	flex-wrap: wrap;\n}\n.spread {\n	justify-content: space-between;\n}\n.provider-row {\n	gap: 9px;\n}\n.badge {\n	display: inline-block;\n	max-width: 100%;\n	border-radius: 14px;\n	background: #efedf4;\n	color: #5c566d;\n	padding: 3px 8px;\n	font-size: 11px;\n	font-weight: 650;\n	white-space: nowrap;\n	vertical-align: middle;\n}\n.badge.hero-badge {\n	color: #543692;\n	background: #ffffffac;\n}\n.badge.violet,\n.badge.running {\n	background: #eee6ff;\n	color: #5232a3;\n}\n.badge.positive,\n.badge.done {\n	background: #e4f7ee;\n	color: #245e4b;\n}\n.badge.review {\n	background: #fcf0d9;\n	color: #77521a;\n}\n.badge.error {\n	background: #fae6ef;\n	color: var(--danger);\n}\n.notice {\n	padding: 8px 16px;\n	font-size: 13px;\n	color: #245e4b;\n	border-bottom: 1px solid #cfebd9;\n	background: #ecfaf1;\n}\n.notice.error {\n	background: #fceaf0;\n	color: var(--danger);\n	border-color: #edceda;\n}\n.field {\n	display: grid;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n	min-height: 30px;\n	cursor: pointer;\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.editor {\n	background: #faf8ff;\n	border-radius: 12px;\n	border: 1px solid var(--line);\n	padding: 12px;\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field {\n	flex: 1;\n}\n.model-settings {\n	display: grid;\n	gap: 8px;\n	padding: 11px;\n	border-radius: 10px;\n	background: #f0eaff;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.settings-line {\n	justify-content: space-between;\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.columns .field {\n	flex: 1;\n}\n.model-row {\n	padding-block: 7px;\n	border-top: 1px solid var(--line);\n}\n.model-row .check {\n	flex: 1;\n}\n.participant .field {\n	max-width: 70px;\n}\n.participant input {\n	min-height: 34px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(4, minmax(0, 1fr));\n	gap: 8px;\n}\n.preset {\n	display: grid;\n	justify-items: center;\n	gap: 5px;\n	padding: 9px 3px;\n	border-color: var(--line);\n	background: var(--surface);\n	font-size: 12px;\n}\n.preset:hover {\n	border-color: #977ede;\n	background: #f7f2ff;\n}\n.provider-mark {\n	display: inline-grid;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	flex: none;\n	border-radius: 9px;\n	background: #f0ebfa;\n	color: #5a4190;\n	font-size: 16px;\n	font-weight: 750;\n}\n.provider-mark.deepseek {\n	color: #2349b9;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #a94817;\n	background: #fff0df;\n}\n.provider-mark.openai {\n	color: #216151;\n	background: #e8f6ee;\n}\n.segmented {\n	display: grid;\n	grid-template-columns: 1fr 1fr;\n	border-radius: 11px;\n	background: #ebe7f4;\n	padding: 4px;\n}\n.segmented button {\n	color: var(--muted);\n}\n.segmented .chosen {\n	background: var(--surface);\n	color: var(--accent-dark);\n	box-shadow: 0 2px 5px #34245c19;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 8px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	place-items: center;\n	border: 1px solid var(--line);\n	background: #faf8ff;\n	border-radius: 10px;\n}\n.preview img {\n	display: block;\n	width: 78px;\n	height: 56px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 28px;\n	padding-block: 3px;\n	font-size: 12px;\n}\n.history {\n	display: grid;\n	gap: 4px;\n	max-height: 136px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.history-row {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	border-color: var(--line);\n	background: #fff;\n	text-align: start;\n}\n.history-row:hover,\n.history-row.selected {\n	border-color: #b8a4ec;\n	background: #f0e9ff;\n}\n.result {\n	gap: 9px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	gap: 3px;\n	padding: 10px 12px;\n	background: #efe8ff;\n	border-radius: 10px;\n	color: #473082;\n}\n.answer-box strong {\n	font-size: 12px;\n}\n.answer-box .answer-text {\n	font-size: 16px;\n	font-weight: 650;\n}\n.review-note {\n	color: #755226;\n	padding: 8px;\n	border-radius: 8px;\n	background: #fff3dc;\n}\n.diagnostics {\n	display: grid;\n	gap: 7px;\n	border-top: 1px solid var(--line);\n	padding-top: 9px;\n}\n.candidate {\n	display: grid;\n	gap: 5px;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	padding: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n}\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-block-start: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 32px;\n}\n.web-status {\n	display: flex;\n	align-items: center;\n	flex-wrap: wrap;\n	gap: 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 7px;\n	margin: 6px 0;\n	padding-inline-start: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@media (max-width: 520px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		max-height: calc(100dvh - 16px);\n		border-radius: 15px;\n	}\n	.top {\n		min-height: 54px;\n		padding-inline: 11px 7px;\n		gap: 5px;\n	}\n	.content {\n		min-height: 0;\n		padding: 11px;\n	}\n	.hero,\n	.card {\n		padding: 12px;\n	}\n	.hero h2 {\n		font-size: 19px;\n	}\n}\n";
 
   // packages/companion/src/panel.ts
   var tabs = [
@@ -3490,14 +3734,20 @@ ${performance.timeOrigin}
     const notice = el("div", "notice");
     notice.setAttribute("role", "status");
     notice.hidden = true;
-    const launcher = button("搭档", "launcher", () => show(true));
-    launcher.prepend(el("span", "logo"));
+    const launcher = button("", "launcher", () => show(true));
+    launcher.append(el("span", "logo"), el("span", "launcher-label", "搭档"));
     launcher.setAttribute("aria-label", "打开 OCS Plus 搭档");
     const panel = el("aside", "panel");
     panel.setAttribute("aria-label", "OCS Plus 搭档");
     panel.hidden = true;
     const close = button("×", "close", () => show(false));
     close.setAttribute("aria-label", "关闭搭档面板");
+    const minimize = button("−", "close minimize", () => {
+      layout.minimize();
+      show(false);
+    });
+    minimize.setAttribute("aria-label", "最小化搭档面板");
+    minimize.title = "最小化";
     const connection = el("span", "connect-status");
     const head = el(
       "header",
@@ -3505,6 +3755,7 @@ ${performance.timeOrigin}
       el("span", "logo"),
       el("h1", "grow", "OCS Plus ", el("span", "", "搭档")),
       connection,
+      minimize,
       close
     );
     panel.append(head, navigation, notice, content);
@@ -3515,6 +3766,7 @@ ${performance.timeOrigin}
     } else root.append(el("style", "", panel_default));
     root.append(launcher, panel);
     document.documentElement.append(host);
+    const layout = attachWindowLayout(panel, head, launcher);
     let tab = "connect";
     let activeRecord = "";
     let timer;
@@ -3537,11 +3789,13 @@ ${performance.timeOrigin}
       strategy: createStrategyView({ refresh, announce })
     };
     function show(open) {
+      const restoring = open && layout.restore();
       panel.hidden = !open;
       launcher.hidden = open;
       launcher.setAttribute("aria-expanded", String(open));
+      layout.reflow();
       if (open) {
-        refresh();
+        if (!restoring || !content.hasChildNodes() || tab === "log") refresh();
         close.focus();
       } else launcher.focus();
     }
@@ -3846,11 +4100,11 @@ ${performance.timeOrigin}
       }
       if (entry.reasoning) {
         const details = el("details", "", el("summary", "", "模型思考"), el("p", "answer-text", entry.reasoning));
-        const key = `${record.id}:${index}`;
-        details.open = expanded.has(key);
+        const key2 = `${record.id}:${index}`;
+        details.open = expanded.has(key2);
         details.ontoggle = () => {
-          if (details.open) expanded.add(key);
-          else expanded.delete(key);
+          if (details.open) expanded.add(key2);
+          else expanded.delete(key2);
         };
         items.append(details);
       }
@@ -3959,6 +4213,7 @@ ${performance.timeOrigin}
       if (event.key === "Escape" && !panel.hidden) show(false);
     });
     GM_registerMenuCommand("打开 OCS Plus 搭档", () => show(true));
+    GM_registerMenuCommand("恢复搭档窗口布局", layout.reset);
     GM_addValueChangeListener(logChanged, () => {
       if (queuedRefresh || panel.hidden || tab !== "log") return;
       queuedRefresh = true;
