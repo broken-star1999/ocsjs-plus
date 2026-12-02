@@ -64,8 +64,9 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	const close = button('×', 'close', () => show(false));
 	close.setAttribute('aria-label', '关闭搭档面板');
 	close.title = '关闭面板';
+	const headerLogo = el('span', 'logo');
 	const minimize = button('−', 'close minimize', () => {
-		layout.minimize();
+		layout.minimize(headerLogo);
 		show(false);
 	});
 	minimize.setAttribute('aria-label', '最小化搭档面板');
@@ -87,7 +88,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	const head = el(
 		'header',
 		'top',
-		el('span', 'logo'),
+		headerLogo,
 		el('h1', 'grow', 'OCS Plus ', el('span', '', '搭档')),
 		version,
 		connection,
