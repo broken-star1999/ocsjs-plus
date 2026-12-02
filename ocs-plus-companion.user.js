@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.6
+// @version        0.1.7
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -110,7 +110,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.1.6", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.1.7", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -4272,8 +4272,7 @@ ${performance.timeOrigin}
     const layout = read();
     let panelRect = point(layout.panel) && Number.isFinite(layout.panel?.width) && Number.isFinite(layout.panel?.height) ? layout.panel : void 0;
     let launcherPoint = point(layout.launcher);
-    let iconPosition = layout.icon && point(layout.icon) ? layout.icon : void 0;
-    let mini = layout.minimized ? iconPosition : void 0;
+    let mini = layout.minimized && point(layout.icon) ? layout.icon : void 0;
     let zoom = typeof layout.zoom === "number" && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
     const toggle = button(
       "",
@@ -4346,12 +4345,12 @@ ${performance.timeOrigin}
       const side = x < view.x + threshold ? "left" : x > view.x + view.width - threshold ? "right" : void 0;
       return side ? { x, y, side } : { x, y };
     }
-    function minimize() {
-      const rect = panel.getBoundingClientRect();
-      const view = viewport();
-      const nearRight = rect.right >= view.x + view.width - 25 && rect.left > view.x + 25;
-      mini = iconPosition || dock(nearRight ? rect.right - 22 : rect.left + 18, rect.top);
-      iconPosition = mini;
+    function minimize(headerLogo) {
+      const logo = headerLogo.getBoundingClientRect();
+      launcher.classList.add("minimized");
+      launcher.hidden = false;
+      const icon2 = launcher.getBoundingClientRect();
+      mini = { x: logo.x + (logo.width - icon2.width) / 2, y: logo.y + (logo.height - icon2.height) / 2 };
       save({ icon: mini, minimized: true });
     }
     function restore() {
@@ -4363,7 +4362,6 @@ ${performance.timeOrigin}
     function reset() {
       panelRect = void 0;
       launcherPoint = void 0;
-      iconPosition = void 0;
       mini = void 0;
       zoom = 100;
       delete panel.dataset.positioned;
@@ -4437,7 +4435,6 @@ ${performance.timeOrigin}
             mini = dock(box.x + box.width / 2, box.y);
             if (!mini.side) mini.x = box.x;
             reflow();
-            iconPosition = mini;
             save({ icon: mini, minimized: true });
           } else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
         };
@@ -4518,8 +4515,9 @@ ${performance.timeOrigin}
     const close = button("×", "close", () => show(false));
     close.setAttribute("aria-label", "关闭搭档面板");
     close.title = "关闭面板";
+    const headerLogo = el("span", "logo");
     const minimize = button("−", "close minimize", () => {
-      layout.minimize();
+      layout.minimize(headerLogo);
       show(false);
     });
     minimize.setAttribute("aria-label", "最小化搭档面板");
@@ -4541,7 +4539,7 @@ ${performance.timeOrigin}
     const head = el(
       "header",
       "top",
-      el("span", "logo"),
+      headerLogo,
       el("h1", "grow", "OCS Plus ", el("span", "", "搭档")),
       version,
       connection,
