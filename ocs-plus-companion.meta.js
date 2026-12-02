@@ -1,0 +1,61 @@
+// ==UserScript==
+// @name           OCS Plus 搭档
+// @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
+// @version        0.1.3
+// @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
+// @author         broken-star1999 (OCS Plus), enncy (OCS)
+// @license        MIT
+// @homepage       https://github.com/broken-star1999/ocsjs-plus
+// @updateURL      https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js
+// @downloadURL    https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js
+// @match          *://*.zhihuishu.com/*
+// @match          *://*.polymas.com/*
+// @match          *://*.chaoxing.com/*
+// @match          *://*.edu.cn/*
+// @match          *://*.org.cn/*
+// @match          *://*.xueyinonline.com/*
+// @match          *://*.hnsyu.net/*
+// @match          *://*.qutjxjy.cn/*
+// @match          *://*.ynny.cn/*
+// @match          *://*.hnvist.cn/*
+// @match          *://*.fjlecb.cn/*
+// @match          *://*.gdhkmooc.com/*
+// @match          *://*.cugbonline.cn/*
+// @match          *://*.zjelib.cn/*
+// @match          *://*.cqrspx.cn/*
+// @match          *://*.neauce.com/*
+// @match          *://*.zhihui-yun.com/*
+// @match          *://*.cqie.cn/*
+// @match          *://*.ccqmxx.com/*
+// @match          *://*.jxgmxy.com/*
+// @match          *://*.jnzyjsxy.cn/*
+// @match          *://*.smjyxy.cn/*
+// @match          *://*.sslibrary.com/*
+// @match          *://*.xuexi365.com/*
+// @match          *://*.icve.com.cn/*
+// @match          *://*.courshare.cn/*
+// @match          *://*.webtrn.cn/*
+// @match          *://*.windf.cn/*
+// @match          *://*.icourse163.org/*
+// @match          *://*.yuketang.cn/*
+// @match          *://*.xuetangx.com/*
+// @match          *://*.gdufemooc.cn/*
+// @grant          GM_getValue
+// @grant          GM_setValue
+// @grant          GM_listValues
+// @grant          GM_deleteValue
+// @grant          GM_addValueChangeListener
+// @grant          GM_xmlhttpRequest
+// @grant          GM_registerMenuCommand
+// @grant          GM_setClipboard
+// @connect        api.deepseek.com
+// @connect        api.openai.com
+// @connect        api.xiaomimimo.com
+// @connect        localhost
+// @connect        127.0.0.1
+// @connect        *
+// @run-at         document-start
+// @sandbox        DOM
+// @inject-into    content
+// @antifeature    payment
+// ==/UserScript==
