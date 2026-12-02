@@ -77,7 +77,8 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
 | --- | --- |
 | `main` | 仓库首页、维护说明与整合版稳定源码 |
 | `beta` | 整合版的上游同步与发布前验收 |
-| `companion` | 搭档版独立源码、构建与测试 |
+| `companion` | 搭档版通过验收的源码与发布基线 |
+| [`companion-beta`](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) | 搭档版新功能、修复与发布前测试，验收后合入 `companion` |
 
 整合版标签形如 `v0.1.10`，搭档正式版标签采用 `companion-vX.Y.Z`。搭档目前提供公开试用包。两版各自更新，可以只发布其中一种。
 

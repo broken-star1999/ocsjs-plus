@@ -6,7 +6,7 @@
 
 公开试用包已有固定安装地址，后续正式版也从这里更新。[安装 OCS Plus 搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)
 
-查看开发进展可以打开[搭档分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion)。每次通过[自动检查](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion)的提交也提供测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。
+搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
 
 1. 在油猴或脚本猫里安装 `ocs-plus-companion.user.js`，保留已安装的官方 OCS。使用独立的搭档时，停用整合版 OCS Plus，避免两个答题脚本同时运行。
 2. 刷新 HTTPS 课程页。打开左下角的 **搭档 → 模型**。首次使用直接选择提供商，以后点 **添加提供商** 可接入其他接口。填写接口和密钥，点击 **保存并读取模型**。从列表添加模型，或用 **手动添加模型** 输入模型 ID。用模型行里的 **测试** 可以验证接口。
@@ -66,6 +66,6 @@
 
 ## 本地构建与验证
 
-在 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
+在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
 
 浏览器回归测试需要 Chrome 或 Edge，以及官方 OCS 5.7.1 或 5.8.0 的 `ocs.user.js`。将 5.7.1 安装包保存到 `.temp/companion-official-5.7.1.user.js`，或将 `OCS_ORIGINAL_SCRIPT` 指向要测试的安装包。运行 `npm run test:companion`。测试会校验原版文件的 SHA-256，在临时浏览器中加载课程和模型夹具。[官方 OCS 5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) · [官方 OCS 5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0)

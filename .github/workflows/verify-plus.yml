@@ -2,9 +2,9 @@ name: Verify OCS Plus
 
 on:
   push:
-    branches: ['main', 'beta', 'companion', 'codex/**']
+    branches: ['main', 'beta', 'companion', 'companion-beta', 'codex/**']
   pull_request:
-    branches: ['5.0', 'main', 'beta', 'companion']
+    branches: ['5.0', 'main', 'beta', 'companion', 'companion-beta']
   workflow_dispatch:
 
 permissions:
@@ -33,7 +33,10 @@ jobs:
           if-no-files-found: error
 
   verify-companion:
-    if: github.ref_name == 'companion' || github.base_ref == 'companion' || startsWith(github.ref_name, 'codex/companion-')
+    if: >-
+      github.ref_name == 'companion' || github.ref_name == 'companion-beta' ||
+      github.base_ref == 'companion' || github.base_ref == 'companion-beta' ||
+      startsWith(github.ref_name, 'codex/companion-')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

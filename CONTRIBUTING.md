@@ -5,7 +5,7 @@
 | 改动 | 开发与 PR 目标 |
 | --- | --- |
 | 整合版功能、平台适配、同步上游 | 从 `beta` 开分支，向 `beta` 提 PR。验收后合入 `main`。 |
-| 搭档面板、原版题库接入、搭档安装包 | 从 `companion` 开分支，向 `companion` 提 PR。 |
+| 搭档面板、原版题库接入、搭档安装包 | 从 `companion-beta` 开分支，向 `companion-beta` 提 PR。验收后合入 `companion`。 |
 | 仓库首页、维护说明 | 从 `main` 开分支。涉及两条开发线的说明同步到对应分支。 |
 
 修复共用的 AI 请求、投票或答案解析时，请写清影响哪种装法，并在受影响的分支验证。反馈问题时请附脚本版本、课程平台、浏览器和脚本管理器版本，以及能重现问题的步骤。搭档版还需要官方 OCS 的版本。截图和日志中请遮住密钥及本机题库配对信息。
@@ -18,11 +18,11 @@ CI 使用 Node.js 22 和根 `package.json` 的 `packageManager` 所指定的 pnp
 | --- | --- | --- |
 | 构建整合版 | `npm run build` | `dist/ocs.user.js` |
 | 运行整合版回归 | 构建后运行 `npm test` | — |
-| 在 `companion` 上构建搭档 | `npm run build:companion` | `dist/ocs-plus-companion.user.js` |
-| 在 `companion` 上构建两个脚本 | `npm run build:all` | 两个安装包和各自的 `.meta.js` |
+| 在 `companion-beta` 或 `companion` 上构建搭档 | `npm run build:companion` | `dist/ocs-plus-companion.user.js` |
+| 在上述搭档分支上构建两个脚本 | `npm run build:all` | 两个安装包和各自的 `.meta.js` |
 | 运行搭档浏览器回归 | 准备官方 OCS 测试文件后运行 `npm run test:companion` | [夹具准备方法](docs/companion.md#本地构建与验证) |
 
-整合版的模型与决策在 `packages/core`，页面适配与面板在 `packages/scripts`。整合版样式从 `packages/scripts/assets/less` 编译。搭档界面与题库桥接放在 `companion` 分支的 `packages/companion`。公共构建工具与测试分别放在 `scripts` 和 `tests`。
+整合版的模型与决策在 `packages/core`，页面适配与面板在 `packages/scripts`。整合版样式从 `packages/scripts/assets/less` 编译。搭档分支的 `packages/companion` 存放界面与题库桥接。公共构建工具与测试分别放在 `scripts` 和 `tests`。
 
 ## 提交前
 
