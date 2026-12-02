@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.7
+// @version        0.1.8
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -110,7 +110,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.1.7", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.1.8", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -4230,6 +4230,12 @@ ${performance.timeOrigin}
   function point(value) {
     return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : void 0;
   }
+  function hasSize(value) {
+    return Number.isFinite(value.width) && Number.isFinite(value.height);
+  }
+  function centeredOn(anchor, size) {
+    return { x: anchor.x + (anchor.width - size.width) / 2, y: anchor.y + (anchor.height - size.height) / 2 };
+  }
   function viewport() {
     const view = window.visualViewport;
     const x = (view?.offsetLeft || 0) + 6;
@@ -4270,7 +4276,7 @@ ${performance.timeOrigin}
   function attachWindowLayout(panel, head, launcher) {
     const read = () => GM_getValue(key, {}) || {};
     const layout = read();
-    let panelRect = point(layout.panel) && Number.isFinite(layout.panel?.width) && Number.isFinite(layout.panel?.height) ? layout.panel : void 0;
+    let panelRect = point(layout.panel) ? layout.panel : void 0;
     let launcherPoint = point(layout.launcher);
     let mini = layout.minimized && point(layout.icon) ? layout.icon : void 0;
     let zoom = typeof layout.zoom === "number" && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
@@ -4319,12 +4325,15 @@ ${performance.timeOrigin}
       element.style.bottom = "auto";
     }
     function reflow() {
-      if (panelRect) {
+      if (panelRect && hasSize(panelRect)) {
         const rect = fit(panelRect, 308, 220);
         position(panel, rect);
         panel.style.width = rect.width + "px";
         panel.style.height = rect.height + "px";
         panel.dataset.positioned = "true";
+      } else if (panelRect && !panel.hidden) {
+        const { width, height } = panel.getBoundingClientRect();
+        position(panel, fit({ ...panelRect, width, height }, 0, 0));
       }
       launcher.classList.toggle("minimized", Boolean(mini));
       launcher.setAttribute("aria-label", mini ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档");
@@ -4349,14 +4358,26 @@ ${performance.timeOrigin}
       const logo = headerLogo.getBoundingClientRect();
       launcher.classList.add("minimized");
       launcher.hidden = false;
-      const icon2 = launcher.getBoundingClientRect();
-      mini = { x: logo.x + (logo.width - icon2.width) / 2, y: logo.y + (logo.height - icon2.height) / 2 };
+      mini = centeredOn(logo, launcher.getBoundingClientRect());
       save({ icon: mini, minimized: true });
     }
-    function restore() {
+    function restore(headerLogo) {
       if (!mini) return false;
+      const logo = headerLogo.getBoundingClientRect();
+      const target = centeredOn(launcher.getBoundingClientRect(), logo);
+      const rect = panel.getBoundingClientRect();
+      const { x, y } = fit(
+        { x: rect.x + target.x - logo.x, y: rect.y + target.y - logo.y, width: rect.width, height: rect.height },
+        0,
+        0
+      );
+      const change = { minimized: false };
+      if (panelRect || x !== rect.x || y !== rect.y) {
+        panelRect = { ...panelRect, x, y };
+        change.panel = panelRect;
+      }
       mini = void 0;
-      save({ minimized: false });
+      save(change);
       return true;
     }
     function reset() {
@@ -4578,8 +4599,8 @@ ${performance.timeOrigin}
       strategy: createStrategyView({ refresh, announce })
     };
     function show(open) {
-      const restoring = open && layout.restore();
       panel.hidden = !open;
+      const restoring = open && layout.restore(headerLogo);
       launcher.hidden = open;
       launcher.setAttribute("aria-expanded", String(open));
       layout.reflow();
