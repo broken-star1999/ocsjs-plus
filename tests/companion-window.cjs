@@ -4,6 +4,7 @@ const path = require('node:path');
 module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	const host = page.locator('#ocs-plus-companion');
 	const panel = host.locator('aside');
+	const headerLogo = panel.locator('header > .logo');
 	const button = (name) => host.getByRole('button', { name, exact: true });
 	const minimize = button('最小化搭档面板');
 	const icon = button('还原 OCS Plus 搭档');
@@ -36,11 +37,21 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 		return rect;
 	}
 	async function minimizeAtLogo() {
-		const logo = await panel.locator('header > .logo').boundingBox();
+		const logo = await headerLogo.boundingBox();
 		await minimize.click();
 		const rect = await iconOnly();
 		near(rect.x + rect.width / 2, logo.x + logo.width / 2);
 		near(rect.y + rect.height / 2, logo.y + logo.height / 2);
+		return rect;
+	}
+	async function checkRestoredAt(target) {
+		const rect = await panel.boundingBox();
+		const logo = await headerLogo.boundingBox();
+		const view = page.viewportSize();
+		const x = target.x + target.width / 2 - (logo.x - rect.x + logo.width / 2);
+		const y = target.y + target.height / 2 - (logo.y - rect.y + logo.height / 2);
+		near(rect.x, Math.max(6, Math.min(x, view.width - 6 - rect.width)));
+		near(rect.y, Math.max(6, Math.min(y, view.height - 6 - rect.height)));
 		return rect;
 	}
 
@@ -48,8 +59,19 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await tools.click();
 	await button('恢复默认').click();
 	await tools.click();
-	await minimizeAtLogo();
+	const initialIcon = await minimizeAtLogo();
+	await drag(icon, 320 - initialIcon.x, 70 - initialIcon.y);
+	const freshTarget = await iconOnly();
 	await icon.click();
+	await checkRestoredAt(freshTarget);
+	await page.setViewportSize({ width: 375, height: 560 });
+	const responsive = await panel.boundingBox();
+	near(responsive.width, 359);
+	near(responsive.height, 544);
+	await page.setViewportSize({ width: 1180, height: 830 });
+	await tools.click();
+	await button('恢复默认').click();
+	await tools.click();
 	const initial = await panel.boundingBox();
 	await drag(grip('se'), -74, -90);
 	const small = await panel.boundingBox();
@@ -81,10 +103,10 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	const draft = panel.getByPlaceholder('输入题干，或读取网页划选');
 	await draft.fill('最小化前的输入');
 	const floating = await minimizeAtLogo();
-	await drag(icon, 560 - floating.x, 235 - floating.y);
+	await drag(icon, 560 - floating.x, 145 - floating.y);
 	const dragged = await iconOnly();
 	near(dragged.x, 560);
-	near(dragged.y, 235);
+	near(dragged.y, 145);
 	if (process.env.OCS_COMPANION_SCREENSHOTS) {
 		await icon.screenshot({
 			path: path.join(process.env.OCS_COMPANION_SCREENSHOTS, 'minimized-icon.png'),
@@ -96,24 +118,36 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await whileMinimized();
 	await icon.click();
 	assert.equal(await draft.inputValue(), '最小化前的输入');
-	const restored = await panel.boundingBox();
-	for (const field of ['x', 'y', 'width', 'height']) near(restored[field], sized[field]);
+	const restored = await checkRestoredAt(dragged);
+	for (const field of ['width', 'height']) near(restored[field], sized[field]);
+	const sameSpot = await minimizeAtLogo();
+	await icon.press('Enter');
+	const repeated = await checkRestoredAt(sameSpot);
+	near(repeated.x, restored.x);
+	near(repeated.y, restored.y);
 
 	await drag(panel.locator('h1'), 1174 - restored.x - restored.width, -35);
 	const rightAligned = await panel.boundingBox();
 	near(rightAligned.x + rightAligned.width, 1174);
 	const again = await minimizeAtLogo();
-	await drag(icon, 1148 - again.x, 0);
+	await drag(icon, 1148 - again.x, 800 - again.y);
 	const docked = await iconOnly();
 	near(docked.x + docked.width, 1174);
+	near(docked.y + docked.height, 824);
 	await page.reload({ waitUntil: 'domcontentloaded' });
 	await icon.waitFor();
 	const afterReload = await iconOnly();
 	near(afterReload.x, docked.x);
 	near(afterReload.y, docked.y);
 	await icon.click();
+	const edge = await checkRestoredAt(afterReload);
+	near(edge.x + edge.width, 1174);
+	near(edge.y + edge.height, 824);
+	for (const field of ['width', 'height']) near(edge[field], rightAligned[field]);
+	await page.reload({ waitUntil: 'domcontentloaded' });
+	await button('打开 OCS Plus 搭档').click();
 	const persisted = await panel.boundingBox();
-	for (const field of ['x', 'y', 'width', 'height']) near(persisted[field], rightAligned[field]);
+	for (const field of ['x', 'y', 'width', 'height']) near(persisted[field], edge[field]);
 	await tools.click();
 	assert.equal(await slider.inputValue(), '160');
 	await tools.click();
@@ -143,6 +177,7 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	});
 	await devtools.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	await panel.waitFor();
+	await checkRestoredAt(centered);
 	await devtools.send('Emulation.setTouchEmulationEnabled', { enabled: false });
 	await tools.click();
 	await button('恢复默认').click();
@@ -164,6 +199,6 @@ module.exports = async function checkWindow(page, devtools, whileMinimized) {
 	await tools.click();
 	await button('恢复默认').click();
 	console.log(
-		'Window drag, resize, zoom, minimize at the title-bar logo, icon docking, background answer, restore, persistence and touch all pass.'
+		'Window drag, resize, zoom, collapse and restore at the icon, edge limits, background answer, persistence and touch all pass.'
 	);
 };
