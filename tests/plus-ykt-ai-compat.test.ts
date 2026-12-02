@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { $, $$el } from 'easy-us';
+import { $, $qs, $qsa } from 'easy-us';
 import { AnswerWrapperHandlerConfig as builtHandlerConfig } from '../packages/core';
 import { OCSWorker } from '../packages/core/src/core/worker/worker';
 import { StringUtils } from '../packages/core/src/utils/string';
@@ -31,7 +31,7 @@ function declaration(name: string): string {
 	throw new Error('Missing production declaration: ' + name);
 }
 const source = [
-	'YKT_BLANK_INPUT_SELECTOR',
+	'selectors',
 	'cloneYktForTextExtract',
 	'extractYktTitleText',
 	'parseYktQuestionType',
@@ -45,7 +45,8 @@ const dependencies = {
 	defaultWorkTypeResolver,
 	createDefaultQuestionResolver,
 	$,
-	$$el,
+	$qs,
+	$qsa,
 	createCommonAnswerer,
 	extractTextWithImages,
 	removeRedundantWords,

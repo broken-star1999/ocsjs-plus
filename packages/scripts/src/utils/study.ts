@@ -1,3 +1,5 @@
+import { $qs } from 'easy-us';
+
 /**
  * 等待视频加载并获取视频
  */
@@ -23,7 +25,8 @@ export async function waitForMedia(options?: {
 		// eslint-disable-next-line prefer-const
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;
 		const interval = setInterval(() => {
-			const video = (options?.root || document).querySelector<HTMLVideoElement | HTMLAudioElement>(
+			const video = $qs<HTMLVideoElement | HTMLAudioElement>(
+				options?.root || document,
 				`${options?.videoSelector || 'video'},${options?.audioSelector || 'audio'}`
 			);
 			if (video && (!options?.filter || options.filter(video))) {
@@ -67,7 +70,7 @@ export function waitForElement(
 	opts?: { timeout_seconds?: number; check_period_ms?: number; timeout_message?: string }
 ) {
 	return waitFor(() => {
-		return typeof selector === 'function' ? selector() : document.querySelector<HTMLElement>(selector);
+		return typeof selector === 'function' ? selector() : $qs(selector);
 	}, opts);
 }
 
@@ -94,6 +97,13 @@ export function waitFor<T>(
 	opts?: { timeout_seconds?: number; check_period_ms?: number; timeout_message?: string }
 ): Promise<T> {
 	const { timeout_seconds, check_period_ms = 1000, timeout_message } = opts ?? {};
+
+	// 程序设置错误，应该单位为秒
+	if (timeout_seconds && timeout_seconds > 1000) {
+		throw new Error(
+			`wait for timeout_seconds error: seconds must be less than 1000 (timeout_seconds=${timeout_seconds})`
+		);
+	}
 
 	return new Promise<T>((resolve, reject) => {
 		let timeoutId: ReturnType<typeof setTimeout> | undefined;

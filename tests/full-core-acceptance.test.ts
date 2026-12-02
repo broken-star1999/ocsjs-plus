@@ -158,7 +158,17 @@ async function main() {
 	await test('stalled image loading and its GM fallback both have bounded timeouts', async () => {
 		const setTimeoutOriginal = runtime.setTimeout;
 		const clearTimeoutOriginal = runtime.clearTimeout;
-		const timers = new Map<object, () => void>();
+		let now = 0;
+		const timers = new Map<object, { at: number; callback: () => void }>();
+		const runNextTimer = () => {
+			const next = [...timers.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+			assert.ok(next, 'expected a pending image timer');
+			const [token, { at, callback }] = next;
+			now = at;
+			callback();
+			timers.delete(token);
+			return at;
+		};
 		let fallback: any;
 		class StalledImage {
 			crossOrigin = '';
@@ -168,9 +178,9 @@ async function main() {
 		}
 		Object.defineProperty(runtime, 'Image', { configurable: true, value: StalledImage });
 		runtime.setTimeout = (callback: () => void, ms: number, ...args: unknown[]) => {
-			if (ms !== 20_000) return setTimeoutOriginal(callback, ms, ...args);
+			if (ms !== 4000 && ms !== 8000) return setTimeoutOriginal(callback, ms, ...args);
 			const token = {};
-			timers.set(token, callback);
+			timers.set(token, { at: now + ms, callback });
 			return token;
 		};
 		runtime.clearTimeout = (token: object) => {
@@ -179,12 +189,12 @@ async function main() {
 		runtime.GM_xmlhttpRequest = (request: any) => (fallback = request);
 		try {
 			const task = createImageSuggestion('stalled image', '', ['https://acceptance.invalid/stalled.png']);
-			assert.equal(timers.size, 1);
-			[...timers.values()][0]();
-			assert.equal(fallback.timeout, 20_000);
-			assert.equal(timers.size, 1);
-			[...timers.values()][0]();
+			assert.equal(timers.size, 2);
+			assert.equal(runNextTimer(), 4000);
+			assert.equal(fallback.timeout, 8000);
+			assert.equal(runNextTimer(), 8000);
 			assert.equal(await task, undefined);
+			assert.equal(runNextTimer(), 12000);
 			assert.equal(timers.size, 0);
 		} finally {
 			runtime.setTimeout = setTimeoutOriginal;
