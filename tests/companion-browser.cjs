@@ -110,8 +110,12 @@ function fakeManager(namespace, metadata, officialVersion) {
 		if (url.hostname === 'api.xiaomimimo.com' && url.pathname === '/v1/models') {
 			payload = { data: [{ id: 'mimo-v2.6-flash', input_modalities: ['text', 'image'] }] };
 		}
-		if (url.pathname === '/bank')
-			payload = { data: { items: question.includes('题库命中') ? [{ question, answer: 'C' }] : [] } };
+		if (url.pathname === '/bank') {
+			const bankAnswers = { 题库命中: 'C', 题库结构化填空: ['[1,2,3]', 'C#'], 题库旧式多空: '左#右' };
+			payload = {
+				data: { items: Object.hasOwn(bankAnswers, question) ? [{ question, answer: bankAnswers[question] }] : [] }
+			};
+		}
 		if (url.pathname.endsWith('/chat/completions')) {
 			const answer = question.includes('HTML')
 				? '<img onerror="alert(1)">'
@@ -126,6 +130,8 @@ function fakeManager(namespace, metadata, officialVersion) {
 				['可回收材料', ['CA']],
 				['非空字符串的布尔值', ['B']],
 				['两个空分别', ['杭州', '浙江']],
+				['列表和分隔符', ['[1,2,3]', 'C#|D;E']],
+				['没有把握的填空', []],
 				[
 					'变量需要命名',
 					[
@@ -426,6 +432,18 @@ async function run() {
 		assert.deepEqual((await fromOriginal(nativeAsk(multiple))).picked, ['旧报纸', '铁罐']);
 		assert.deepEqual((await fromOriginal(nativeAsk(judgement))).picked, ['正确']);
 		assert.deepEqual((await fromOriginal(nativeAsk(blanks))).picked, ['杭州', '浙江']);
+		const literalBlanks = question('列表和分隔符原样填写', { type: 'completion', options: '\n', blank_count: 2 });
+		const literalResult = await fromOriginal(nativeAsk(literalBlanks));
+		assert.deepEqual(JSON.parse(literalResult.answer), ['[1,2,3]', 'C#|D;E']);
+		assert.deepEqual(literalResult.picked, ['[1,2,3]', 'C#|D;E']);
+		await originalSearch.fill('（填空题）列表和分隔符原样填写');
+		await page.getByRole('button', { name: '搜索', exact: true }).click();
+		const resultCodes = page.locator('.search-result .answer code');
+		await resultCodes.filter({ hasText: 'C#|D;E' }).waitFor({ state: 'attached' });
+		assert.deepEqual(await resultCodes.allTextContents(), ['[1,2,3]', 'C#|D;E']);
+		const noAnswer = await fromOriginal(nativeAsk(question('没有把握的填空', { type: 'completion', options: '' })));
+		assert.equal(noAnswer.answer, undefined);
+		assert.deepEqual(noAnswer.picked, []);
 		assert.deepEqual((await fromOriginal(nativeAsk(short))).picked, ['变量名帮助读者理解数据的用途。']);
 		const html = await fromOriginal(nativeAsk(question('HTML 填空', { type: 'completion', options: '' })));
 		assert.deepEqual(html.picked, []);
@@ -496,9 +514,11 @@ async function run() {
 		const subjective = panel.getByLabel('主观题', { exact: true });
 		await subjective.selectOption('selected');
 		await panel.getByLabel('优先采用', { exact: true }).selectOption({ label: '演示模型服务 · swift-v1' });
-		assert.equal((await pasted('（填空题）两个空分别填写省会和省份')).answer, '杭州#浙江');
+		assert.deepEqual(JSON.parse((await pasted('（填空题）两个空分别填写省会和省份')).answer), ['杭州', '浙江']);
 		assert.deepEqual((await fromOriginal(nativeAsk(blanks))).picked, ['杭州', '浙江']);
-		assert.equal((await pasted('（简答题）为什么变量需要命名？')).answer, '变量名帮助读者理解数据的用途。');
+		assert.deepEqual(JSON.parse((await pasted('（简答题）为什么变量需要命名？')).answer), [
+			'变量名帮助读者理解数据的用途。'
+		]);
 		await threshold.fill('67');
 		await threshold.press('Tab');
 		await add.selectOption({ label: '演示模型服务 · atlas-v2' });
@@ -522,8 +542,12 @@ async function run() {
 			['atlas-v2', 'swift-v1', 'swift-v1', 'swift-v1']
 		);
 		assert.equal(summaryCalls.at(-1).model, 'reviewer-v3');
-		assert.equal(summaryCalls.at(-1).reports.length, 4);
-		assert.equal(new Set(summaryCalls.at(-1).reports.flat()).size, 2);
+		assert.deepEqual(summaryCalls.at(-1).reports, [
+			['变量名帮助读者理解数据的用途。'],
+			['变量名帮助读者理解数据的用途。'],
+			['变量名帮助读者理解数据的用途。'],
+			['清楚描述变量的意义。']
+		]);
 		await button('记录').click();
 		await pane.locator('.answer-box').getByText('便于阅读和维护。').waitFor();
 		assert.equal(
@@ -569,6 +593,11 @@ async function run() {
 		await panel.getByRole('button', { name: /^全部\s*\d+$/ }).click();
 		await panel.getByRole('button', { name: '采用并回传' }).first().click();
 		assert.deepEqual((await awaiting).picked, ['蓝色']);
+		const awaitingLiteral = inFrame(nativeAsk(literalBlanks, { config }));
+		await pane.getByText(/原版仍在等待/).waitFor();
+		await panel.getByRole('button', { name: '采用并回传' }).first().click();
+		assert.deepEqual((await awaitingLiteral).picked, ['[1,2,3]', 'C#|D;E']);
+		await pane.locator('.answer-box').getByText('[1,2,3]#C#|D;E', { exact: true }).waitFor();
 		const leaving = fromOriginal(nativeAsk(question('跳过请求')));
 		await pane.getByText('跳过请求').first().waitFor();
 		await button('跳过本题').click();
@@ -586,6 +615,10 @@ async function run() {
 		await panel.getByLabel('结果中题干的路径').fill('question');
 		await button('保存题库').click();
 		assert.deepEqual((await fromOriginal(nativeAsk(question('题库命中')))).picked, ['紫色']);
+		const bankFill = (title) =>
+			fromOriginal(nativeAsk(question(title, { type: 'completion', options: '\n', blank_count: 2 })));
+		assert.deepEqual((await bankFill('题库结构化填空')).picked, ['[1,2,3]', 'C#']);
+		assert.deepEqual((await bankFill('题库旧式多空')).picked, ['左', '右']);
 		assert.deepEqual((await fromOriginal(nativeAsk(question('题库查不到')))).picked, ['蓝色']);
 		const network = await fromCompanion('networkFixture');
 		assert.equal(network.filter((call) => call.question === '题库命中' && call.model).length, 0);

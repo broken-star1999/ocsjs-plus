@@ -35,8 +35,6 @@ const sample = sampleAnswers.map((answers, index) => ({
 	...(index >= 10 || !answers.length ? { summary: answers } : {}),
 	returned: answers
 }));
-// Both pinned versions parse the literal [] as an empty answer list after the bridge returns it.
-sample[16].nativeFields = [''];
 
 // This runs in the companion's userscript world. Only the model service is replayed.
 // The original userscript still has to discover the elements and issue real bridge requests.
@@ -51,8 +49,12 @@ function installModelReplay(rows) {
 		});
 		const count = counts.get(index) || 0;
 		let answers;
-		if (input.model_reports) answers = rows[index]?.summary;
-		else {
+		if (input.model_reports) {
+			const received = input.model_reports.map((report) => report.answers || []);
+			if (JSON.stringify(received) !== JSON.stringify(rows[index]?.members))
+				throw new Error('Summary received different candidate answers for item ' + (index + 1));
+			answers = rows[index]?.summary;
+		} else {
 			answers = rows[index]?.members[count];
 			counts.set(index, count + 1);
 		}
@@ -138,11 +140,11 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 		} while (Date.now() < deadline);
 		assert.equal(resolved, 20, 'Original OCS did not finish the homework');
 
-		const expected = rows.map(({ returned, nativeFields }, index) => {
+		const expected = rows.map(({ returned }, index) => {
 			if (index < 10) return { selected: returned[0] || '', fields: [] };
 			return {
 				selected: '',
-				fields: nativeFields || (structure[index].editors === 1 ? [returned.join(' ')] : returned)
+				fields: structure[index].editors === 1 ? [returned.join(' ')] : returned
 			};
 		});
 		const readControls = () =>
@@ -171,7 +173,7 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 			const replies = summary ? [...members, summary] : members;
 			assert.deepEqual(
 				job.candidates.map((entry) => entry.handoff || ''),
-				replies.map((parts) => parts.join('#'))
+				replies.map((parts) => (index >= 10 && parts.length ? JSON.stringify(parts) : parts.join('#')))
 			);
 		}
 		assert.deepEqual(await readControls(), expected);
