@@ -16,6 +16,7 @@ import {
 import { createModelsView, modelChoices } from './models-view';
 import { Settings, pairingSecret, readSecret, readSettings, settingsKey, updateSettings } from './settings';
 import { createStrategyView } from './strategy-view';
+import { attachWindowLayout } from './window-layout';
 import { area, badge, button, check, copyText, el, errorMessage, field, section, select } from './ui';
 import style from './panel.css';
 
@@ -53,14 +54,20 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	const notice = el('div', 'notice');
 	notice.setAttribute('role', 'status');
 	notice.hidden = true;
-	const launcher = button('搭档', 'launcher', () => show(true));
-	launcher.prepend(el('span', 'logo'));
+	const launcher = button('', 'launcher', () => show(true));
+	launcher.append(el('span', 'logo'), el('span', 'launcher-label', '搭档'));
 	launcher.setAttribute('aria-label', '打开 OCS Plus 搭档');
 	const panel = el('aside', 'panel');
 	panel.setAttribute('aria-label', 'OCS Plus 搭档');
 	panel.hidden = true;
 	const close = button('×', 'close', () => show(false));
 	close.setAttribute('aria-label', '关闭搭档面板');
+	const minimize = button('−', 'close minimize', () => {
+		layout.minimize();
+		show(false);
+	});
+	minimize.setAttribute('aria-label', '最小化搭档面板');
+	minimize.title = '最小化';
 	const connection = el('span', 'connect-status');
 	const head = el(
 		'header',
@@ -68,6 +75,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		el('span', 'logo'),
 		el('h1', 'grow', 'OCS Plus ', el('span', '', '搭档')),
 		connection,
+		minimize,
 		close
 	);
 	panel.append(head, navigation, notice, content);
@@ -78,6 +86,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	} else root.append(el('style', '', style));
 	root.append(launcher, panel);
 	document.documentElement.append(host);
+	const layout = attachWindowLayout(panel, head, launcher);
 	let tab: Tab = 'connect';
 	let activeRecord = '';
 	let timer: ReturnType<typeof setTimeout>;
@@ -101,11 +110,13 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	};
 
 	function show(open: boolean) {
+		const restoring = open && layout.restore();
 		panel.hidden = !open;
 		launcher.hidden = open;
 		launcher.setAttribute('aria-expanded', String(open));
+		layout.reflow();
 		if (open) {
-			refresh();
+			if (!restoring || !content.hasChildNodes() || tab === 'log') refresh();
 			close.focus();
 		} else launcher.focus();
 	}
@@ -551,6 +562,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		if ((event as KeyboardEvent).key === 'Escape' && !panel.hidden) show(false);
 	});
 	GM_registerMenuCommand('打开 OCS Plus 搭档', () => show(true));
+	GM_registerMenuCommand('恢复搭档窗口布局', layout.reset);
 	GM_addValueChangeListener(logChanged, () => {
 		if (queuedRefresh || panel.hidden || tab !== 'log') return;
 		queuedRefresh = true;

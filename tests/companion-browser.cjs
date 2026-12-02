@@ -693,6 +693,10 @@ async function run() {
 		await screenshot('mobile');
 		assert.deepEqual(errors, []);
 		console.log('Mobile layout passes.');
+		await require('./companion-window.cjs')(page, devtools, async () => {
+			const answered = await fromOriginal(nativeAsk(question('MiMo 关闭联网')));
+			assert.deepEqual(answered.picked, ['蓝色']);
+		});
 	} finally {
 		await browser.close();
 	}
