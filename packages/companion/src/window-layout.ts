@@ -60,8 +60,7 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 			? layout.panel
 			: undefined;
 	let launcherPoint = point(layout.launcher);
-	let iconPosition = layout.icon && point(layout.icon) ? layout.icon : undefined;
-	let mini = layout.minimized ? iconPosition : undefined;
+	let mini = layout.minimized && point(layout.icon) ? layout.icon : undefined;
 	let zoom = typeof layout.zoom === 'number' && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
 	const toggle = button(
 		'',
@@ -135,12 +134,13 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 		const side = x < view.x + threshold ? 'left' : x > view.x + view.width - threshold ? 'right' : undefined;
 		return side ? { x, y, side } : { x, y };
 	}
-	function minimize() {
-		const rect = panel.getBoundingClientRect();
-		const view = viewport();
-		const nearRight = rect.right >= view.x + view.width - 25 && rect.left > view.x + 25;
-		mini = iconPosition || dock(nearRight ? rect.right - 22 : rect.left + 18, rect.top);
-		iconPosition = mini;
+	function minimize(headerLogo: HTMLElement) {
+		const logo = headerLogo.getBoundingClientRect();
+		// The hidden launcher has no size. Measure it in its round state before closing the panel.
+		launcher.classList.add('minimized');
+		launcher.hidden = false;
+		const icon = launcher.getBoundingClientRect();
+		mini = { x: logo.x + (logo.width - icon.width) / 2, y: logo.y + (logo.height - icon.height) / 2 };
 		save({ icon: mini, minimized: true });
 	}
 	function restore() {
@@ -152,7 +152,6 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 	function reset() {
 		panelRect = undefined;
 		launcherPoint = undefined;
-		iconPosition = undefined;
 		mini = undefined;
 		zoom = 100;
 		delete panel.dataset.positioned;
@@ -228,7 +227,6 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 					mini = dock(box.x + box.width / 2, box.y);
 					if (!mini.side) mini.x = box.x;
 					reflow();
-					iconPosition = mini;
 					save({ icon: mini, minimized: true });
 				} else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
 			};
