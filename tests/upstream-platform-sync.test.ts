@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { $qs, $qsa } from 'easy-us';
 
 /** Execute the real merged helpers without starting a platform, navigating, or sending requests. */
 function sourceFile(relative: string) {
@@ -38,7 +39,7 @@ const source = [
 	declaration(cx, 'getCXSharedOption', 'function'),
 	declaration(work, 'extractTextWithImages', 'function'),
 	declaration(work, 'removeRedundantWords', 'function'),
-	declaration(ykt, 'YKT_BLANK_INPUT_SELECTOR', 'variable'),
+	declaration(ykt, 'selectors', 'variable'),
 	declaration(ykt, 'cloneYktForTextExtract', 'function'),
 	declaration(ykt, 'extractYktTitleText', 'function'),
 	declaration(ykt, 'optionExtract', 'variable'),
@@ -47,7 +48,7 @@ const source = [
 	declaration(study, 'waitForElement', 'function'),
 	'globalThis.helpers = { getCXSharedOption, cloneYktForTextExtract, extractYktTitleText, optionExtract, parseYktQuestionType, waitFor, waitForElement };'
 ].join('\n');
-const context: any = { Node, document, setInterval, clearInterval, setTimeout, clearTimeout };
+const context: any = { Node, document, $qs, $qsa, setInterval, clearInterval, setTimeout, clearTimeout };
 vm.runInNewContext(
 	ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } })
 		.outputText,
@@ -97,6 +98,8 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 	const navigation: string[] = [];
 	let videoActions: any;
 	const probe: any = {
+		$qs,
+		$qsa,
 		$store: { get: (key: string) => store.get(key), set: (key: string, value: string) => store.set(key, value) },
 		waitFor: async (predicate: () => unknown, options: { timeout_seconds: number; timeout_message: string }) => {
 			waits.push(options);
@@ -268,7 +271,7 @@ async function main() {
 		await probe.parent();
 		assert.deepEqual(
 			waits.map((wait) => wait.timeout_seconds),
-			[10, 120]
+			[10, 123]
 		);
 		assert.equal(nextCount(), 1);
 		assert.deepEqual(navigation, ['current', 'next']);

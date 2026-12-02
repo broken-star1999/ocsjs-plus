@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { $ } from 'easy-us';
+import { $, $qsa } from 'easy-us';
 import { OCSWorker } from '../packages/core/src/core/worker/worker';
 import { enableSingleQuestionRetry } from '../packages/core/src/core/worker/single-question-retry';
 import type { WorkContext, WorkResult } from '../packages/core/src/core/worker/interface';
@@ -349,6 +349,7 @@ async function main() {
 				document,
 				OCSWorker: CapturingWorker,
 				$,
+				$qsa,
 				StringUtils,
 				$message: { info: noop, error: noop },
 				CommonProject: {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { $modal } from 'easy-us';
+import { $modal, $qs, $qsa } from 'easy-us';
 import { CommonProject } from '../packages/scripts/src/projects/common';
 import { inspectAIWorkConfiguration } from '../packages/scripts/src/utils/ai-work-status';
 import { openAIProviderManager } from '../packages/scripts/src/utils/ai-provider-manager';
@@ -157,8 +157,8 @@ async function studyFixture(workOptions: any, mode: 'manually' | 'next' = 'manua
 		$console: { log: () => {}, info: () => {}, warn: () => {}, error: (...args: any[]) => assert.fail(String(args)) },
 		$modal: { alert: () => assert.fail('ordinary local fixture must not alert') },
 		top: { document: topDocument, PCount: { next: () => nextCalls++ } },
-		$el: (selector: string, root: Document) => root.querySelector(selector),
-		$$el: (selector: string, root: Document) => [...root.querySelectorAll(selector)],
+		$qs,
+		$qsa,
 		CXAnalyses: {
 			isInFinalTab: () => false,
 			isInFinalChapter: () => false,
