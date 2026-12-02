@@ -1,9 +1,10 @@
+/* global GM_getValue */
 import type { AIQuestion } from '../../core/src/core/answer-wrapper/ai';
 
 // A reserved local address and a Fetch-blocked port make a failed interception non-routable.
 const address = 'https://localhost:0/.well-known/ocs-plus-companion/v1/answer';
 const channel = 'ocs-plus-companion:1';
-const waitMs = 110_000;
+const maxWaitMs = 180_000;
 
 export type Question = Omit<AIQuestion, 'signal' | 'onProgress' | 'beforeRequest' | 'model_reports'>;
 export interface BridgeRequest {
@@ -66,7 +67,19 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 	return (env: Question) => {
 		if (!crypto.subtle) throw new Error('OCS Plus 搭档需要在 HTTPS 页面中运行。');
 		const id = crypto.randomUUID();
-		const expires = Date.now() + timeout;
+		// The handler runs in the original script's world. Its own deadline also covers bank lookup and review.
+		const native = (
+			globalThis as typeof globalThis & {
+				OCS?: { AnswerWrapperHandlerConfig?: { timeout_seconds?: number } };
+			}
+		).OCS?.AnswerWrapperHandlerConfig?.timeout_seconds;
+		const seconds = Number(
+			native ??
+				(typeof GM_getValue === 'function'
+					? GM_getValue('common.settings.answerWrapperHandlerTimeout', timeout / 1000)
+					: timeout / 1000)
+		);
+		const expires = Date.now() + (Number.isFinite(seconds) ? Math.min(180, Math.max(10, seconds)) * 1000 : timeout);
 		const localUrl = 'data:application/json,%22ocs-plus-' + id + '%22';
 
 		// Userscript managers can bind a separate fetch function. Match the local response instead.
@@ -185,7 +198,7 @@ export function createOCSConfig(secret: string): string {
 		JSON.stringify(secret),
 		JSON.stringify(address),
 		JSON.stringify(channel),
-		waitMs,
+		120_000,
 		localTransport.toString()
 	];
 	return JSON.stringify(
@@ -229,7 +242,7 @@ export function startBridge(getSecret: () => string, answer: (request: BridgeReq
 			!/^[\da-f-]{36}$/.test(request.id) ||
 			!Number.isSafeInteger(request.deadline) ||
 			request.deadline <= now ||
-			request.deadline > now + waitMs
+			request.deadline > now + maxWaitMs
 		)
 			return;
 		for (const [id, expires] of seen) if (expires <= now) seen.delete(id);

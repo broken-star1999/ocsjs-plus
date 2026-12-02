@@ -51,6 +51,8 @@ export interface AIQuestion {
 	signal?: AbortSignal;
 	/** Actual writable fields supplied by the page adapter, never inferred from underscores. */
 	blank_count?: number;
+	/** Native answer values for each ordered matching or shared-choice subquestion. */
+	choice_groups?: string[][];
 	/** Actual option elements supplied by the page adapter, never inferred from text lines. */
 	option_count?: number;
 	/** Page-adapter option boundaries; never reconstructed from the flattened options text. */
@@ -394,7 +396,7 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 	const jsonMode = host === 'api.deepseek.com' || (host === 'api.xiaomimimo.com' && isMiMoV26Model(config.model));
 	const optionCount = question.option_count ?? question.option_items?.length;
 	const text = JSON.stringify({
-		type,
+		type: question.choice_groups ? question.type : type,
 		...(['single', 'multiple', 'judgement'].includes(type) && optionCount !== undefined
 			? { option_count: optionCount }
 			: {}),
@@ -403,6 +405,7 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 		options: question.suggestion_options || question.options || '',
 		...(question.option_items !== undefined ? { option_items: question.option_items } : {}),
 		...(question.question_image_refs !== undefined ? { question_image_refs: question.question_image_refs } : {}),
+		...(question.choice_groups ? { choice_groups: question.choice_groups } : {}),
 		...(question.model_reports ? { model_reports: question.model_reports } : {})
 	});
 	return {
@@ -436,7 +439,11 @@ export function buildAIRequest(config: AIAnswererConfig, question: AIQuestion) {
 						  ]
 						: []),
 					...(type === 'unknown' ? [] : ['用户消息的 type 字段由程序确定，优先遵守该题型，不要根据题干内容重新分类。']),
-					...answerRules(type, question.option_items !== undefined),
+					...(question.choice_groups
+						? [
+								'这是按顺序作答的分组选择题。answers 与 choice_groups 逐项对应，每个小题只能返回该组列出的一个选项值。无法确定任何一组时，返回空答案并标记 uncertain。'
+						  ]
+						: answerRules(type, question.option_items !== undefined)),
 					...(question.option_items !== undefined
 						? [
 								'option_items 是网页实际选项分组，优先于兼容用的 options 文本；每个条目是一个完整选项，不得按换行或图片张数重新拆分。',

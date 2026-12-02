@@ -20,6 +20,7 @@ const origin = 'https://fixture.chaoxing.com';
 const mockKey = 'fixture-key-for-local-testing';
 const png =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=';
+const betaChecks = require('./companion-beta.cjs');
 
 function fakeManager(namespace, metadata, officialVersion) {
 	globalThis.fetch = globalThis.fetch.bind(window);
@@ -76,8 +77,15 @@ function fakeManager(namespace, metadata, officialVersion) {
 	globalThis.GM_xmlhttpRequest = (request) => {
 		const url = new URL(request.url);
 		if (namespace === 'plus-companion' && url.href === metadata.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1]) {
-			updateRequests.push({ url: request.url, method: request.method, anonymous: request.anonymous, headers: request.headers, data: request.data });
-			const response = globalThis.updateFixture || { status: 200, responseText: metadata + '// ==/UserScript==' };
+			updateRequests.push({
+				url: request.url,
+				method: request.method,
+				anonymous: request.anonymous,
+				headers: request.headers,
+				data: request.data
+			});
+			const latestStable = metadata.replace(/(@version\s+)\d+\.\d+\.\d+-[\w.-]+/, (_, label) => label + '0.1.8');
+			const response = globalThis.updateFixture || { status: 200, responseText: latestStable + '// ==/UserScript==' };
 			const timer = setTimeout(() => request.onload(response), 20);
 			return { abort: () => clearTimeout(timer) };
 		}
@@ -92,8 +100,12 @@ function fakeManager(namespace, metadata, officialVersion) {
 			key: request.headers?.Authorization,
 			question,
 			optionItems: input.option_items,
+			groups: input.choice_groups,
 			reports: input.model_reports?.map((report) => report.answers),
 			images: Array.isArray(text) ? text.filter((part) => part.type === 'image_url').length : 0,
+			imageTypes: Array.isArray(text)
+				? text.filter((part) => part.type === 'image_url').map((part) => part.image_url.url.split(';')[0])
+				: [],
 			tools: config?.tools,
 			toolChoice: config?.tool_choice,
 			thinking: config?.thinking,
@@ -118,7 +130,14 @@ function fakeManager(namespace, metadata, officialVersion) {
 			payload = { data: [{ id: 'mimo-v2.6-flash', input_modalities: ['text', 'image'] }] };
 		}
 		if (url.pathname === '/bank') {
-			const bankAnswers = { 题库命中: 'C', 题库结构化填空: ['[1,2,3]', 'C#'], 题库旧式多空: '左#右' };
+			const bankAnswers = {
+				题库命中: 'C',
+				题库结构化填空: ['[1,2,3]', 'C#'],
+				题库旧式多空: '左#右',
+				题库字符串空表: '[]',
+				题库字符串井号: 'A#B',
+				页面单空原文: 'C#|D'
+			};
 			payload = {
 				data: { items: Object.hasOwn(bankAnswers, question) ? [{ question, answer: bankAnswers[question] }] : [] }
 			};
@@ -134,6 +153,11 @@ function fakeManager(namespace, metadata, officialVersion) {
 				? 'A'
 				: 'B';
 			const typeFixtures = [
+				['选项分组测试', ['b', 'A']],
+				['越界分组测试', ['A', 'D']],
+				['连线回放', ['B', 'A']],
+				['程序运算符', ['x <= 5 && i < n']],
+				['实体核对', ['&amp;']],
 				['可回收材料', ['CA']],
 				['非空字符串的布尔值', ['B']],
 				['两个空分别', ['杭州', '浙江']],
@@ -205,7 +229,13 @@ function fakeManager(namespace, metadata, officialVersion) {
 		}
 		const timer = setTimeout(
 			() => request.onload?.({ status: 200, responseText: JSON.stringify(payload) }),
-			question.includes('跳过') ? 3000 : question.includes('并发甲') ? 140 : 20
+			question.includes('预算总结') && !input.model_reports
+				? 7300
+				: question.includes('跳过')
+				? 3000
+				: question.includes('并发甲')
+				? 140
+				: 20
 		);
 		return {
 			abort() {
@@ -224,9 +254,9 @@ async function installUserscripts(devtools) {
 		await devtools.send('Page.addScriptToEvaluateOnNewDocument', {
 			...(isolated ? { worldName: name } : {}),
 			// Tampermonkey matches the course URL. Empty editor frames have no matching URL.
-			source: `if (location.protocol === 'https:') { (${fakeManager.toString()})(${JSON.stringify(name)}, ${JSON.stringify(
-				contents.split('// ==/UserScript==')[0]
-			)}, ${JSON.stringify(
+			source: `if (location.protocol === 'https:') { (${fakeManager.toString()})(${JSON.stringify(
+				name
+			)}, ${JSON.stringify(contents.split('// ==/UserScript==')[0])}, ${JSON.stringify(
 				officialVersion
 			)});\n(function(){\n${contents}\n}).call(globalThis); }\n//# sourceURL=${name}.user.js`
 		});
@@ -456,6 +486,14 @@ async function run() {
 		const html = await fromOriginal(nativeAsk(question('HTML 填空', { type: 'completion', options: '' })));
 		assert.deepEqual(html.picked, []);
 		assert.match(html.error, /核对/);
+		assert.deepEqual(
+			(await fromOriginal(nativeAsk(question('程序运算符', { type: 'completion', options: '' })))).picked,
+			['x <= 5 && i < n']
+		);
+		assert.deepEqual(
+			(await fromOriginal(nativeAsk(question('实体核对', { type: 'completion', options: '' })))).picked,
+			[]
+		);
 		console.log('Original online search and compatible text completion work; no HTML is handed to the native editor.');
 
 		await openPanel.click();
@@ -475,6 +513,7 @@ async function run() {
 		await subjectiveRule.selectOption('summary');
 		await panel.getByLabel('总结模型', { exact: true }).selectOption({ label: '演示模型服务 · reviewer-v3' });
 		const homeworkState = await page.context().storageState();
+		await betaChecks.groups({ page, fromOriginal, fromCompanion, nativeAsk });
 		await objectiveRule.selectOption('confidence');
 		await subjectiveRule.selectOption('manual');
 		const pythonChoice = [
@@ -567,6 +606,7 @@ async function run() {
 		);
 		await button('策略').click();
 		await panel.getByLabel('客观题').selectOption('summary');
+		await betaChecks.budget({ fromOriginal, fromCompanion, nativeAsk, question });
 		await subjective.selectOption('manual');
 		console.log(
 			'Multiple choice, reversed true/false labels, multi-blank and short answer pass lookup and native resolution.'
@@ -596,6 +636,7 @@ async function run() {
 		await button('记录').click();
 		const awaiting = inFrame(nativeAsk(question('人工核对题'), { config }));
 		await panel.getByText(/原版仍在等待/).waitFor();
+		await betaChecks.review({ page, panel, pane, inFrame, question, nativeAsk, config });
 		await panel.getByRole('button', { name: /^待核对\s*\d+$/ }).click();
 		assert.ok((await pane.locator('.history-row .badge').allTextContents()).every((status) => status === '待核对'));
 		await panel.getByRole('button', { name: /^全部\s*\d+$/ }).click();
@@ -606,6 +647,16 @@ async function run() {
 		await panel.getByRole('button', { name: '采用并回传' }).first().click();
 		assert.deepEqual((await awaitingLiteral).picked, ['[1,2,3]', 'C#|D;E']);
 		await pane.locator('.answer-box').getByText('[1,2,3]#C#|D;E', { exact: true }).waitFor();
+		await button('策略').click();
+		await hold.fill('1');
+		await hold.press('Tab');
+		await button('记录').click();
+		const expiring = inFrame(nativeAsk(question('到期核对题'), { config }));
+		await pane.getByText(/原版仍在等待/).waitFor();
+		assert.equal((await expiring).answer, undefined);
+		await pane.getByText('本次查询已结束，可查看或复制候选。').waitFor();
+		assert.equal(await pane.getByRole('button', { name: '采用并回传' }).count(), 0);
+		assert.ok(await panel.locator('.review-count').isHidden());
 		const leaving = fromOriginal(nativeAsk(question('跳过请求')));
 		await pane.getByText('跳过请求').first().waitFor();
 		await button('跳过本题').click();
@@ -627,6 +678,7 @@ async function run() {
 			fromOriginal(nativeAsk(question(title, { type: 'completion', options: '\n', blank_count: 2 })));
 		assert.deepEqual((await bankFill('题库结构化填空')).picked, ['[1,2,3]', 'C#']);
 		assert.deepEqual((await bankFill('题库旧式多空')).picked, ['左', '右']);
+		await betaChecks.bank({ page, fromOriginal, fromCompanion, nativeAsk });
 		assert.deepEqual((await fromOriginal(nativeAsk(question('题库查不到')))).picked, ['蓝色']);
 		const network = await fromCompanion('networkFixture');
 		assert.equal(network.filter((call) => call.question === '题库命中' && call.model).length, 0);
@@ -654,6 +706,7 @@ async function run() {
 			)
 		);
 		assert.deepEqual(img.picked, ['蓝色']);
+		await betaChecks.images({ page, panel, pane, inFrame, nativeAsk, fromCompanion, png, config });
 		await button('搜题').click();
 		await screenshot('search');
 		await page.evaluate(() => {
@@ -666,7 +719,7 @@ async function run() {
 		await panel.locator('.preview img').waitFor();
 		await button('开始搜题').click();
 		await pane.getByText('已找到答案', { exact: false }).waitFor();
-		assert.equal(await fromCompanion('networkFixture.filter(item => item.images > 0).length'), 2);
+		assert.equal(await fromCompanion('networkFixture.filter(item => item.images === 1).length'), 2);
 		console.log('Native image forwarding and manual page selection pass.');
 
 		await button('模型').click();
@@ -798,6 +851,7 @@ async function run() {
 		console.log(
 			'MiMo auto and forced search, source display, missing search evidence, and JSON mode with search off pass.'
 		);
+		await betaChecks.history({ page, panel, pane, fromOriginal, fromCompanion, nativeAsk, question });
 
 		await page.setViewportSize({ width: 390, height: 600 });
 		await button('接入').click();
@@ -820,7 +874,12 @@ async function run() {
 			const answered = await fromOriginal(nativeAsk(question('MiMo 关闭联网')));
 			assert.deepEqual(answered.picked, ['蓝色']);
 		});
-		await require('./companion-chaoxing-work.cjs')({ browser, origin, storageState: homeworkState, installUserscripts });
+		await require('./companion-chaoxing-work.cjs')({
+			browser,
+			origin,
+			storageState: homeworkState,
+			installUserscripts
+		});
 	} finally {
 		await browser.close();
 	}
