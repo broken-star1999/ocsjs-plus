@@ -69,3 +69,13 @@
 在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
 
 浏览器回归测试需要 Chrome 或 Edge，以及官方 OCS 5.7.1 或 5.8.0 的 `ocs.user.js`。将 5.7.1 安装包保存到 `.temp/companion-official-5.7.1.user.js`，或将 `OCS_ORIGINAL_SCRIPT` 指向要测试的安装包。运行 `npm run test:companion`。测试会校验原版文件的 SHA-256，在临时浏览器中加载课程和模型夹具。[官方 OCS 5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) · [官方 OCS 5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0)
+
+### 重放学习通整页作业
+
+用浏览器打开示例 HTML 可以离线查看和试填。运行 `npm run test:companion` 时，浏览器会从作业页启动原版 OCS，逐题请求搭档，并检查每道题实际选中的选项、填空框的值和编辑区显示的文字。测试在本机重放模型回复。[查看模拟作业文件](../tests/fixtures/chaoxing-work/sample.html)
+
+这张卷子有 10 道单选和 10 道填空。第 4 题只有三个可选项，三次候选和总结都无法作答时，应当留空。第 11 和 19 题各有两个输入框，要检查两个答案是否按顺序写入。第 12 题的题干有两处空白，页面只有一个输入框，要检查原版如何将两段答案写进同一个框。
+
+仓库里的示例使用另写的题目，沿用采集到的题目节点和输入框结构。本机 `tests/fixtures/chaoxing-work/local/` 内的 `chapter-8.html` 保留采集时的题文，`chapter-8-replies.json` 保存按题对应的候选和总结答案。两份文件在一起时，同一条测试命令会再跑一遍原题。该目录已加入 Git 忽略规则。
+
+示例还覆盖一个 Python 填空边界。答案恰好是字面量 `[]` 时，这两个版本的原版 OCS 会把它解析成空答案列表。测试分别检查搭档已回传 `[]` 和页面编辑区仍为空，便于后续跟踪原版兼容性。

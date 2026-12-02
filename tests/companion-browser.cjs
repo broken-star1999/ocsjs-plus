@@ -142,7 +142,7 @@ function fakeManager(namespace, metadata, officialVersion) {
 				choices: [
 					{
 						message: {
-							content: JSON.stringify({ answers, uncertain: false }),
+							content: JSON.stringify(globalThis.fixtureModelReply?.(question, input) ?? { answers, uncertain: false }),
 							reasoning_content: '先核对题干，再确认选项。'
 						}
 					}
@@ -203,6 +203,23 @@ function fakeManager(namespace, metadata, officialVersion) {
 	};
 }
 
+async function installUserscripts(devtools) {
+	for (const [name, contents, isolated] of [
+		['original-ocs', original, false],
+		['plus-companion', companion, true]
+	]) {
+		await devtools.send('Page.addScriptToEvaluateOnNewDocument', {
+			...(isolated ? { worldName: name } : {}),
+			// Tampermonkey matches the course URL. Empty editor frames have no matching URL.
+			source: `if (location.protocol === 'https:') { (${fakeManager.toString()})(${JSON.stringify(name)}, ${JSON.stringify(
+				contents.split('// ==/UserScript==')[0]
+			)}, ${JSON.stringify(
+				officialVersion
+			)});\n(function(){\n${contents}\n}).call(globalThis); }\n//# sourceURL=${name}.user.js`
+		});
+	}
+}
+
 async function run() {
 	const executablePath =
 		process.env.OCS_TEST_CHROME ||
@@ -238,18 +255,7 @@ async function run() {
 		const devtools = await page.context().newCDPSession(page);
 		await devtools.send('Page.enable');
 		await devtools.send('Runtime.enable');
-		async function install(name, contents, isolated) {
-			await devtools.send('Page.addScriptToEvaluateOnNewDocument', {
-				...(isolated ? { worldName: name } : {}),
-				source: `(${fakeManager.toString()})(${JSON.stringify(name)}, ${JSON.stringify(
-					contents.split('// ==/UserScript==')[0]
-				)}, ${JSON.stringify(
-					officialVersion
-				)});\n(function(){\n${contents}\n}).call(globalThis)\n//# sourceURL=${name}.user.js`
-			});
-		}
-		await install('original-ocs', original, false);
-		await install('plus-companion', companion, true);
+		await installUserscripts(devtools);
 		await page.goto(origin + '/exercise');
 		const frame = (await devtools.send('Page.getFrameTree')).frameTree.frame;
 		async function world(name, frameId = frame.id) {
@@ -437,6 +443,14 @@ async function run() {
 		const threshold = panel.getByLabel('最低一致率（%）', { exact: true });
 		await threshold.fill('100');
 		await threshold.press('Tab');
+		const objectiveRule = panel.getByLabel('客观题', { exact: true });
+		const subjectiveRule = panel.getByLabel('主观题', { exact: true });
+		await objectiveRule.selectOption('confidence-then-summary');
+		await subjectiveRule.selectOption('summary');
+		await panel.getByLabel('总结模型', { exact: true }).selectOption({ label: '演示模型服务 · reviewer-v3' });
+		const homeworkState = await page.context().storageState();
+		await objectiveRule.selectOption('confidence');
+		await subjectiveRule.selectOption('manual');
 		const pythonChoice = [
 			'1. (单选题)Python语句print(type({1:1,2:2,3:3,4:4}))的输出结果是（ ）。',
 			"A. <class 'tuple'>",
@@ -765,6 +779,7 @@ async function run() {
 			const answered = await fromOriginal(nativeAsk(question('MiMo 关闭联网')));
 			assert.deepEqual(answered.picked, ['蓝色']);
 		});
+		await require('./companion-chaoxing-work.cjs')({ browser, origin, storageState: homeworkState, installUserscripts });
 	} finally {
 		await browser.close();
 	}
