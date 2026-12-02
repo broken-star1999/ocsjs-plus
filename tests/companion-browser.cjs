@@ -606,7 +606,7 @@ async function run() {
 		);
 		await button('策略').click();
 		await panel.getByLabel('客观题').selectOption('summary');
-		await betaChecks.budget({ fromOriginal, fromCompanion, nativeAsk, question });
+		await betaChecks.budget({ page, fromOriginal, fromCompanion, nativeAsk, question });
 		await subjective.selectOption('manual');
 		console.log(
 			'Multiple choice, reversed true/false labels, multi-blank and short answer pass lookup and native resolution.'

@@ -50,12 +50,17 @@ exports.groups = async ({ page, fromOriginal, fromCompanion, nativeAsk }) => {
 	);
 };
 
-exports.budget = async ({ fromOriginal, fromCompanion, nativeAsk, question }) => {
+exports.budget = async ({ page, fromOriginal, fromCompanion, nativeAsk, question }) => {
 	const settings = 'OCS.CommonProject.scripts.settings.cfg.answerWrapperHandlerTimeout';
 	const previous = await fromOriginal(settings);
+	const setNativeLimit = async (seconds) => {
+		await fromOriginal(settings + ' = ' + seconds);
+		// The official settings proxy flushes on its next timer turn. Wait for the timeout used by the native request.
+		await page.waitForFunction((value) => globalThis.OCS.AnswerWrapperHandlerConfig.timeout_seconds === value, seconds);
+	};
 	try {
 		for (const seconds of [180, 10]) {
-			await fromOriginal(settings + ' = ' + seconds);
+			await setNativeLimit(seconds);
 			const title = seconds === 10 ? '预算总结' : '长时限';
 			const result = await fromOriginal(nativeAsk(question(title)));
 			const job = await fromCompanion(stored(title));
@@ -73,7 +78,7 @@ exports.budget = async ({ fromOriginal, fromCompanion, nativeAsk, question }) =>
 			}
 		}
 	} finally {
-		await fromOriginal(settings + ' = ' + previous);
+		await setNativeLimit(previous);
 	}
 	console.log(
 		'The 10 s and 180 s native deadlines reach the companion. An almost expired summary makes no extra model call.'
