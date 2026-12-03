@@ -10,11 +10,12 @@ import { splitAnswer } from '../../core/src/core/worker/utils';
 import { buildAnswererEnv, IMAGE_URL_REGEX } from '../../scripts/src/utils/answerer-env';
 import type { SearchSelection } from '../../scripts/src/utils/online-search-selection';
 import type { Question } from './bridge';
+import { bankBlankCount, groupedType, readChoiceGroups } from './question-fields';
 import { Bank, Settings, bankKey, checkEndpoint } from './settings';
 
 export const imageLimit = 8;
 const imageBytesLimit = 12_000_000;
-const supportedType = ['single', 'multiple', 'judgement', 'completion', 'unknown'];
+const supportedType = ['single', 'multiple', 'judgement', 'completion', 'unknown', 'common_options', 'line'];
 
 function inlineOptionItems(question: Question): Question['option_items'] {
 	if (question.option_items !== undefined || question.options?.trim()) return;
@@ -62,15 +63,18 @@ export function checkQuestion(raw: Question): Question {
 		...(raw.title.match(IMAGE_URL_REGEX) || []),
 		...(raw.options?.match(IMAGE_URL_REGEX) || [])
 	]);
+	const expected = Math.max(images.length, imageUrls.size, raw.expected_image_count ?? 0);
+	if (!Number.isInteger(expected) || expected > imageLimit) throw new Error('每题最多支持 8 张图片。');
 	const question: Question = {
 		...raw,
 		title: raw.title.trim(),
 		type: supportedType.includes(raw.type || '') ? raw.type : 'unknown',
 		images,
-		expected_image_count: Math.max(images.length, imageUrls.size, raw.expected_image_count || 0)
+		expected_image_count: expected
 	};
 	const items = inlineOptionItems(question);
 	if (items) question.option_items = items;
+	if (groupedType(question.type) && !question.choice_groups) question.choice_groups = readChoiceGroups(question);
 	return question;
 }
 
@@ -119,10 +123,26 @@ export function answerParts(info: SearchInformation): string[] {
 	return Array.isArray(parts) && parts.every((part) => typeof part === 'string') ? parts : [result.answer];
 }
 
+// Native editors use the same string for textarea.value and rich-text innerHTML.
+function preservesEditorText(value: string): boolean {
+	if (/<[a-z/!?]/i.test(value)) return false;
+	if (!value.includes('&')) return true;
+	try {
+		const template = document.createElement('template');
+		template.innerHTML = value.replace(/</g, '&lt;');
+		return template.content.textContent === value;
+	} catch {
+		return false;
+	}
+}
+
 export function replyAnswer(question: Question, proposed: string[]): string | undefined {
 	const parts = proposed.map((value) => value.trim());
-	if (!parts.length || parts.some((value) => !value || value.length > 8000 || /[<\0]|&(?:#|[a-z]+;)/i.test(value)))
-		return;
+	if (!parts.length || parts.some((value) => !value || value.length > 8000 || value.includes('\0'))) return;
+	if (groupedType(question.type)) {
+		const matched = question.choice_groups && canonicalEnsembleAnswers(parts, question);
+		return matched && JSON.stringify(matched);
+	}
 	const type = resolveAIQuestionType(question);
 	const texts = getAIQuestionOptionTexts(question);
 	if (type === 'judgement' || (type === 'single' && isJudgementOptions(texts))) {
@@ -145,10 +165,11 @@ export function replyAnswer(question: Question, proposed: string[]): string | un
 			matching.length &&
 			matching.every((item) => normalized.filter((option) => option === normalizeOption(item)).length === 1)
 		) {
-			return matching.join('#');
+			return matching.map((item) => String.fromCharCode(65 + normalized.indexOf(normalizeOption(item)))).join('');
 		}
 		return;
 	}
+	if (!parts.every(preservesEditorText)) return;
 	if (type === 'completion') {
 		if (question.blank_count !== undefined && parts.length !== question.blank_count) return;
 		// Both the native fill resolver and its online search panel decode this array once.
@@ -215,7 +236,12 @@ function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): Result
 		)
 			continue;
 		const raw = atPath(row, bank.answerPath);
-		const group = Array.isArray(raw) ? raw : typeof raw === 'string' ? splitAnswer(raw) : [raw];
+		let group = Array.isArray(raw) ? raw : [raw];
+		if (typeof raw === 'string') {
+			const singleBlank =
+				resolveAIQuestionType(question) === 'completion' && (bankBlankCount(question) === 1 || raw.trim() === '[]');
+			if (!singleBlank) group = splitAnswer(raw);
+		}
 		if (group.every((item) => typeof item === 'string' || typeof item === 'number')) {
 			const parts = group.map((item) => String(item).trim());
 			const answer = replyAnswer(question, parts);
@@ -223,7 +249,9 @@ function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): Result
 				return {
 					question: question.title,
 					answer,
-					extra_data: { answers: resolveAIQuestionType(question) === 'completion' ? parts : [answer] }
+					extra_data: {
+						answers: resolveAIQuestionType(question) === 'completion' || groupedType(question.type) ? parts : [answer]
+					}
 				};
 		}
 	}
@@ -234,6 +262,9 @@ export async function lookup(
 	question: AIQuestion,
 	onBank: (name: string, state: string) => void
 ): Promise<SearchInformation> {
+	if (groupedType(question.type) && !question.choice_groups) {
+		return { name: '分组题', results: [], error: '无法核对每个小题的选项和顺序，请在原题人工核对。' };
+	}
 	if (settings.bankFirst) {
 		for (const bank of settings.banks.filter((entry) => entry.enabled)) {
 			if (question.signal?.aborted) throw new Error('已停止搜题。');

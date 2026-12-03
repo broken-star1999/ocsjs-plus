@@ -349,6 +349,37 @@ button > .glyph {
 	background: #9a74df;
 	pointer-events: none;
 }
+.review-count {
+	position: absolute;
+	inset: -5px auto auto -5px;
+	min-width: 19px;
+	height: 19px;
+	padding: 0 4px;
+	border: 2px solid white;
+	border-radius: 12px;
+	background: #943e27;
+	color: white;
+	font: 700 11px/15px system-ui, sans-serif;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.image-dialog {
+	width: min(360px, calc(100vw - 32px));
+	max-height: 85dvh;
+	overflow: auto;
+	padding: 20px;
+	color: var(--ink);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: 14px;
+}
+.image-dialog[open] {
+	display: grid;
+	gap: 12px;
+}
+.image-dialog::backdrop {
+	background: #251c354d;
+}
 .top .version-chip {
 	flex: none;
 	min-height: 26px;
@@ -1273,6 +1304,7 @@ button > .glyph {
 }
 .record-filters {
 	gap: 5px;
+	flex-wrap: wrap;
 }
 .filter {
 	min-height: 30px;

@@ -30,6 +30,7 @@ export function createUpdateSection(indicate: (newer?: string) => void) {
 		'section',
 		'card update-card',
 		el('div', 'spread', el('h3', '', '版本更新'), el('span', 'badge', 'v' + current)),
+		current.includes('-') && el('small', 'muted', '当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。'),
 		status,
 		el('div', 'actions', manual, install),
 		auto.view

@@ -65,11 +65,26 @@ export function requireAIReview(infos: SearchInformation[], reason: string): voi
 /** Compare answer values only. No reasoning text or additional model vote can break a tie. */
 export function canonicalEnsembleAnswers(
 	answers: string[],
-	question: { type?: string; title: string; options?: string; option_count?: number; option_items?: AIOptionItem[] }
+	question: {
+		type?: string;
+		title: string;
+		options?: string;
+		option_count?: number;
+		option_items?: AIOptionItem[];
+		choice_groups?: string[][];
+	}
 ): string[] | undefined {
 	if (!answers.length || answers.some((answer) => !answer.trim())) return;
 	const type = resolveAIQuestionType(question);
 	const values = answers.map((answer) => answer.trim().replace(/\r\n/g, '\n'));
+	if (question.choice_groups) {
+		const groups = question.choice_groups;
+		if (values.length !== groups.length) return;
+		const matched = values.map((value, index) =>
+			groups[index].find((item) => item.toUpperCase() === value.toUpperCase())
+		);
+		return matched.every((item): item is string => item !== undefined) ? matched : undefined;
+	}
 	if (type === 'judgement' || (type === 'single' && isJudgementOptions(getAIQuestionOptionTexts(question)))) {
 		if (values.length !== 1) return;
 		const result = resolveJudgement([values], ['正确', '错误']);
@@ -126,7 +141,7 @@ export async function searchAIEnsemble(
 	}
 	const rule = subjective
 		? config.subjectiveRule!
-		: type === 'unknown' && config.subjectiveRule !== undefined
+		: type === 'unknown' && !question.choice_groups && config.subjectiveRule !== undefined
 		? 'manual'
 		: config.rule || (config.summary ? 'confidence-then-summary' : 'confidence');
 	const strategies: Record<AIEnsembleRule | 'selected', string[]> = {
@@ -221,7 +236,7 @@ export async function searchAIEnsemble(
 		}
 	const ranked = [...groups.values()].sort((a, b) => b.count - a.count);
 	const winner = ranked[0];
-	const objective = ['single', 'multiple', 'judgement'].includes(type);
+	const objective = Boolean(question.choice_groups) || ['single', 'multiple', 'judgement'].includes(type);
 	const unique = winner && (!ranked[1] || winner.count > ranked[1].count);
 	const agreed =
 		unique && (objective ? winner.count * 100 >= threshold * canonical.length : valid && groups.size === 1);
