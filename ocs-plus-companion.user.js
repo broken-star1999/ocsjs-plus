@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.8
+// @version        0.1.9
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -110,7 +110,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.1.8", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.1.9", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -697,7 +697,7 @@
   init_define_COMPANION_RELEASE();
   var address = "https://localhost:0/.well-known/ocs-plus-companion/v1/answer";
   var channel = "ocs-plus-companion:1";
-  var waitMs = 11e4;
+  var maxWaitMs = 18e4;
   function localTransport(secret, prefix) {
     const context = `${prefix}
 ${document.URL}
@@ -745,7 +745,11 @@ ${performance.timeOrigin}
     return (env) => {
       if (!crypto.subtle) throw new Error("OCS Plus 搭档需要在 HTTPS 页面中运行。");
       const id = crypto.randomUUID();
-      const expires = Date.now() + timeout;
+      const native = globalThis.OCS?.AnswerWrapperHandlerConfig?.timeout_seconds;
+      const seconds = Number(
+        native ?? (typeof GM_getValue === "function" ? GM_getValue("common.settings.answerWrapperHandlerTimeout", timeout / 1e3) : timeout / 1e3)
+      );
+      const expires = Date.now() + (Number.isFinite(seconds) ? Math.min(180, Math.max(10, seconds)) * 1e3 : timeout);
       const localUrl = "data:application/json,%22ocs-plus-" + id + "%22";
       const response = Response.prototype;
       const registry = /* @__PURE__ */ Symbol.for(prefix + ":responses");
@@ -853,12 +857,13 @@ ${performance.timeOrigin}
       return "local";
     };
   }
-  function createOCSConfig(secret) {
+  function createOCSConfig(secret, fallbackSeconds) {
+    const timeout = Number.isInteger(fallbackSeconds) && fallbackSeconds >= 10 && fallbackSeconds <= 180 ? fallbackSeconds * 1e3 : 12e4;
     const parameters = [
       JSON.stringify(secret),
       JSON.stringify(address),
       JSON.stringify(channel),
-      waitMs,
+      timeout,
       localTransport.toString()
     ];
     return JSON.stringify(
@@ -895,7 +900,7 @@ ${performance.timeOrigin}
       const wire = localTransport(secret, channel);
       const request = await wire.read("request", event.detail);
       const now = Date.now();
-      if (!request || typeof request.id !== "string" || !/^[\da-f-]{36}$/.test(request.id) || !Number.isSafeInteger(request.deadline) || request.deadline <= now || request.deadline > now + waitMs)
+      if (!request || typeof request.id !== "string" || !/^[\da-f-]{36}$/.test(request.id) || !Number.isSafeInteger(request.deadline) || request.deadline <= now || request.deadline > now + maxWaitMs)
         return;
       for (const [id, expires] of seen) if (expires <= now) seen.delete(id);
       if (seen.has(request.id) || seen.size >= 1e3) return;
@@ -1405,13 +1410,14 @@ ${performance.timeOrigin}
     const jsonMode = host === "api.deepseek.com" || host === "api.xiaomimimo.com" && isMiMoV26Model(config.model);
     const optionCount = question.option_count ?? question.option_items?.length;
     const text = JSON.stringify({
-      type,
+      type: question.choice_groups ? question.type : type,
       ...["single", "multiple", "judgement"].includes(type) && optionCount !== void 0 ? { option_count: optionCount } : {},
       ...type === "completion" && question.blank_count !== void 0 ? { blank_count: question.blank_count } : {},
       question: question.suggestion_title || question.title,
       options: question.suggestion_options || question.options || "",
       ...question.option_items !== void 0 ? { option_items: question.option_items } : {},
       ...question.question_image_refs !== void 0 ? { question_image_refs: question.question_image_refs } : {},
+      ...question.choice_groups ? { choice_groups: question.choice_groups } : {},
       ...question.model_reports ? { model_reports: question.model_reports } : {}
     });
     return {
@@ -1437,7 +1443,9 @@ ${performance.timeOrigin}
               (config.mimoWebSearch === "force" ? "请先使用联网工具核对再作答。" : "需要实时资料时请使用联网工具核对。") + "正文只输出上面的 JSON，引用由工具返回。"
             ] : [],
             ...type === "unknown" ? [] : ["用户消息的 type 字段由程序确定，优先遵守该题型，不要根据题干内容重新分类。"],
-            ...answerRules(type, question.option_items !== void 0),
+            ...question.choice_groups ? [
+              "这是按顺序作答的分组选择题。answers 与 choice_groups 逐项对应，每个小题只能返回该组列出的一个选项值。无法确定任何一组时，返回空答案并标记 uncertain。"
+            ] : answerRules(type, question.option_items !== void 0),
             ...question.option_items !== void 0 ? [
               "option_items 是网页实际选项分组，优先于兼容用的 options 文本；每个条目是一个完整选项，不得按换行或图片张数重新拆分。",
               "image_refs 表示图片所属位置；题干和一个选项均可包含多张图片，同一张图片也可被题干或多个选项共同引用。先核对内容，再返回其 label；不能把第二张图片推断为 B。"
@@ -1623,6 +1631,14 @@ ${performance.timeOrigin}
     if (!answers.length || answers.some((answer) => !answer.trim())) return;
     const type = resolveAIQuestionType(question);
     const values = answers.map((answer) => answer.trim().replace(/\r\n/g, "\n"));
+    if (question.choice_groups) {
+      const groups = question.choice_groups;
+      if (values.length !== groups.length) return;
+      const matched = values.map(
+        (value, index) => groups[index].find((item) => item.toUpperCase() === value.toUpperCase())
+      );
+      return matched.every((item) => item !== void 0) ? matched : void 0;
+    }
     if (type === "judgement" || type === "single" && isJudgementOptions(getAIQuestionOptionTexts(question))) {
       if (values.length !== 1) return;
       const result = resolveJudgement([values], ["正确", "错误"]);
@@ -1664,7 +1680,7 @@ ${performance.timeOrigin}
       info.error = ensemble.reason = "主观题处理方式无效，请重新选择人工判断、指定回答或总结模型。";
       return finish();
     }
-    const rule = subjective ? config.subjectiveRule : type === "unknown" && config.subjectiveRule !== void 0 ? "manual" : config.rule || (config.summary ? "confidence-then-summary" : "confidence");
+    const rule = subjective ? config.subjectiveRule : type === "unknown" && !question.choice_groups && config.subjectiveRule !== void 0 ? "manual" : config.rule || (config.summary ? "confidence-then-summary" : "confidence");
     const strategies = {
       selected: ["selected"],
       manual: [],
@@ -1750,7 +1766,7 @@ ${performance.timeOrigin}
       }
     const ranked = [...groups.values()].sort((a, b) => b.count - a.count);
     const winner = ranked[0];
-    const objective = ["single", "multiple", "judgement"].includes(type);
+    const objective = Boolean(question.choice_groups) || ["single", "multiple", "judgement"].includes(type);
     const unique = winner && (!ranked[1] || winner.count > ranked[1].count);
     const agreed = unique && (objective ? winner.count * 100 >= threshold * canonical.length : valid3 && groups.size === 1);
     if (objective || !subjective)
@@ -2614,6 +2630,62 @@ ${performance.timeOrigin}
     return { env, imageUrls };
   }
 
+  // packages/companion/src/question-fields.ts
+  init_define_COMPANION_RELEASE();
+  var groupedType = (type) => type === "common_options" || type === "line";
+  function stem(text) {
+    return text.replace(/^\s*\d+\s*[.．、]\s*/, "").replace(/^[（(【[][^)）】\]]{0,15}题[^)）】\]]*[)）】\]]/, "").replace(/\s+/g, "").trim();
+  }
+  function questionRoot(question) {
+    const title = stem(question.title);
+    const firstLine = stem(question.title.split("\n", 1)[0]);
+    const roots = [];
+    const inspect = (doc, depth) => {
+      for (const root of Array.from(doc.querySelectorAll(".questionLi, .TiMu"))) {
+        const heading = root.querySelector(".Zy_TItle .clearfix, h3.mark_name, h3");
+        if (heading?.closest(".questionLi, .TiMu") !== root) continue;
+        const headingText = stem(heading.textContent || "");
+        if (headingText && (firstLine === headingText || title === headingText || [",", "，"].some((separator) => title.startsWith(headingText + separator))))
+          roots.push(root);
+      }
+      if (depth < 2)
+        for (const frame of Array.from(doc.querySelectorAll("iframe"))) {
+          const child = frame.contentDocument;
+          if (child) inspect(child, depth + 1);
+        }
+    };
+    inspect(document, 0);
+    if (roots.length === 1) return roots[0];
+  }
+  function bankBlankCount(question) {
+    if (question.blank_count !== void 0) return question.blank_count;
+    return questionRoot(question)?.querySelectorAll(".textDIV textarea, .eidtDiv textarea, ul textarea").length || void 0;
+  }
+  function readChoiceGroups(question) {
+    const root = questionRoot(question);
+    if (!root) return;
+    let groups;
+    if (question.type === "common_options") {
+      groups = Array.from(root.querySelectorAll(".commonTm .B-answerCon")).map(
+        (box) => Array.from(box.querySelectorAll("label .num_option")).map((option, i) => {
+          const letter = String.fromCharCode(65 + i);
+          return option.textContent?.trim().replace(/[.．、]$/, "").toUpperCase() === letter ? letter : "";
+        })
+      );
+    } else {
+      const selects = Array.from(root.querySelectorAll(".thirdUlList .dept_select"));
+      groups = selects.length ? selects.map(
+        (box) => Array.from(box.querySelectorAll("option[value]")).filter((option) => !option.disabled && option.value && !/请选择/.test(option.text)).map((option) => option.value)
+      ) : Array.from(root.querySelectorAll(".line_answer_ct .selectBox")).map(
+        (box) => Array.from(box.querySelectorAll("li[data]")).filter((item) => item.querySelector("a")).map((item) => item.getAttribute("data") || "").filter((value) => /^[a-z]/i.test(value))
+      );
+    }
+    if (groups.length > 0 && groups.length <= 50 && groups.every(
+      (group) => group.length >= 2 && group.length <= 26 && group.every((value) => /^[a-z0-9_-]{1,24}$/i.test(value)) && new Set(group.map((value) => value.toUpperCase())).size === group.length
+    ))
+      return groups;
+  }
+
   // packages/companion/src/settings.ts
   init_define_COMPANION_RELEASE();
   var settingsKey = "companion.settings";
@@ -2629,6 +2701,7 @@ ${performance.timeOrigin}
     subjective: "manual",
     subjectiveModel: "",
     imageInput: false,
+    bridgeWaitSeconds: 120,
     reviewSeconds: 0,
     bankFirst: false,
     banks: []
@@ -2687,7 +2760,7 @@ ${performance.timeOrigin}
   // packages/companion/src/answers.ts
   var imageLimit = 8;
   var imageBytesLimit = 12e6;
-  var supportedType = ["single", "multiple", "judgement", "completion", "unknown"];
+  var supportedType = ["single", "multiple", "judgement", "completion", "unknown", "common_options", "line"];
   function inlineOptionItems(question) {
     if (question.option_items !== void 0 || question.options?.trim()) return;
     if (!["single", "multiple", "judgement"].includes(resolveAIQuestionType(question))) return;
@@ -2719,15 +2792,18 @@ ${performance.timeOrigin}
       ...raw.title.match(IMAGE_URL_REGEX) || [],
       ...raw.options?.match(IMAGE_URL_REGEX) || []
     ]);
+    const expected = Math.max(images.length, imageUrls.size, raw.expected_image_count ?? 0);
+    if (!Number.isInteger(expected) || expected > imageLimit) throw new Error("每题最多支持 8 张图片。");
     const question = {
       ...raw,
       title: raw.title.trim(),
       type: supportedType.includes(raw.type || "") ? raw.type : "unknown",
       images,
-      expected_image_count: Math.max(images.length, imageUrls.size, raw.expected_image_count || 0)
+      expected_image_count: expected
     };
     const items = inlineOptionItems(question);
     if (items) question.option_items = items;
+    if (groupedType(question.type) && !question.choice_groups) question.choice_groups = readChoiceGroups(question);
     return question;
   }
   async function prepareManualQuestion(selection, type, options, imageInput) {
@@ -2761,10 +2837,24 @@ ${performance.timeOrigin}
     const parts = result.extra_data?.answers;
     return Array.isArray(parts) && parts.every((part) => typeof part === "string") ? parts : [result.answer];
   }
+  function preservesEditorText(value) {
+    if (/<[a-z/!?]/i.test(value)) return false;
+    if (!value.includes("&")) return true;
+    try {
+      const template = document.createElement("template");
+      template.innerHTML = value.replace(/</g, "&lt;");
+      return template.content.textContent === value;
+    } catch {
+      return false;
+    }
+  }
   function replyAnswer(question, proposed) {
     const parts = proposed.map((value) => value.trim());
-    if (!parts.length || parts.some((value) => !value || value.length > 8e3 || /[<\0]|&(?:#|[a-z]+;)/i.test(value)))
-      return;
+    if (!parts.length || parts.some((value) => !value || value.length > 8e3 || value.includes("\0"))) return;
+    if (groupedType(question.type)) {
+      const matched = question.choice_groups && canonicalEnsembleAnswers(parts, question);
+      return matched && JSON.stringify(matched);
+    }
     const type = resolveAIQuestionType(question);
     const texts = getAIQuestionOptionTexts(question);
     if (type === "judgement" || type === "single" && isJudgementOptions(texts)) {
@@ -2782,10 +2872,11 @@ ${performance.timeOrigin}
       const normalizeOption = (value) => normalizeStringKeepSign(value.replace(/^\s*[A-Z][.、．]\s*/i, ""));
       const normalized = texts.map(normalizeOption);
       if ((type === "multiple" || matching.length === 1) && matching.length && matching.every((item) => normalized.filter((option) => option === normalizeOption(item)).length === 1)) {
-        return matching.join("#");
+        return matching.map((item) => String.fromCharCode(65 + normalized.indexOf(normalizeOption(item)))).join("");
       }
       return;
     }
+    if (!parts.every(preservesEditorText)) return;
     if (type === "completion") {
       if (question.blank_count !== void 0 && parts.length !== question.blank_count) return;
       return JSON.stringify(parts);
@@ -2846,7 +2937,11 @@ ${performance.timeOrigin}
       if (bank.questionPath && (typeof title !== "string" || normalizeStringKeepSign(title) !== normalizeStringKeepSign(question.title)))
         continue;
       const raw = atPath(row, bank.answerPath);
-      const group = Array.isArray(raw) ? raw : typeof raw === "string" ? splitAnswer(raw) : [raw];
+      let group = Array.isArray(raw) ? raw : [raw];
+      if (typeof raw === "string") {
+        const singleBlank = resolveAIQuestionType(question) === "completion" && (bankBlankCount(question) === 1 || raw.trim() === "[]");
+        if (!singleBlank) group = splitAnswer(raw);
+      }
       if (group.every((item) => typeof item === "string" || typeof item === "number")) {
         const parts = group.map((item) => String(item).trim());
         const answer = replyAnswer(question, parts);
@@ -2854,12 +2949,17 @@ ${performance.timeOrigin}
           return {
             question: question.title,
             answer,
-            extra_data: { answers: resolveAIQuestionType(question) === "completion" ? parts : [answer] }
+            extra_data: {
+              answers: resolveAIQuestionType(question) === "completion" || groupedType(question.type) ? parts : [answer]
+            }
           };
       }
     }
   }
   async function lookup(settings, question, onBank) {
+    if (groupedType(question.type) && !question.choice_groups) {
+      return { name: "分组题", results: [], error: "无法核对每个小题的选项和顺序，请在原题人工核对。" };
+    }
     if (settings.bankFirst) {
       for (const bank of settings.banks.filter((entry) => entry.enabled)) {
         if (question.signal?.aborted) throw new Error("已停止搜题。");
@@ -2893,20 +2993,101 @@ ${performance.timeOrigin}
     return { name: "AI", results: [], error: "请先在「模型」中启用模型，再在「策略」中选择。" };
   }
 
+  // packages/companion/src/history.ts
+  init_define_COMPANION_RELEASE();
+  function pageWindow() {
+    let page = window;
+    try {
+      while (page !== page.parent && page.parent.document) page = page.parent;
+    } catch {
+    }
+    return page;
+  }
+  function pageId() {
+    const page = pageWindow();
+    return page.location.origin + "@" + page.performance.timeOrigin;
+  }
+  function currentSession() {
+    const page = pageWindow();
+    for (const source of [window, page]) {
+      const url = new URL(source.location.href);
+      for (const key2 of ["workId", "examId", "paperId", "chapterId"]) {
+        const value = url.searchParams.get(key2);
+        if (value && /^[\w-]{1,80}$/.test(value))
+          return {
+            id: [url.origin, key2, value].join("/"),
+            label: (source.document.title || url.hostname).slice(0, 100)
+          };
+      }
+    }
+    return { id: pageId(), label: (page.document.title || page.location.hostname).slice(0, 100) };
+  }
+  function retryTemplate(question) {
+    const { title, options, type, option_count, blank_count, choice_groups, expected_image_count, question_image_refs } = question;
+    const urls = [.../* @__PURE__ */ new Set([...title.match(IMAGE_URL_REGEX) || [], ...options?.match(IMAGE_URL_REGEX) || []])];
+    const mark = (text) => text.replace(IMAGE_URL_REGEX, (url) => urls.includes(url) ? "[图片" + (urls.indexOf(url) + 1) + "]" : "[图片]").replace(/data:image\/[-+\w.]+;base64,[a-z\d+/=]+/gi, "[图片]");
+    return {
+      title: expected_image_count ? mark(question.suggestion_title || title) : title,
+      options: expected_image_count ? mark(question.suggestion_options || options || "") : options,
+      type,
+      option_count,
+      blank_count,
+      choice_groups,
+      expected_image_count,
+      question_image_refs,
+      option_items: question.option_items?.map((item) => ({
+        ...item,
+        text: expected_image_count ? mark(item.text) : item.text
+      }))
+    };
+  }
+  function createImageCache() {
+    const entries = /* @__PURE__ */ new Map();
+    const lifetime = 10 * 6e4;
+    let size = 0;
+    const remove = (id) => {
+      const entry = entries.get(id);
+      if (!entry) return;
+      clearTimeout(entry.timer);
+      size -= entry.size;
+      entries.delete(id);
+    };
+    return {
+      keep(id, question) {
+        if (!question.images?.length || question.images.length !== question.expected_image_count) return;
+        const bytes = question.images.reduce((sum, image) => sum + image.length, 0);
+        for (const oldest of entries.keys()) {
+          if (size + bytes <= 24e6 && entries.size < 30) break;
+          remove(oldest);
+        }
+        size += bytes;
+        entries.set(id, { question, size: bytes, timer: setTimeout(() => remove(id), lifetime) });
+        return Date.now() + lifetime;
+      },
+      get(id) {
+        return entries.get(id)?.question;
+      },
+      remove
+    };
+  }
+
   // packages/companion/src/jobs.ts
   var logChanged = "companion.records.changed";
   var recordPrefix = "companion.record:";
   var actionKey = "companion.record-action";
   var lastBridgeKey = "companion.last-bridge";
+  function canAdopt(record) {
+    return record.status === "review" && Number(record.reviewUntil) > Date.now() && record.deadline > Date.now();
+  }
   function readRecords() {
     return GM_listValues().filter((key2) => key2.startsWith(recordPrefix)).map((key2) => GM_getValue(key2, void 0)).filter((record) => Boolean(record)).sort((a, b) => b.started - a.started).map((record) => {
-      if (record.deadline > Date.now()) return record;
-      if (record.status === "running") return { ...record, status: "error", message: "等待已结束，请重新搜题。" };
-      return record.reviewUntil ? { ...record, reviewUntil: void 0 } : record;
+      if (record.status === "running" && record.deadline <= Date.now())
+        return { ...record, status: "error", message: "等待已结束，请重新搜题。" };
+      return record.reviewUntil && !canAdopt(record) ? { ...record, reviewUntil: void 0 } : record;
     });
   }
-  function notify() {
-    GM_setValue(logChanged, crypto.randomUUID());
+  function notify(record) {
+    GM_setValue(logChanged, { change: crypto.randomUUID(), id: record?.id, until: record?.reviewUntil });
   }
   function clearRecords() {
     for (const record of readRecords()) {
@@ -2946,13 +3127,22 @@ ${performance.timeOrigin}
       }
       record.progress = ensemble.progress;
       record.vote = ensemble.vote;
+      record.decision = ensemble.reason;
     } else if (info.ai || info.results.length) {
       record.candidates = [candidate(info.name, answerParts(info), question, info.ai, info.error)];
     }
   }
   function createJobs() {
     const active = /* @__PURE__ */ new Map();
+    const images = createImageCache();
     const onAction = (action) => {
+      if (action.kind === "retry-image") {
+        const question = images.get(action.id);
+        const source = GM_getValue(recordPrefix + action.id, void 0);
+        if (question && source && Date.now() < action.expires && !GM_getValue(recordPrefix + action.next))
+          return run("manual", action.next, Date.now() + 18e4, question, source.session);
+        return;
+      }
       const job = active.get(action.id);
       if (action.kind === "skip") job?.stop.abort("skip");
       else job?.adopt?.(action.candidate);
@@ -2962,55 +3152,80 @@ ${performance.timeOrigin}
     });
     const save = (record) => {
       GM_setValue(recordPrefix + record.id, record);
-      notify();
+      notify(record);
     };
-    async function run(via, id, deadline, raw) {
+    function act(action) {
+      onAction(action);
+      GM_setValue(actionKey, { nonce: crypto.randomUUID(), action });
+    }
+    let lastSession = "";
+    function trimHistory(session) {
+      if (lastSession === session.id) return;
+      lastSession = session.id;
+      const records2 = readRecords();
+      const group = (record) => record.session?.id || "legacy";
+      const keep = new Set([...new Set(records2.map(group))].slice(0, 5));
+      for (const record of records2) if (record.status === "running" || canAdopt(record)) keep.add(group(record));
+      for (const record of records2)
+        if (!keep.has(group(record))) {
+          GM_deleteValue(recordPrefix + record.id);
+          images.remove(record.id);
+        }
+    }
+    async function run(via, id, deadline, raw, session = currentSession()) {
       const settings = readSettings();
       if (via === "ocs" && !settings.enabled) return { error: "搭档已暂停接收原版 OCS 的题目。" };
       const question = checkQuestion(raw);
-      if (active.size >= 16) return { error: "同时查询的题目过多，请降低原版 OCS 的答题线程数。" };
       const started = Date.now();
       const stop = new AbortController();
       const job = { stop };
-      active.set(id, job);
-      const timeout = setTimeout(() => stop.abort("timeout"), Math.max(0, deadline - started));
+      const retry = retryTemplate(question);
       const record = {
         id,
         via,
+        session,
         started,
         deadline,
         site: location.hostname,
         type: question.type,
-        title: shortText(question.suggestion_title || question.title, 1200),
+        title: shortText(question.suggestion_title || retry.title, 1200),
         imageCount: question.expected_image_count || 0,
         status: "running",
         message: "正在搜题",
         candidates: [],
         banks: [],
-        ...!question.expected_image_count ? {
-          retry: {
-            title: question.title,
-            options: question.options,
-            type: question.type,
-            option_items: question.option_items,
-            blank_count: question.blank_count
-          }
-        } : {}
+        retry,
+        ...question.expected_image_count ? { imagePage: pageId(), imageRetryUntil: images.keep(id, question) } : {}
       };
       function deliver(handoff) {
-        record.answer = resolveAIQuestionType(question) === "completion" ? JSON.parse(handoff).join("#") : handoff;
+        record.answer = resolveAIQuestionType(question) === "completion" || groupedType(question.type) ? JSON.parse(handoff).join("#") : handoff;
         return { answer: handoff };
       }
-      save(record);
-      for (const old of readRecords().slice(30)) {
-        if (old.status !== "running" && !old.reviewUntil) GM_deleteValue(recordPrefix + old.id);
+      if (active.size >= 16) {
+        record.status = "error";
+        record.message = "同时查询的题目过多，请降低原版 OCS 的答题线程数。";
+        save(record);
+        return { error: record.message };
       }
+      active.set(id, job);
+      const timeout = setTimeout(() => stop.abort("timeout"), Math.max(0, deadline - started));
       try {
+        save(record);
+        trimHistory(session);
         const info = await lookup(
           settings,
           {
             ...question,
             signal: stop.signal,
+            beforeRequest: () => {
+              if (stop.signal.aborted || deadline <= Date.now()) throw new Error("整题等待时间已用完。");
+              if (record.progress?.stage === "summary" && deadline - Date.now() < 2e3)
+                throw new Error("整题剩余不足 2 秒，已保留参与模型的候选，本次跳过总结请求。");
+              if (!record.progress) {
+                record.message = "模型正在作答";
+                save(record);
+              }
+            },
             onProgress: (progress) => {
               if (stop.signal.aborted) return;
               setDetails(record, question, progress);
@@ -3030,14 +3245,14 @@ ${performance.timeOrigin}
         setDetails(record, question, info);
         const proposed = answerParts(info);
         const handoff = replyAnswer(question, proposed);
-        if (proposed.length && (via === "manual" || handoff)) {
+        if (proposed.length && (handoff || via === "manual" && !groupedType(question.type))) {
           record.status = "done";
           record.message = via === "ocs" ? `已回传给原版 OCS · ${info.name}` : `已找到答案 · ${info.name}`;
           if (via === "ocs" && handoff) return deliver(handoff);
           record.answer = shortText(proposed.join(" / "), 8e3);
           return { answer: record.answer };
         }
-        record.status = record.candidates.some((entry) => entry.answer) ? "review" : "error";
+        record.status = record.candidates.some((entry) => entry.answer) || groupedType(question.type) ? "review" : "error";
         record.message = info.error || (proposed.length ? "答案格式需要人工核对。" : "没有可用答案。");
         const holdUntil = Math.min(Date.now() + settings.reviewSeconds * 1e3, deadline - 500);
         if (via === "ocs" && holdUntil > Date.now() && record.candidates.some((entry) => entry.handoff)) {
@@ -3082,13 +3297,21 @@ ${performance.timeOrigin}
         GM_setValue(lastBridgeKey, Date.now());
         return run("ocs", request.id, request.deadline, request.question);
       },
-      manual(question) {
-        return run("manual", crypto.randomUUID(), Date.now() + 18e4, question);
+      manual(question, session) {
+        return run("manual", crypto.randomUUID(), Date.now() + 18e4, question, session);
       },
-      act(action) {
-        onAction(action);
-        GM_setValue(actionKey, { nonce: crypto.randomUUID(), action });
-      }
+      canRetryImage(record) {
+        return record.imagePage === pageId() && Number(record.imageRetryUntil) > Date.now();
+      },
+      async retryImage(id) {
+        const next = crypto.randomUUID();
+        act({ id, kind: "retry-image", next, expires: Date.now() + 1200 });
+        for (let i = 0; i < 12; i++) {
+          if (GM_getValue(recordPrefix + next)) return next;
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+      },
+      act
     };
   }
 
@@ -4161,6 +4384,7 @@ ${performance.timeOrigin}
       "section",
       "card update-card",
       el("div", "spread", el("h3", "", "版本更新"), el("span", "badge", "v" + current)),
+      current.includes("-") && el("small", "muted", "当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。"),
       status,
       el("div", "actions", manual, install),
       auto.view
@@ -4273,7 +4497,7 @@ ${performance.timeOrigin}
     } else if (edge.includes("s")) height = clamp(height + dy, minHeight, view.y + view.height - y);
     return { x, y, width, height };
   }
-  function attachWindowLayout(panel, head, launcher) {
+  function attachWindowLayout(panel, head, launcher, updateLauncher) {
     const read = () => GM_getValue(key, {}) || {};
     const layout = read();
     let panelRect = point(layout.panel) ? layout.panel : void 0;
@@ -4336,8 +4560,7 @@ ${performance.timeOrigin}
         position(panel, fit({ ...panelRect, width, height }, 0, 0));
       }
       launcher.classList.toggle("minimized", Boolean(mini));
-      launcher.setAttribute("aria-label", mini ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档");
-      launcher.title = mini ? "点击还原搭档，可拖动贴边" : "打开搭档，可拖动";
+      updateLauncher();
       const p = mini || launcherPoint;
       if (p && !launcher.hidden) {
         const { width, height } = launcher.getBoundingClientRect();
@@ -4493,7 +4716,7 @@ ${performance.timeOrigin}
   }
 
   // packages/companion/src/panel.css
-  var panel_default = ":host {\n	all: initial;\n	--ink: #292632;\n	--muted: #696570;\n	--surface: #fff;\n	--canvas: #f8f7fa;\n	--line: #e0dce6;\n	--accent: #62459e;\n	--accent-dark: #463077;\n	--accent-faint: #f0eaf9;\n	--danger: #a03648;\n	color: var(--ink);\n	font: 14px/1.52 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1,\nh2,\nh3,\nstrong {\n	font-weight: 680;\n}\nh1 {\n	font-size: 18px;\n	line-height: 1.25;\n	letter-spacing: -0.6px;\n}\nh2 {\n	font-size: 26px;\n	line-height: 1.27;\n	letter-spacing: -0.9px;\n}\nh3 {\n	font-size: 15px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	gap: 7px;\n	min-height: 36px;\n	padding: 7px 12px;\n	border: 1px solid transparent;\n	border-radius: 8px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-size: 13px;\n	font-weight: 600;\n	line-height: 1.35;\n}\nbutton:disabled,\ninput:disabled,\nselect:disabled {\n	opacity: 0.55;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #7151ae;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d7d3dd;\n	border-radius: 7px;\n	background: var(--surface);\n	color: var(--ink);\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\n::placeholder {\n	color: #77727e;\n	opacity: 1;\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 8px;\n	accent-color: var(--accent);\n}\n.grow {\n	flex: 1;\n	min-width: 0;\n}\n.ellipsis {\n	display: block;\n	overflow: hidden;\n	white-space: nowrap;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	background: var(--accent);\n	color: white;\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary,\n.tool-button {\n	border-color: var(--line);\n	background: white;\n}\n.secondary:hover:not(:disabled),\n.tool-button:hover:not(:disabled),\n.quiet:hover:not(:disabled) {\n	color: var(--accent-dark);\n	border-color: #c8bed9;\n	background: var(--accent-faint);\n}\n.quiet,\n.danger {\n	padding-inline: 7px;\n	color: var(--muted);\n}\n.danger {\n	color: var(--danger);\n}\n.danger:hover {\n	background: #fcecf0;\n}\n.compact {\n	padding-inline: 8px;\n}\n\n/* Interface symbols are drawn locally so the floating window never needs a font or image request. */\n.glyph {\n	position: relative;\n	display: inline-block;\n	width: 18px;\n	height: 18px;\n	flex: none;\n	color: inherit;\n}\n.glyph::before,\n.glyph::after {\n	content: '';\n	position: absolute;\n	display: block;\n}\n.glyph-connect::before,\n.glyph-connect::after {\n	width: 11px;\n	height: 8px;\n	border: 1.8px solid currentColor;\n	border-radius: 5px;\n	transform: rotate(-38deg);\n}\n.glyph-connect::before {\n	left: 0;\n	top: 8px;\n}\n.glyph-connect::after {\n	right: 0;\n	top: 3px;\n}\n.glyph-models::before {\n	left: 2px;\n	top: 2px;\n	width: 6px;\n	height: 6px;\n	border-radius: 1.5px;\n	background: currentColor;\n	box-shadow: 8px 0, 0 8px, 8px 8px;\n}\n.glyph-strategy {\n	background: linear-gradient(currentColor, currentColor) 1px 5px/16px 1.6px no-repeat,\n		linear-gradient(currentColor, currentColor) 1px 12px/16px 1.6px no-repeat;\n}\n.glyph-strategy::before,\n.glyph-strategy::after {\n	width: 4px;\n	height: 6px;\n	border-radius: 2px;\n	background: currentColor;\n}\n.glyph-strategy::before {\n	top: 3px;\n	left: 5px;\n}\n.glyph-strategy::after {\n	top: 10px;\n	right: 4px;\n}\n.glyph-search::before {\n	left: 1px;\n	top: 1px;\n	width: 12px;\n	height: 12px;\n	border: 1.8px solid currentColor;\n	border-radius: 50%;\n}\n.glyph-search::after {\n	left: 12px;\n	top: 11px;\n	width: 7px;\n	height: 2px;\n	background: currentColor;\n	transform: rotate(45deg);\n	transform-origin: left center;\n}\n.glyph-log::before,\n.glyph-window::before,\n.glyph-image::before {\n	inset: 2px 1px;\n	border: 1.6px solid currentColor;\n	border-radius: 3px;\n}\n.glyph-log::before {\n	inset: 1px 3px;\n}\n.glyph-log::after {\n	left: 6px;\n	top: 6px;\n	width: 6px;\n	height: 1.6px;\n	background: currentColor;\n	box-shadow: 0 4px;\n}\n.glyph-window::after {\n	left: 3px;\n	top: 6px;\n	width: 12px;\n	height: 1.5px;\n	background: currentColor;\n}\n.glyph-plus::before,\n.glyph-plus::after {\n	top: 8px;\n	left: 3px;\n	width: 12px;\n	height: 1.8px;\n	background: currentColor;\n}\n.glyph-plus::after {\n	transform: rotate(90deg);\n}\n.glyph-copy::before,\n.glyph-copy::after {\n	width: 10px;\n	height: 12px;\n	border: 1.5px solid currentColor;\n	border-radius: 2px;\n}\n.glyph-copy::before {\n	top: 1px;\n	left: 2px;\n}\n.glyph-copy::after {\n	top: 5px;\n	left: 6px;\n	background: var(--copy-surface, var(--surface));\n}\n.glyph-selection::before {\n	inset: 2px;\n	border: 1.6px dashed currentColor;\n	border-radius: 3px;\n}\n.glyph-selection::after {\n	left: 8px;\n	top: 9px;\n	width: 7px;\n	height: 8px;\n	background: currentColor;\n	clip-path: polygon(0 0, 100% 55%, 55% 66%, 35% 100%);\n}\n.glyph-image::after {\n	left: 4px;\n	bottom: 5px;\n	width: 10px;\n	height: 7px;\n	background: currentColor;\n	clip-path: polygon(0 100%, 35% 30%, 55% 60%, 76% 10%, 100% 100%);\n}\nbutton > .glyph {\n	pointer-events: none;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	left: max(18px, env(safe-area-inset-left));\n	bottom: max(18px, env(safe-area-inset-bottom));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	gap: 8px;\n	min-height: 44px;\n	padding: 5px 15px 5px 7px;\n	border: 1px solid #514361;\n	border-radius: 25px;\n	background: #30293c;\n	box-shadow: 0 5px 18px #29233732;\n	color: #fff;\n}\n.launcher:hover {\n	background: #463859;\n}\n.launcher.update-available::after {\n	content: '';\n	position: absolute;\n	inset: 1px 1px auto auto;\n	width: 9px;\n	height: 9px;\n	border: 2px solid white;\n	border-radius: 50%;\n	background: #9a74df;\n	pointer-events: none;\n}\n.top .version-chip {\n	flex: none;\n	min-height: 26px;\n	padding: 2px 6px;\n	color: #675b75;\n	background: #f2eff6;\n	font-size: 11px;\n}\n.top .version-chip.available,\n.update-install {\n	color: white;\n	background: #634292;\n}\n.update-install {\n	display: inline-flex;\n	align-items: center;\n	min-height: 32px;\n	padding: 4px 12px;\n	border-radius: 8px;\n	font-size: 13px;\n	font-weight: 600;\n	text-decoration: none;\n}\n.update-card .actions {\n	margin-block: 10px;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	flex: none;\n	width: 32px;\n	height: 32px;\n	border-radius: 10px;\n	background: #c9b7f5;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	padding: 0;\n	justify-content: center;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	isolation: isolate;\n	container: companion / size;\n	width: min(536px, calc(100vw - 36px));\n	height: min(672px, calc(100dvh - 36px));\n	border: 1px solid #cec9d5;\n	border-radius: 17px;\n	background: var(--surface);\n	color: var(--ink);\n	box-shadow: 0 18px 60px #24202f35, 0 3px 12px #24202f14;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	flex: none;\n	gap: 9px;\n	min-height: 55px;\n	padding: 9px 12px 9px 16px;\n	border-bottom: 1px solid var(--line);\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n	background: var(--surface);\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	display: flex;\n	align-items: baseline;\n	gap: 7px;\n	overflow: hidden;\n	white-space: nowrap;\n}\n.top h1 span {\n	color: #6a6275;\n	font-size: 13px;\n	letter-spacing: 0;\n	font-weight: 600;\n}\n.window-toggle,\n.top .close {\n	width: 30px;\n	min-height: 30px;\n	flex: none;\n	padding: 0;\n	color: #615a69;\n	border-radius: 6px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'],\n.top .close:hover {\n	color: var(--ink);\n	background: #efedf2;\n}\n.window-toggle {\n	width: auto;\n	padding-inline: 5px;\n	gap: 4px;\n}\n.window-label {\n	font-size: 12px;\n}\n.top .close {\n	font: 21px/1 system-ui, sans-serif;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	flex: none;\n	gap: 6px;\n	font-size: 11.5px;\n	font-weight: 600;\n	white-space: nowrap;\n	color: #635971;\n	margin-right: 3px;\n}\n.connect-status::before,\n.row-dot {\n	content: '';\n	width: 7px;\n	height: 7px;\n	border-radius: 50%;\n	background: #9d87bf;\n}\n.connect-status.online {\n	color: #2f6451;\n}\n.connect-status.online::before {\n	background: #358662;\n}\n.connect-status.paused::before {\n	background: #a99981;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	container: page / inline-size;\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n\n.workspace {\n	min-height: 0;\n	flex: 1;\n	display: grid;\n	grid-template-columns: 63px minmax(0, 1fr);\n	grid-template-rows: minmax(0, 1fr);\n}\n.nav {\n	display: flex;\n	flex-direction: column;\n	align-items: stretch;\n	gap: 6px;\n	padding: 13px 7px;\n	border-right: 1px solid var(--line);\n	background: #fbfafc;\n}\n.nav button {\n	position: relative;\n	flex: none;\n	flex-direction: column;\n	gap: 4px;\n	min-width: 0;\n	min-height: 54px;\n	padding: 6px 0;\n	border-radius: 10px;\n	color: #6e6877;\n	font-size: 11px;\n	font-weight: 570;\n}\n.nav button:hover {\n	color: var(--ink);\n	background: #eeedf1;\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: #ece5f8;\n	font-weight: 700;\n}\n.nav button.current::before {\n	content: '';\n	position: absolute;\n	width: 3px;\n	height: 18px;\n	border-radius: 2px;\n	background: #7855af;\n	left: -7px;\n	top: calc(50% - 9px);\n}\n.content {\n	min-width: 0;\n	min-height: 0;\n	padding: 20px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n	scrollbar-color: #c8c2d1 transparent;\n	background: var(--canvas);\n}\n.stack,\n.card,\n.editor,\n.search-form,\n.records-layout {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr);\n	align-content: start;\n	gap: 13px;\n	min-width: 0;\n}\n.page-heading {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 10px;\n	padding: 1px 1px 3px;\n}\n.page-heading p {\n	margin-top: 5px;\n	font-size: 12.5px;\n}\n.page-heading > button {\n	flex: none;\n}\n.card,\n.empty,\n.composer {\n	padding: 16px;\n	border: 1px solid var(--line);\n	border-radius: 12px;\n	background: var(--surface);\n}\n.empty {\n	display: grid;\n	gap: 8px;\n	justify-items: center;\n	text-align: center;\n	padding: 27px 14px;\n}\n.empty > .glyph {\n	color: var(--accent);\n	margin-bottom: 3px;\n}\n.empty p {\n	font-size: 13px;\n}\n.hero {\n	position: relative;\n	isolation: isolate;\n	overflow: hidden;\n	display: grid;\n	justify-items: start;\n	gap: 9px;\n	padding: 21px;\n	border: 1px solid #3b2f4d;\n	border-radius: 13px;\n	color: #fff;\n	background: #30283e;\n}\n.hero h2,\n.hero > p {\n	max-width: calc(100% - 53px);\n	overflow-wrap: anywhere;\n}\n.hero h2 {\n	font-size: 24px;\n	letter-spacing: -0.7px;\n}\n.hero > p {\n	max-width: min(30ch, calc(100% - 64px));\n	font-size: 12.5px;\n	line-height: 1.65;\n	color: #e0d9e9;\n}\n.hero .actions {\n	margin-top: 5px;\n}\n.hero .primary {\n	background: #dfcef9;\n	color: #30243e;\n	--copy-surface: #dfcef9;\n}\n.hero .primary:hover {\n	background: #ede2ff;\n	--copy-surface: #ede2ff;\n}\n.hero-link {\n	color: #f3ebfc;\n}\n.hero-link:hover {\n	background: #ffffff13;\n}\n.connection-art {\n	position: absolute;\n	z-index: -1;\n	top: 0;\n	bottom: 0;\n	right: 0;\n	width: 106px;\n	pointer-events: none;\n	background: radial-gradient(#c9b6ec40 0.8px, transparent 1px) right top / 8px 8px;\n	mask-image: linear-gradient(90deg, transparent, #000 28%);\n}\n.connection-art::before,\n.connection-art::after {\n	content: '';\n	position: absolute;\n	top: calc(50% - 21px);\n	right: 16px;\n	width: 60px;\n	height: 31px;\n	border: 4px solid #c3a7eb;\n	border-radius: 30px;\n	transform: rotate(-37deg);\n}\n.connection-art::after {\n	top: calc(50% - 4px);\n	right: 38px;\n	border-color: #89739e;\n}\n.hero .field {\n	width: 100%;\n	padding: 10px;\n	border-radius: 7px;\n	background: #fbf9ff;\n	color: var(--ink);\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	display: grid;\n	padding: 0;\n	list-style: none;\n	counter-reset: step;\n}\n.steps li {\n	position: relative;\n	display: flex;\n	align-items: flex-start;\n	gap: 11px;\n	padding: 0 0 16px;\n	counter-increment: step;\n}\n.steps li:last-child {\n	padding-bottom: 0;\n}\n.steps li:not(:last-child)::after {\n	content: '';\n	position: absolute;\n	left: 10px;\n	top: 24px;\n	bottom: 4px;\n	border-left: 1px solid #ded9e6;\n}\n.steps li::before {\n	content: counter(step);\n	display: grid;\n	flex: none;\n	place-content: center;\n	width: 21px;\n	height: 21px;\n	margin-top: 1px;\n	color: #655577;\n	background: #f0edf4;\n	border: 1px solid #e3deea;\n	border-radius: 50%;\n	font: 600 11px/1 'Segoe UI', sans-serif;\n}\n.steps li.complete::before {\n	content: '✓';\n	color: #2e6048;\n	background: #e9f4ed;\n	border-color: #d1e4d8;\n}\n.steps strong {\n	font-size: 13px;\n}\n.steps p {\n	font-size: 12px;\n	line-height: 1.55;\n	margin-top: 3px;\n}\n.steps button {\n	min-height: 28px;\n	padding: 3px 7px;\n	font-size: 12px;\n}\n.receiver {\n	gap: 8px;\n}\n.help {\n	border-top: 1px solid var(--line);\n	padding-top: 8px;\n	font-size: 12px;\n}\n.help > summary,\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n}\n.full-question summary {\n	cursor: pointer;\n	font-size: 12px;\n	color: var(--accent-dark);\n}\n.full-question p {\n	margin-top: 6px;\n}\n.help > p {\n	margin-top: 5px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns,\n.web-status,\n.composer-tools,\n.record-filters {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions,\n.web-status,\n.composer-tools {\n	flex-wrap: wrap;\n}\n.spread,\n.settings-line {\n	justify-content: space-between;\n}\n.spread > *,\n.model-row > *,\n.provider-row > *,\n.columns > *,\n.with-action > * {\n	min-width: 0;\n}\n.badge {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	max-width: 100%;\n	border-radius: 5px;\n	background: #efedf2;\n	color: #655f6d;\n	padding: 2px 7px;\n	font-size: 11px;\n	line-height: 1.7;\n	font-weight: 650;\n	overflow-wrap: anywhere;\n}\n.badge.violet,\n.badge.running {\n	background: #efe9fa;\n	color: var(--accent-dark);\n}\n.badge.positive,\n.badge.done {\n	background: #e8f2eb;\n	color: #2e614b;\n}\n.badge.review {\n	background: #faf0d9;\n	color: #775315;\n}\n.badge.error {\n	background: #fae9ed;\n	color: var(--danger);\n}\n.notice {\n	flex: none;\n	padding: 7px 16px;\n	background: #edf6ef;\n	color: #2c6048;\n	border-bottom: 1px solid #d5e7d9;\n	font-size: 12px;\n}\n.notice.error {\n	background: #fbecef;\n	color: var(--danger);\n	border-color: #ebd2d8;\n}\n.field {\n	display: grid;\n	align-content: start;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.field small,\n.check small {\n	line-height: 1.48;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 9px;\n	min-width: 0;\n	min-height: 28px;\n	cursor: pointer;\n	color: var(--ink);\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.receiver > .check {\n	justify-content: space-between;\n	flex-direction: row-reverse;\n	font-size: 13px;\n	font-weight: 620;\n}\n.receiver > .check input {\n	appearance: none;\n	cursor: pointer;\n	width: 32px;\n	height: 19px;\n	background: #a6a2ab;\n	border-radius: 12px;\n	padding: 3px;\n}\n.receiver > .check input::after {\n	content: '';\n	display: block;\n	width: 13px;\n	height: 13px;\n	border-radius: 50%;\n	background: #fff;\n}\n.receiver > .check input:checked {\n	background: var(--accent);\n}\n.receiver > .check input:checked::after {\n	margin-left: auto;\n}\n.editor {\n	padding: 14px;\n	border: 1px solid #d7d1e0;\n	border-radius: 10px;\n	background: #fbfafd;\n}\n.stack > .editor {\n	background: var(--surface);\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field,\n.columns .field {\n	flex: 1;\n}\n.settings-line {\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.model-settings {\n	display: grid;\n	gap: 9px;\n	padding: 12px;\n	border-radius: 8px;\n	background: #f1edf7;\n	border-left: 3px solid #a48bc3;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.provider-row {\n	gap: 9px;\n}\n.provider-row h3,\n.participant .grow {\n	overflow-wrap: anywhere;\n}\n.provider-row .badge {\n	flex: none;\n}\n.provider-mark {\n	display: inline-grid;\n	flex: none;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	color: #654d81;\n	background: #eee9f6;\n	border-radius: 9px;\n	font: 700 15px/1 'Segoe UI', sans-serif;\n}\n.provider-mark.deepseek {\n	color: #2e52ac;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #994719;\n	background: #ffeddb;\n}\n.provider-mark.openai {\n	color: #276151;\n	background: #e6f4ec;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 9px;\n}\n.preset {\n	justify-content: flex-start;\n	gap: 10px;\n	padding: 12px;\n	border-color: var(--line);\n	background: white;\n}\n.preset::after {\n	content: '+';\n	margin-left: auto;\n	color: #8c8396;\n	font-weight: 400;\n}\n.preset:hover {\n	border-color: #ad97cb;\n	background: #faf7fe;\n}\n.model-row {\n	padding-top: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 13px;\n}\n.model-row .check {\n	flex: 1;\n}\n.model-row button {\n	min-height: 29px;\n	padding: 3px 7px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.catalog .model-row {\n	padding: 6px 0;\n}\n.mode-picker {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 8px;\n}\n.mode-picker button {\n	position: relative;\n	align-items: flex-start;\n	justify-content: flex-start;\n	padding: 13px 10px;\n	gap: 8px;\n	min-width: 0;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	background: var(--surface);\n	text-align: left;\n}\n.mode-picker .glyph {\n	margin-top: 1px;\n	color: #78717e;\n	transform: scale(0.87);\n}\n.mode-picker .chosen {\n	border-color: #8c73ae;\n	background: #f1eafa;\n}\n.mode-picker .chosen .glyph {\n	color: var(--accent);\n}\n.mode-text {\n	display: grid;\n	gap: 3px;\n	min-width: 0;\n}\n.mode-text small {\n	font-weight: 400;\n	color: var(--muted);\n}\n.participant {\n	align-items: center;\n}\n.participant .field {\n	max-width: 70px;\n}\n.rule-group {\n	display: grid;\n	gap: 9px;\n}\n.rule-group + .rule-group {\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.participant input {\n	min-height: 33px;\n	padding: 4px 8px;\n}\n.composer {\n	padding: 0;\n	overflow: hidden;\n}\n.composer:focus-within {\n	border-color: #9c82b9;\n}\n.composer .field-name {\n	padding: 12px 14px 0;\n}\n.composer textarea {\n	min-height: 112px;\n	padding: 4px 14px 10px;\n	border: 0;\n	border-radius: 0;\n}\n.composer textarea:focus-visible {\n	outline: 2px solid #9273b6;\n	outline-offset: -2px;\n}\n.composer-tools {\n	padding: 8px 10px;\n	border-top: 1px solid var(--line);\n	background: #fcfbfd;\n}\n.tool-button {\n	min-height: 31px;\n	padding: 4px 8px;\n	font-size: 12px;\n}\n.tool-button .glyph,\n.answer-copy .glyph {\n	transform: scale(0.85);\n}\n.form-actions {\n	flex-direction: row-reverse;\n	justify-content: flex-start;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 7px;\n	padding: 5px 12px 9px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	justify-items: center;\n	padding: 4px;\n	border: 1px solid var(--line);\n	border-radius: 7px;\n	background: #f7f5fa;\n}\n.preview img {\n	width: 78px;\n	height: 55px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 25px;\n	padding: 1px 5px;\n	font-size: 12px;\n}\n.record-filters {\n	gap: 5px;\n}\n.filter {\n	min-height: 30px;\n	padding: 3px 9px;\n	border-radius: 14px;\n	color: var(--muted);\n	font-size: 12px;\n}\n.filter[aria-pressed='true'] {\n	background: #e9e1f4;\n	color: var(--accent-dark);\n}\n.count {\n	font-size: 11px;\n	font-variant-numeric: tabular-nums;\n}\n.history {\n	display: grid;\n	gap: 1px;\n	max-height: 113px;\n	overflow: auto;\n	border: 1px solid var(--line);\n	border-radius: 9px;\n	background: var(--surface);\n	scrollbar-width: thin;\n}\n.history-row {\n	justify-content: flex-start;\n	width: 100%;\n	min-width: 0;\n	padding: 5px 9px;\n	min-height: 35px;\n	gap: 7px;\n	border: 0;\n	border-radius: 0;\n	text-align: start;\n	font-size: 12px;\n}\n.history-row .row-dot {\n	flex: none;\n	width: 5px;\n	height: 5px;\n	background: #c9c4ce;\n}\n.history-row .badge {\n	flex: none;\n}\n.history-row:hover,\n.history-row.selected {\n	background: #f1edf7;\n}\n.history-row.selected .row-dot {\n	background: var(--accent);\n}\n.result {\n	gap: 10px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr) auto;\n	gap: 2px 7px;\n	align-items: center;\n	padding: 12px;\n	border-left: 3px solid #59836a;\n	background: #edf4ef;\n	color: #2c503a;\n	border-radius: 5px;\n	--copy-surface: #edf4ef;\n}\n.answer-box strong {\n	grid-column: 1;\n	font-size: 11px;\n}\n.answer-box .answer-text {\n	grid-column: 1;\n	font-size: 17px;\n	line-height: 1.5;\n	font-weight: 630;\n}\n.answer-copy {\n	grid-column: 2;\n	grid-row: 1 / span 2;\n	min-height: 29px;\n	color: inherit;\n	padding: 3px 5px;\n	font-size: 12px;\n}\n.answer-copy:hover {\n	background: #e0ece4;\n}\n.review-note {\n	color: #745322;\n	background: #faf0df;\n	padding: 9px;\n	border-radius: 6px;\n}\n.diagnostics {\n	display: grid;\n	min-width: 0;\n	gap: 8px;\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.candidate {\n	display: grid;\n	gap: 6px;\n	min-width: 0;\n	padding: 10px 11px;\n	border: 1px solid var(--line);\n	border-radius: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n	font-size: 13px;\n}\n.candidate summary {\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-top: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 28px;\n	padding: 3px 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 6px;\n	margin: 7px 0;\n	padding-left: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@container companion (max-width: 449px) or (max-height: 410px) {\n	.window-label {\n		display: none;\n	}\n	.window-toggle {\n		width: 30px;\n		padding: 0;\n	}\n	.workspace {\n		display: flex;\n		flex-direction: column;\n	}\n	.content {\n		flex: 1;\n		order: 0;\n		padding: 14px;\n	}\n	.nav {\n		flex: none;\n		order: 1;\n		flex-direction: row;\n		gap: 3px;\n		padding: 4px 7px;\n		border: 0;\n		border-top: 1px solid var(--line);\n		background: white;\n	}\n	.nav button {\n		flex: 1;\n		min-height: 46px;\n		gap: 2px;\n		padding: 4px 0;\n	}\n	.nav button.current::before {\n		display: none;\n	}\n	.top {\n		gap: 6px;\n		padding-inline: 10px 7px;\n	}\n	.top h1 {\n		gap: 4px;\n	}\n	.hero {\n		padding: 17px;\n	}\n	.hero h2 {\n		font-size: 22px;\n	}\n}\n@container companion (max-width: 345px) {\n	.content {\n		padding: 10px;\n	}\n	.top {\n		gap: 3px;\n	}\n	.top > .logo {\n		width: 28px;\n		height: 28px;\n	}\n	.top h1 {\n		font-size: 16px;\n	}\n	.top h1 span {\n		font-size: 11px;\n	}\n	.connect-status {\n		font-size: 11px;\n	}\n	.card {\n		padding: 12px;\n	}\n	.connection-art {\n		width: 70px;\n		opacity: 0.7;\n	}\n}\n@container companion (min-width: 680px) {\n	.workspace {\n		grid-template-columns: 83px minmax(0, 1fr);\n	}\n	.content {\n		padding: 24px;\n	}\n	.presets {\n		grid-template-columns: repeat(4, minmax(0, 1fr));\n	}\n	.preset {\n		gap: 5px;\n		padding: 9px 6px;\n	}\n	.search-options {\n		grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n}\n@container companion (min-width: 810px) {\n	.records-layout {\n		grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n	.history {\n		max-height: 360px;\n	}\n}\n@container page (max-width: 300px) {\n	.hero h2,\n	.hero > p {\n		max-width: 100%;\n	}\n	.connection-art {\n		display: none;\n	}\n	.page-heading {\n		flex-wrap: wrap;\n	}\n	.page-heading .grow {\n		flex-basis: 150px;\n	}\n	.steps li {\n		flex-wrap: wrap;\n	}\n	.steps li .grow {\n		flex-basis: 65%;\n	}\n	.steps li button {\n		margin-left: 32px;\n	}\n	.columns,\n	.settings-line {\n		flex-direction: column;\n		align-items: stretch;\n	}\n	.settings-line .field {\n		max-width: none;\n	}\n	.presets,\n	.mode-picker,\n	.records-layout,\n	.search-options {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.provider-row {\n		flex-wrap: wrap;\n	}\n	.provider-row .grow {\n		flex-basis: 55%;\n	}\n	.answer-box {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.answer-copy {\n		grid-column: 1;\n		grid-row: auto;\n		justify-self: start;\n	}\n}\n@media (forced-colors: active) {\n	.receiver > .check input {\n		appearance: auto;\n	}\n	.receiver > .check input::after {\n		display: none;\n	}\n	.nav button.current,\n	.mode-picker .chosen,\n	.filter[aria-pressed='true'] {\n		outline: 1px solid Highlight;\n	}\n}\n@media (max-width: 570px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		height: min(672px, calc(100dvh - 16px));\n		border-radius: 13px;\n	}\n}\n";
+  var panel_default = ":host {\n	all: initial;\n	--ink: #292632;\n	--muted: #696570;\n	--surface: #fff;\n	--canvas: #f8f7fa;\n	--line: #e0dce6;\n	--accent: #62459e;\n	--accent-dark: #463077;\n	--accent-faint: #f0eaf9;\n	--danger: #a03648;\n	color: var(--ink);\n	font: 14px/1.52 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1,\nh2,\nh3,\nstrong {\n	font-weight: 680;\n}\nh1 {\n	font-size: 18px;\n	line-height: 1.25;\n	letter-spacing: -0.6px;\n}\nh2 {\n	font-size: 26px;\n	line-height: 1.27;\n	letter-spacing: -0.9px;\n}\nh3 {\n	font-size: 15px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	gap: 7px;\n	min-height: 36px;\n	padding: 7px 12px;\n	border: 1px solid transparent;\n	border-radius: 8px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-size: 13px;\n	font-weight: 600;\n	line-height: 1.35;\n}\nbutton:disabled,\ninput:disabled,\nselect:disabled {\n	opacity: 0.55;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #7151ae;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d7d3dd;\n	border-radius: 7px;\n	background: var(--surface);\n	color: var(--ink);\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\n::placeholder {\n	color: #77727e;\n	opacity: 1;\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 8px;\n	accent-color: var(--accent);\n}\n.grow {\n	flex: 1;\n	min-width: 0;\n}\n.ellipsis {\n	display: block;\n	overflow: hidden;\n	white-space: nowrap;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	background: var(--accent);\n	color: white;\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary,\n.tool-button {\n	border-color: var(--line);\n	background: white;\n}\n.secondary:hover:not(:disabled),\n.tool-button:hover:not(:disabled),\n.quiet:hover:not(:disabled) {\n	color: var(--accent-dark);\n	border-color: #c8bed9;\n	background: var(--accent-faint);\n}\n.quiet,\n.danger {\n	padding-inline: 7px;\n	color: var(--muted);\n}\n.danger {\n	color: var(--danger);\n}\n.danger:hover {\n	background: #fcecf0;\n}\n.compact {\n	padding-inline: 8px;\n}\n\n/* Interface symbols are drawn locally so the floating window never needs a font or image request. */\n.glyph {\n	position: relative;\n	display: inline-block;\n	width: 18px;\n	height: 18px;\n	flex: none;\n	color: inherit;\n}\n.glyph::before,\n.glyph::after {\n	content: '';\n	position: absolute;\n	display: block;\n}\n.glyph-connect::before,\n.glyph-connect::after {\n	width: 11px;\n	height: 8px;\n	border: 1.8px solid currentColor;\n	border-radius: 5px;\n	transform: rotate(-38deg);\n}\n.glyph-connect::before {\n	left: 0;\n	top: 8px;\n}\n.glyph-connect::after {\n	right: 0;\n	top: 3px;\n}\n.glyph-models::before {\n	left: 2px;\n	top: 2px;\n	width: 6px;\n	height: 6px;\n	border-radius: 1.5px;\n	background: currentColor;\n	box-shadow: 8px 0, 0 8px, 8px 8px;\n}\n.glyph-strategy {\n	background: linear-gradient(currentColor, currentColor) 1px 5px/16px 1.6px no-repeat,\n		linear-gradient(currentColor, currentColor) 1px 12px/16px 1.6px no-repeat;\n}\n.glyph-strategy::before,\n.glyph-strategy::after {\n	width: 4px;\n	height: 6px;\n	border-radius: 2px;\n	background: currentColor;\n}\n.glyph-strategy::before {\n	top: 3px;\n	left: 5px;\n}\n.glyph-strategy::after {\n	top: 10px;\n	right: 4px;\n}\n.glyph-search::before {\n	left: 1px;\n	top: 1px;\n	width: 12px;\n	height: 12px;\n	border: 1.8px solid currentColor;\n	border-radius: 50%;\n}\n.glyph-search::after {\n	left: 12px;\n	top: 11px;\n	width: 7px;\n	height: 2px;\n	background: currentColor;\n	transform: rotate(45deg);\n	transform-origin: left center;\n}\n.glyph-log::before,\n.glyph-window::before,\n.glyph-image::before {\n	inset: 2px 1px;\n	border: 1.6px solid currentColor;\n	border-radius: 3px;\n}\n.glyph-log::before {\n	inset: 1px 3px;\n}\n.glyph-log::after {\n	left: 6px;\n	top: 6px;\n	width: 6px;\n	height: 1.6px;\n	background: currentColor;\n	box-shadow: 0 4px;\n}\n.glyph-window::after {\n	left: 3px;\n	top: 6px;\n	width: 12px;\n	height: 1.5px;\n	background: currentColor;\n}\n.glyph-plus::before,\n.glyph-plus::after {\n	top: 8px;\n	left: 3px;\n	width: 12px;\n	height: 1.8px;\n	background: currentColor;\n}\n.glyph-plus::after {\n	transform: rotate(90deg);\n}\n.glyph-copy::before,\n.glyph-copy::after {\n	width: 10px;\n	height: 12px;\n	border: 1.5px solid currentColor;\n	border-radius: 2px;\n}\n.glyph-copy::before {\n	top: 1px;\n	left: 2px;\n}\n.glyph-copy::after {\n	top: 5px;\n	left: 6px;\n	background: var(--copy-surface, var(--surface));\n}\n.glyph-selection::before {\n	inset: 2px;\n	border: 1.6px dashed currentColor;\n	border-radius: 3px;\n}\n.glyph-selection::after {\n	left: 8px;\n	top: 9px;\n	width: 7px;\n	height: 8px;\n	background: currentColor;\n	clip-path: polygon(0 0, 100% 55%, 55% 66%, 35% 100%);\n}\n.glyph-image::after {\n	left: 4px;\n	bottom: 5px;\n	width: 10px;\n	height: 7px;\n	background: currentColor;\n	clip-path: polygon(0 100%, 35% 30%, 55% 60%, 76% 10%, 100% 100%);\n}\nbutton > .glyph {\n	pointer-events: none;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	left: max(18px, env(safe-area-inset-left));\n	bottom: max(18px, env(safe-area-inset-bottom));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	gap: 8px;\n	min-height: 44px;\n	padding: 5px 15px 5px 7px;\n	border: 1px solid #514361;\n	border-radius: 25px;\n	background: #30293c;\n	box-shadow: 0 5px 18px #29233732;\n	color: #fff;\n}\n.launcher:hover {\n	background: #463859;\n}\n.launcher.update-available::after {\n	content: '';\n	position: absolute;\n	inset: 1px 1px auto auto;\n	width: 9px;\n	height: 9px;\n	border: 2px solid white;\n	border-radius: 50%;\n	background: #9a74df;\n	pointer-events: none;\n}\n.review-count {\n	position: absolute;\n	inset: -5px auto auto -5px;\n	min-width: 19px;\n	height: 19px;\n	padding: 0 4px;\n	border: 2px solid white;\n	border-radius: 12px;\n	background: #943e27;\n	color: white;\n	font: 700 11px/15px system-ui, sans-serif;\n	text-align: center;\n	font-variant-numeric: tabular-nums;\n}\n.image-dialog {\n	width: min(360px, calc(100vw - 32px));\n	max-height: 85dvh;\n	overflow: auto;\n	padding: 20px;\n	color: var(--ink);\n	background: var(--surface);\n	border: 1px solid var(--line);\n	border-radius: 14px;\n}\n.image-dialog[open] {\n	display: grid;\n	gap: 12px;\n}\n.image-dialog::backdrop {\n	background: #251c354d;\n}\n.top .version-chip {\n	flex: none;\n	min-height: 26px;\n	padding: 2px 6px;\n	color: #675b75;\n	background: #f2eff6;\n	font-size: 11px;\n}\n.top .version-chip.available,\n.update-install {\n	color: white;\n	background: #634292;\n}\n.update-install {\n	display: inline-flex;\n	align-items: center;\n	min-height: 32px;\n	padding: 4px 12px;\n	border-radius: 8px;\n	font-size: 13px;\n	font-weight: 600;\n	text-decoration: none;\n}\n.update-card .actions {\n	margin-block: 10px;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	flex: none;\n	width: 32px;\n	height: 32px;\n	border-radius: 10px;\n	background: #c9b7f5;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	padding: 0;\n	justify-content: center;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	isolation: isolate;\n	container: companion / size;\n	width: min(536px, calc(100vw - 36px));\n	height: min(672px, calc(100dvh - 36px));\n	border: 1px solid #cec9d5;\n	border-radius: 17px;\n	background: var(--surface);\n	color: var(--ink);\n	box-shadow: 0 18px 60px #24202f35, 0 3px 12px #24202f14;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	flex: none;\n	gap: 9px;\n	min-height: 55px;\n	padding: 9px 12px 9px 16px;\n	border-bottom: 1px solid var(--line);\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n	background: var(--surface);\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	display: flex;\n	align-items: baseline;\n	gap: 7px;\n	overflow: hidden;\n	white-space: nowrap;\n}\n.top h1 span {\n	color: #6a6275;\n	font-size: 13px;\n	letter-spacing: 0;\n	font-weight: 600;\n}\n.window-toggle,\n.top .close {\n	width: 30px;\n	min-height: 30px;\n	flex: none;\n	padding: 0;\n	color: #615a69;\n	border-radius: 6px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'],\n.top .close:hover {\n	color: var(--ink);\n	background: #efedf2;\n}\n.window-toggle {\n	width: auto;\n	padding-inline: 5px;\n	gap: 4px;\n}\n.window-label {\n	font-size: 12px;\n}\n.top .close {\n	font: 21px/1 system-ui, sans-serif;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	flex: none;\n	gap: 6px;\n	font-size: 11.5px;\n	font-weight: 600;\n	white-space: nowrap;\n	color: #635971;\n	margin-right: 3px;\n}\n.connect-status::before,\n.row-dot {\n	content: '';\n	width: 7px;\n	height: 7px;\n	border-radius: 50%;\n	background: #9d87bf;\n}\n.connect-status.online {\n	color: #2f6451;\n}\n.connect-status.online::before {\n	background: #358662;\n}\n.connect-status.paused::before {\n	background: #a99981;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	container: page / inline-size;\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n\n.workspace {\n	min-height: 0;\n	flex: 1;\n	display: grid;\n	grid-template-columns: 63px minmax(0, 1fr);\n	grid-template-rows: minmax(0, 1fr);\n}\n.nav {\n	display: flex;\n	flex-direction: column;\n	align-items: stretch;\n	gap: 6px;\n	padding: 13px 7px;\n	border-right: 1px solid var(--line);\n	background: #fbfafc;\n}\n.nav button {\n	position: relative;\n	flex: none;\n	flex-direction: column;\n	gap: 4px;\n	min-width: 0;\n	min-height: 54px;\n	padding: 6px 0;\n	border-radius: 10px;\n	color: #6e6877;\n	font-size: 11px;\n	font-weight: 570;\n}\n.nav button:hover {\n	color: var(--ink);\n	background: #eeedf1;\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: #ece5f8;\n	font-weight: 700;\n}\n.nav button.current::before {\n	content: '';\n	position: absolute;\n	width: 3px;\n	height: 18px;\n	border-radius: 2px;\n	background: #7855af;\n	left: -7px;\n	top: calc(50% - 9px);\n}\n.content {\n	min-width: 0;\n	min-height: 0;\n	padding: 20px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n	scrollbar-color: #c8c2d1 transparent;\n	background: var(--canvas);\n}\n.stack,\n.card,\n.editor,\n.search-form,\n.records-layout {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr);\n	align-content: start;\n	gap: 13px;\n	min-width: 0;\n}\n.page-heading {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 10px;\n	padding: 1px 1px 3px;\n}\n.page-heading p {\n	margin-top: 5px;\n	font-size: 12.5px;\n}\n.page-heading > button {\n	flex: none;\n}\n.card,\n.empty,\n.composer {\n	padding: 16px;\n	border: 1px solid var(--line);\n	border-radius: 12px;\n	background: var(--surface);\n}\n.empty {\n	display: grid;\n	gap: 8px;\n	justify-items: center;\n	text-align: center;\n	padding: 27px 14px;\n}\n.empty > .glyph {\n	color: var(--accent);\n	margin-bottom: 3px;\n}\n.empty p {\n	font-size: 13px;\n}\n.hero {\n	position: relative;\n	isolation: isolate;\n	overflow: hidden;\n	display: grid;\n	justify-items: start;\n	gap: 9px;\n	padding: 21px;\n	border: 1px solid #3b2f4d;\n	border-radius: 13px;\n	color: #fff;\n	background: #30283e;\n}\n.hero h2,\n.hero > p {\n	max-width: calc(100% - 53px);\n	overflow-wrap: anywhere;\n}\n.hero h2 {\n	font-size: 24px;\n	letter-spacing: -0.7px;\n}\n.hero > p {\n	max-width: min(30ch, calc(100% - 64px));\n	font-size: 12.5px;\n	line-height: 1.65;\n	color: #e0d9e9;\n}\n.hero .actions {\n	margin-top: 5px;\n}\n.hero .primary {\n	background: #dfcef9;\n	color: #30243e;\n	--copy-surface: #dfcef9;\n}\n.hero .primary:hover {\n	background: #ede2ff;\n	--copy-surface: #ede2ff;\n}\n.hero-link {\n	color: #f3ebfc;\n}\n.hero-link:hover {\n	background: #ffffff13;\n}\n.connection-art {\n	position: absolute;\n	z-index: -1;\n	top: 0;\n	bottom: 0;\n	right: 0;\n	width: 106px;\n	pointer-events: none;\n	background: radial-gradient(#c9b6ec40 0.8px, transparent 1px) right top / 8px 8px;\n	mask-image: linear-gradient(90deg, transparent, #000 28%);\n}\n.connection-art::before,\n.connection-art::after {\n	content: '';\n	position: absolute;\n	top: calc(50% - 21px);\n	right: 16px;\n	width: 60px;\n	height: 31px;\n	border: 4px solid #c3a7eb;\n	border-radius: 30px;\n	transform: rotate(-37deg);\n}\n.connection-art::after {\n	top: calc(50% - 4px);\n	right: 38px;\n	border-color: #89739e;\n}\n.hero .field {\n	width: 100%;\n	padding: 10px;\n	border-radius: 7px;\n	background: #fbf9ff;\n	color: var(--ink);\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	display: grid;\n	padding: 0;\n	list-style: none;\n	counter-reset: step;\n}\n.steps li {\n	position: relative;\n	display: flex;\n	align-items: flex-start;\n	gap: 11px;\n	padding: 0 0 16px;\n	counter-increment: step;\n}\n.steps li:last-child {\n	padding-bottom: 0;\n}\n.steps li:not(:last-child)::after {\n	content: '';\n	position: absolute;\n	left: 10px;\n	top: 24px;\n	bottom: 4px;\n	border-left: 1px solid #ded9e6;\n}\n.steps li::before {\n	content: counter(step);\n	display: grid;\n	flex: none;\n	place-content: center;\n	width: 21px;\n	height: 21px;\n	margin-top: 1px;\n	color: #655577;\n	background: #f0edf4;\n	border: 1px solid #e3deea;\n	border-radius: 50%;\n	font: 600 11px/1 'Segoe UI', sans-serif;\n}\n.steps li.complete::before {\n	content: '✓';\n	color: #2e6048;\n	background: #e9f4ed;\n	border-color: #d1e4d8;\n}\n.steps strong {\n	font-size: 13px;\n}\n.steps p {\n	font-size: 12px;\n	line-height: 1.55;\n	margin-top: 3px;\n}\n.steps button {\n	min-height: 28px;\n	padding: 3px 7px;\n	font-size: 12px;\n}\n.receiver {\n	gap: 8px;\n}\n.help {\n	border-top: 1px solid var(--line);\n	padding-top: 8px;\n	font-size: 12px;\n}\n.help > summary,\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n}\n.full-question summary {\n	cursor: pointer;\n	font-size: 12px;\n	color: var(--accent-dark);\n}\n.full-question p {\n	margin-top: 6px;\n}\n.help > p {\n	margin-top: 5px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns,\n.web-status,\n.composer-tools,\n.record-filters {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions,\n.web-status,\n.composer-tools {\n	flex-wrap: wrap;\n}\n.spread,\n.settings-line {\n	justify-content: space-between;\n}\n.spread > *,\n.model-row > *,\n.provider-row > *,\n.columns > *,\n.with-action > * {\n	min-width: 0;\n}\n.badge {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	max-width: 100%;\n	border-radius: 5px;\n	background: #efedf2;\n	color: #655f6d;\n	padding: 2px 7px;\n	font-size: 11px;\n	line-height: 1.7;\n	font-weight: 650;\n	overflow-wrap: anywhere;\n}\n.badge.violet,\n.badge.running {\n	background: #efe9fa;\n	color: var(--accent-dark);\n}\n.badge.positive,\n.badge.done {\n	background: #e8f2eb;\n	color: #2e614b;\n}\n.badge.review {\n	background: #faf0d9;\n	color: #775315;\n}\n.badge.error {\n	background: #fae9ed;\n	color: var(--danger);\n}\n.notice {\n	flex: none;\n	padding: 7px 16px;\n	background: #edf6ef;\n	color: #2c6048;\n	border-bottom: 1px solid #d5e7d9;\n	font-size: 12px;\n}\n.notice.error {\n	background: #fbecef;\n	color: var(--danger);\n	border-color: #ebd2d8;\n}\n.field {\n	display: grid;\n	align-content: start;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.field small,\n.check small {\n	line-height: 1.48;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 9px;\n	min-width: 0;\n	min-height: 28px;\n	cursor: pointer;\n	color: var(--ink);\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.receiver > .check {\n	justify-content: space-between;\n	flex-direction: row-reverse;\n	font-size: 13px;\n	font-weight: 620;\n}\n.receiver > .check input {\n	appearance: none;\n	cursor: pointer;\n	width: 32px;\n	height: 19px;\n	background: #a6a2ab;\n	border-radius: 12px;\n	padding: 3px;\n}\n.receiver > .check input::after {\n	content: '';\n	display: block;\n	width: 13px;\n	height: 13px;\n	border-radius: 50%;\n	background: #fff;\n}\n.receiver > .check input:checked {\n	background: var(--accent);\n}\n.receiver > .check input:checked::after {\n	margin-left: auto;\n}\n.editor {\n	padding: 14px;\n	border: 1px solid #d7d1e0;\n	border-radius: 10px;\n	background: #fbfafd;\n}\n.stack > .editor {\n	background: var(--surface);\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field,\n.columns .field {\n	flex: 1;\n}\n.settings-line {\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.model-settings {\n	display: grid;\n	gap: 9px;\n	padding: 12px;\n	border-radius: 8px;\n	background: #f1edf7;\n	border-left: 3px solid #a48bc3;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.provider-row {\n	gap: 9px;\n}\n.provider-row h3,\n.participant .grow {\n	overflow-wrap: anywhere;\n}\n.provider-row .badge {\n	flex: none;\n}\n.provider-mark {\n	display: inline-grid;\n	flex: none;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	color: #654d81;\n	background: #eee9f6;\n	border-radius: 9px;\n	font: 700 15px/1 'Segoe UI', sans-serif;\n}\n.provider-mark.deepseek {\n	color: #2e52ac;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #994719;\n	background: #ffeddb;\n}\n.provider-mark.openai {\n	color: #276151;\n	background: #e6f4ec;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 9px;\n}\n.preset {\n	justify-content: flex-start;\n	gap: 10px;\n	padding: 12px;\n	border-color: var(--line);\n	background: white;\n}\n.preset::after {\n	content: '+';\n	margin-left: auto;\n	color: #8c8396;\n	font-weight: 400;\n}\n.preset:hover {\n	border-color: #ad97cb;\n	background: #faf7fe;\n}\n.model-row {\n	padding-top: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 13px;\n}\n.model-row .check {\n	flex: 1;\n}\n.model-row button {\n	min-height: 29px;\n	padding: 3px 7px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.catalog .model-row {\n	padding: 6px 0;\n}\n.mode-picker {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 8px;\n}\n.mode-picker button {\n	position: relative;\n	align-items: flex-start;\n	justify-content: flex-start;\n	padding: 13px 10px;\n	gap: 8px;\n	min-width: 0;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	background: var(--surface);\n	text-align: left;\n}\n.mode-picker .glyph {\n	margin-top: 1px;\n	color: #78717e;\n	transform: scale(0.87);\n}\n.mode-picker .chosen {\n	border-color: #8c73ae;\n	background: #f1eafa;\n}\n.mode-picker .chosen .glyph {\n	color: var(--accent);\n}\n.mode-text {\n	display: grid;\n	gap: 3px;\n	min-width: 0;\n}\n.mode-text small {\n	font-weight: 400;\n	color: var(--muted);\n}\n.participant {\n	align-items: center;\n}\n.participant .field {\n	max-width: 70px;\n}\n.rule-group {\n	display: grid;\n	gap: 9px;\n}\n.rule-group + .rule-group {\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.participant input {\n	min-height: 33px;\n	padding: 4px 8px;\n}\n.composer {\n	padding: 0;\n	overflow: hidden;\n}\n.composer:focus-within {\n	border-color: #9c82b9;\n}\n.composer .field-name {\n	padding: 12px 14px 0;\n}\n.composer textarea {\n	min-height: 112px;\n	padding: 4px 14px 10px;\n	border: 0;\n	border-radius: 0;\n}\n.composer textarea:focus-visible {\n	outline: 2px solid #9273b6;\n	outline-offset: -2px;\n}\n.composer-tools {\n	padding: 8px 10px;\n	border-top: 1px solid var(--line);\n	background: #fcfbfd;\n}\n.tool-button {\n	min-height: 31px;\n	padding: 4px 8px;\n	font-size: 12px;\n}\n.tool-button .glyph,\n.answer-copy .glyph {\n	transform: scale(0.85);\n}\n.form-actions {\n	flex-direction: row-reverse;\n	justify-content: flex-start;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 7px;\n	padding: 5px 12px 9px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	justify-items: center;\n	padding: 4px;\n	border: 1px solid var(--line);\n	border-radius: 7px;\n	background: #f7f5fa;\n}\n.preview img {\n	width: 78px;\n	height: 55px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 25px;\n	padding: 1px 5px;\n	font-size: 12px;\n}\n.record-filters {\n	gap: 5px;\n	flex-wrap: wrap;\n}\n.filter {\n	min-height: 30px;\n	padding: 3px 9px;\n	border-radius: 14px;\n	color: var(--muted);\n	font-size: 12px;\n}\n.filter[aria-pressed='true'] {\n	background: #e9e1f4;\n	color: var(--accent-dark);\n}\n.count {\n	font-size: 11px;\n	font-variant-numeric: tabular-nums;\n}\n.history {\n	display: grid;\n	gap: 1px;\n	max-height: 113px;\n	overflow: auto;\n	border: 1px solid var(--line);\n	border-radius: 9px;\n	background: var(--surface);\n	scrollbar-width: thin;\n}\n.history-row {\n	justify-content: flex-start;\n	width: 100%;\n	min-width: 0;\n	padding: 5px 9px;\n	min-height: 35px;\n	gap: 7px;\n	border: 0;\n	border-radius: 0;\n	text-align: start;\n	font-size: 12px;\n}\n.history-row .row-dot {\n	flex: none;\n	width: 5px;\n	height: 5px;\n	background: #c9c4ce;\n}\n.history-row .badge {\n	flex: none;\n}\n.history-row:hover,\n.history-row.selected {\n	background: #f1edf7;\n}\n.history-row.selected .row-dot {\n	background: var(--accent);\n}\n.result {\n	gap: 10px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr) auto;\n	gap: 2px 7px;\n	align-items: center;\n	padding: 12px;\n	border-left: 3px solid #59836a;\n	background: #edf4ef;\n	color: #2c503a;\n	border-radius: 5px;\n	--copy-surface: #edf4ef;\n}\n.answer-box strong {\n	grid-column: 1;\n	font-size: 11px;\n}\n.answer-box .answer-text {\n	grid-column: 1;\n	font-size: 17px;\n	line-height: 1.5;\n	font-weight: 630;\n}\n.answer-copy {\n	grid-column: 2;\n	grid-row: 1 / span 2;\n	min-height: 29px;\n	color: inherit;\n	padding: 3px 5px;\n	font-size: 12px;\n}\n.answer-copy:hover {\n	background: #e0ece4;\n}\n.review-note {\n	color: #745322;\n	background: #faf0df;\n	padding: 9px;\n	border-radius: 6px;\n}\n.diagnostics {\n	display: grid;\n	min-width: 0;\n	gap: 8px;\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.candidate {\n	display: grid;\n	gap: 6px;\n	min-width: 0;\n	padding: 10px 11px;\n	border: 1px solid var(--line);\n	border-radius: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n	font-size: 13px;\n}\n.candidate summary {\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-top: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 28px;\n	padding: 3px 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 6px;\n	margin: 7px 0;\n	padding-left: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@container companion (max-width: 449px) or (max-height: 410px) {\n	.window-label {\n		display: none;\n	}\n	.window-toggle {\n		width: 30px;\n		padding: 0;\n	}\n	.workspace {\n		display: flex;\n		flex-direction: column;\n	}\n	.content {\n		flex: 1;\n		order: 0;\n		padding: 14px;\n	}\n	.nav {\n		flex: none;\n		order: 1;\n		flex-direction: row;\n		gap: 3px;\n		padding: 4px 7px;\n		border: 0;\n		border-top: 1px solid var(--line);\n		background: white;\n	}\n	.nav button {\n		flex: 1;\n		min-height: 46px;\n		gap: 2px;\n		padding: 4px 0;\n	}\n	.nav button.current::before {\n		display: none;\n	}\n	.top {\n		gap: 6px;\n		padding-inline: 10px 7px;\n	}\n	.top h1 {\n		gap: 4px;\n	}\n	.hero {\n		padding: 17px;\n	}\n	.hero h2 {\n		font-size: 22px;\n	}\n}\n@container companion (max-width: 345px) {\n	.content {\n		padding: 10px;\n	}\n	.top {\n		gap: 3px;\n	}\n	.top > .logo {\n		width: 28px;\n		height: 28px;\n	}\n	.top h1 {\n		font-size: 16px;\n	}\n	.top h1 span {\n		font-size: 11px;\n	}\n	.connect-status {\n		font-size: 11px;\n	}\n	.card {\n		padding: 12px;\n	}\n	.connection-art {\n		width: 70px;\n		opacity: 0.7;\n	}\n}\n@container companion (min-width: 680px) {\n	.workspace {\n		grid-template-columns: 83px minmax(0, 1fr);\n	}\n	.content {\n		padding: 24px;\n	}\n	.presets {\n		grid-template-columns: repeat(4, minmax(0, 1fr));\n	}\n	.preset {\n		gap: 5px;\n		padding: 9px 6px;\n	}\n	.search-options {\n		grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n}\n@container companion (min-width: 810px) {\n	.records-layout {\n		grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n	.history {\n		max-height: 360px;\n	}\n}\n@container page (max-width: 300px) {\n	.hero h2,\n	.hero > p {\n		max-width: 100%;\n	}\n	.connection-art {\n		display: none;\n	}\n	.page-heading {\n		flex-wrap: wrap;\n	}\n	.page-heading .grow {\n		flex-basis: 150px;\n	}\n	.steps li {\n		flex-wrap: wrap;\n	}\n	.steps li .grow {\n		flex-basis: 65%;\n	}\n	.steps li button {\n		margin-left: 32px;\n	}\n	.columns,\n	.settings-line {\n		flex-direction: column;\n		align-items: stretch;\n	}\n	.settings-line .field {\n		max-width: none;\n	}\n	.presets,\n	.mode-picker,\n	.records-layout,\n	.search-options {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.provider-row {\n		flex-wrap: wrap;\n	}\n	.provider-row .grow {\n		flex-basis: 55%;\n	}\n	.answer-box {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.answer-copy {\n		grid-column: 1;\n		grid-row: auto;\n		justify-self: start;\n	}\n}\n@media (forced-colors: active) {\n	.receiver > .check input {\n		appearance: auto;\n	}\n	.receiver > .check input::after {\n		display: none;\n	}\n	.nav button.current,\n	.mode-picker .chosen,\n	.filter[aria-pressed='true'] {\n		outline: 1px solid Highlight;\n	}\n}\n@media (max-width: 570px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		height: min(672px, calc(100dvh - 16px));\n		border-radius: 13px;\n	}\n}\n";
 
   // packages/companion/src/panel.ts
   var tabs = [
@@ -4512,6 +4735,20 @@ ${performance.timeOrigin}
     ["completion", "填空或简答"]
   ];
   var timeFormat = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  var sessionTime = new Intl.DateTimeFormat("zh-CN", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  function readFileImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("无法读取所选图片。"));
+      reader.readAsDataURL(file);
+    });
+  }
   function selectedText() {
     const frame = document.activeElement;
     const source = frame instanceof HTMLIFrameElement ? frame.contentDocument?.getSelection() : void 0;
@@ -4527,8 +4764,16 @@ ${performance.timeOrigin}
     const notice = el("div", "notice");
     notice.setAttribute("role", "status");
     notice.hidden = true;
-    const launcher = button("", "launcher", () => show(true));
-    launcher.append(el("span", "logo"), el("span", "launcher-label", "搭档"));
+    const waiting = /* @__PURE__ */ new Map();
+    let newerVersion;
+    const reviewBadge = el("span", "review-count");
+    reviewBadge.hidden = true;
+    const launcher = button("", "launcher", () => {
+      const first = waitingIds()[0];
+      if (first) openReview(first);
+      show(true);
+    });
+    launcher.append(el("span", "logo"), el("span", "launcher-label", "搭档"), reviewBadge);
     launcher.setAttribute("aria-label", "打开 OCS Plus 搭档");
     const panel = el("aside", "panel");
     panel.setAttribute("aria-label", "OCS Plus 搭档");
@@ -4555,7 +4800,8 @@ ${performance.timeOrigin}
       version.setAttribute("aria-label", version.title);
       version.classList.toggle("available", !!newer);
       launcher.classList.toggle("update-available", !!newer);
-      launcher.title = newer ? "搭档有新版本 v" + newer : "打开 OCS Plus 搭档";
+      newerVersion = newer;
+      updateBadge();
     });
     const head = el(
       "header",
@@ -4575,10 +4821,13 @@ ${performance.timeOrigin}
     } else root.append(el("style", "", panel_default));
     root.append(launcher, panel);
     document.documentElement.append(host);
-    const layout = attachWindowLayout(panel, head, launcher);
+    const layout = attachWindowLayout(panel, head, launcher, updateBadge);
     let tab = "connect";
     let activeRecord = "";
-    let reviewOnly = false;
+    let recordFilter = "all";
+    let sessionFilter = "";
+    const unavailableImages = /* @__PURE__ */ new Set();
+    let tick;
     let timer;
     let pending = false;
     let queuedRefresh = false;
@@ -4598,6 +4847,46 @@ ${performance.timeOrigin}
       models: createModelsView({ refresh, announce }),
       strategy: createStrategyView({ refresh, announce })
     };
+    function waitingIds() {
+      return [...waiting].filter(([, until]) => until > Date.now()).sort((a, b) => a[1] - b[1]).map(([id]) => id);
+    }
+    function updateBadge() {
+      const count = waitingIds().length;
+      reviewBadge.hidden = !count;
+      reviewBadge.textContent = String(count);
+      const label = launcher.classList.contains("minimized") ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档";
+      launcher.title = count ? "有 " + count + " 道题可回传，打开最先到期的一题" : newerVersion ? "搭档有新版本 v" + newerVersion : label + "，可拖动";
+      launcher.setAttribute("aria-label", count ? launcher.title : label);
+    }
+    function openReview(id) {
+      activeRecord = id;
+      sessionFilter = "";
+      recordFilter = "live";
+      go("log");
+    }
+    function updateClocks() {
+      const now = Date.now();
+      let expired = false;
+      for (const [id, until] of waiting)
+        if (until <= now) {
+          waiting.delete(id);
+          expired = true;
+        }
+      if (expired) updateBadge();
+      const clocks = !panel.hidden && tab === "log" ? Array.from(content.querySelectorAll("[data-until]")) : [];
+      for (const clock of clocks) {
+        const remaining = Math.max(0, Math.ceil((Number(clock.dataset.until) - now) / 1e3));
+        clock.textContent = remaining + " 秒";
+        if (!remaining) expired = true;
+      }
+      if (expired && !panel.hidden && tab === "log") refresh();
+      else if (waiting.size || clocks.length) {
+        if (!tick) tick = setInterval(updateClocks, 1e3);
+      } else {
+        clearInterval(tick);
+        tick = void 0;
+      }
+    }
     function show(open) {
       panel.hidden = !open;
       const restoring = open && layout.restore(headerLogo);
@@ -4651,6 +4940,7 @@ ${performance.timeOrigin}
       content.scrollTop = previousScroll;
       const history = content.querySelector(".history");
       if (history && historyScroll !== void 0) history.scrollTop = historyScroll;
+      updateClocks();
     }
     async function copy(value, success) {
       try {
@@ -4659,6 +4949,58 @@ ${performance.timeOrigin}
       } catch (error) {
         announce(errorMessage(error), true);
       }
+    }
+    function attachRetryImages(count, retry) {
+      const dialog = el("dialog", "image-dialog");
+      dialog.setAttribute("aria-label", "重新附图查题");
+      const submit = button("开始重查", "primary");
+      submit.disabled = true;
+      const files = Array(count).fill(void 0);
+      const message = el("p", "muted");
+      message.setAttribute("role", "status");
+      dialog.append(el("h3", "", "重新附图查题"), el("p", "muted", "按原题图片编号选择文件。"));
+      for (let index = 0; index < count; index++) {
+        const input2 = el("input");
+        input2.type = "file";
+        input2.accept = "image/png,image/jpeg,image/webp,image/gif";
+        dialog.append(field("图片 " + (index + 1), input2));
+        input2.onchange = () => {
+          const file = input2.files?.[0];
+          const oversized = file && file.size > 5e6;
+          files[index] = oversized ? void 0 : file;
+          if (oversized) input2.value = "";
+          message.textContent = oversized ? "每张图片最多 5 MB，请重新选择。" : "";
+          submit.disabled = !files.every(Boolean);
+        };
+      }
+      submit.onclick = async () => {
+        if (!files.every((file) => Boolean(file))) return;
+        submit.disabled = true;
+        try {
+          const data = await Promise.all(files.map(readFileImage));
+          if (!dialog.open) return;
+          retry(data);
+          dialog.close();
+        } catch (error) {
+          message.textContent = errorMessage(error);
+          submit.disabled = false;
+        }
+      };
+      dialog.append(
+        message,
+        el(
+          "div",
+          "actions",
+          submit,
+          button("取消", "quiet", () => dialog.close())
+        )
+      );
+      dialog.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") event.stopPropagation();
+      });
+      dialog.onclose = () => dialog.remove();
+      root.append(dialog);
+      dialog.showModal();
     }
     function connectView(settings) {
       const received = lastBridge();
@@ -4670,7 +5012,7 @@ ${performance.timeOrigin}
         "primary",
         async () => {
           try {
-            const data = createOCSConfig(pairingSecret());
+            const data = createOCSConfig(pairingSecret(), readSettings().bridgeWaitSeconds);
             await copyText(data);
             refresh();
             announce("已复制，打开原版 OCS 的题库配置并粘贴。");
@@ -4703,7 +5045,7 @@ ${performance.timeOrigin}
         el("div", "actions", copyConfig, show2)
       );
       if (showConfig) {
-        const config = area(createOCSConfig(pairingSecret()), "", 5);
+        const config = area(createOCSConfig(pairingSecret(), settings.bridgeWaitSeconds), "", 5);
         config.readOnly = true;
         config.spellcheck = false;
         config.className = "code";
@@ -4714,6 +5056,13 @@ ${performance.timeOrigin}
       toggle.control.onchange = () => {
         updateSettings((current) => ({ ...current, enabled: toggle.control.checked }));
         refresh();
+      };
+      const wait = numberInput(settings.bridgeWaitSeconds, 10, 180);
+      wait.required = true;
+      wait.onchange = () => {
+        if (!wait.reportValidity() || !Number.isInteger(wait.valueAsNumber)) return;
+        updateSettings((current) => ({ ...current, bridgeWaitSeconds: wait.valueAsNumber }));
+        if (showConfig) refresh();
       };
       const setupStep = (done, name, hint, action) => el("li", done ? "complete" : "", el("div", "grow", el("strong", "", name), el("p", "muted", hint)), action);
       return el(
@@ -4746,6 +5095,11 @@ ${performance.timeOrigin}
           "section",
           "card receiver",
           toggle.view,
+          field(
+            "备用搜题时限（秒）",
+            wait,
+            "脚本管理器隔离原版设定时使用。默认 120 秒。若改过原版「搜题最大耗时」，在此填相同的秒数后重新复制题库配置。"
+          ),
           el(
             "details",
             "help",
@@ -4813,12 +5167,7 @@ ${performance.timeOrigin}
         }
         try {
           for (const image of files) {
-            const url = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(new Error("无法读取所选图片。"));
-              reader.readAsDataURL(image);
-            });
+            const url = await readFileImage(image);
             const number = Math.max(0, ...selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]))) + 1;
             const marker = `[图片${number}]`;
             selection.images.push({ marker, url });
@@ -4874,7 +5223,8 @@ ${performance.timeOrigin}
           const question = await prepareManualQuestion(selection, type, options, settings.imageInput);
           const finished = jobs2.manual(question);
           activeRecord = "";
-          reviewOnly = false;
+          recordFilter = "all";
+          sessionFilter = "";
           go("log");
           await finished;
         } catch (error) {
@@ -4958,8 +5308,10 @@ ${performance.timeOrigin}
             "div",
             "actions",
             button("复制候选", "quiet", () => copy(entry.answer, "已复制候选答案。")),
-            Boolean(record.reviewUntil && record.reviewUntil > Date.now() && entry.handoff) && button("采用并回传", "secondary", () => {
+            canAdopt(record) && Boolean(entry.handoff) && button("采用并回传", "secondary", () => {
               jobs2.act({ id: record.id, kind: "adopt", candidate: index });
+              activeRecord = waitingIds().find((id) => id !== record.id) || "";
+              if (!activeRecord && recordFilter === "live") recordFilter = "all";
             })
           )
         );
@@ -4967,14 +5319,27 @@ ${performance.timeOrigin}
     }
     function recordsView() {
       const records2 = readRecords();
-      const review = records2.filter((record) => record.status === "review");
-      const visible = reviewOnly ? review : records2;
+      const sessions = /* @__PURE__ */ new Map();
+      for (const record of records2) {
+        const id = record.session?.id || "legacy";
+        sessions.set(id, { label: record.session?.label || "较早版本的记录", started: record.started });
+      }
+      if (sessionFilter && !sessions.has(sessionFilter)) sessionFilter = "";
+      const group = sessionFilter ? records2.filter((record) => (record.session?.id || "legacy") === sessionFilter) : records2;
+      const subsets = {
+        all: group,
+        live: group.filter(canAdopt).sort((a, b) => a.reviewUntil - b.reviewUntil),
+        review: group.filter((record) => record.status === "review"),
+        error: group.filter((record) => record.status === "error")
+      };
+      const visible = subsets[recordFilter];
       const current = visible.find((record) => record.id === activeRecord) || visible[0];
       const clear = button("清除记录", "quiet", () => {
         if (confirm("清除搭档中已结束的搜题记录？")) {
           clearRecords();
           activeRecord = "";
-          reviewOnly = false;
+          recordFilter = "all";
+          sessionFilter = "";
           expanded = /* @__PURE__ */ new Set();
           refresh();
         }
@@ -4993,21 +5358,48 @@ ${performance.timeOrigin}
         );
         return view;
       }
+      const session = select(
+        [
+          ["", "所有作业与页面"],
+          ...Array.from(sessions, ([id, entry]) => [
+            id,
+            entry.label + " · " + sessionTime.format(entry.started)
+          ])
+        ],
+        sessionFilter
+      );
+      session.onchange = () => {
+        sessionFilter = session.value;
+        activeRecord = "";
+        refresh();
+      };
+      const tokens = group.flatMap(
+        (record) => record.candidates.flatMap((entry) => entry.tokens === void 0 ? [] : [entry.tokens])
+      );
+      view.append(
+        field("作业与页面", session),
+        el(
+          "small",
+          "muted session-stats",
+          group.length + " 条查询" + (tokens.length ? " · 模型已报告 " + tokens.reduce((sum, n) => sum + n, 0).toLocaleString("zh-CN") + " token" : "")
+        )
+      );
       const filters = el("div", "record-filters");
-      for (const onlyReview of [false, true]) {
-        const filter = button(onlyReview ? "待核对" : "全部", "filter", () => {
-          reviewOnly = onlyReview;
+      const names = { all: "全部", live: "可回传", review: "待核对", error: "未完成" };
+      for (const id of Object.keys(names)) {
+        const filter = button(names[id], "filter", () => {
+          recordFilter = id;
           content.querySelector(".history")?.scrollTo(0, 0);
           refresh();
           content.querySelector('.filter[aria-pressed="true"]')?.focus({ preventScroll: true });
         });
-        filter.append(el("span", "count", String(onlyReview ? review.length : records2.length)));
-        filter.setAttribute("aria-pressed", String(onlyReview === reviewOnly));
+        filter.append(el("span", "count", String(subsets[id].length)));
+        filter.setAttribute("aria-pressed", String(id === recordFilter));
         filters.append(filter);
       }
       view.append(filters);
       if (!current) {
-        view.append(el("div", "empty", icon("log"), el("h3", "", "当前没有待核对的题目")));
+        view.append(el("div", "empty", icon("log"), el("h3", "", "当前没有" + names[recordFilter] + "的题目")));
         return view;
       }
       const rows = el("div", "history");
@@ -5065,21 +5457,50 @@ ${performance.timeOrigin}
         result.append(
           badge(`一致 ${current.vote.count} / ${current.vote.total} · 阈值 ${current.vote.threshold}%`, "violet")
         );
-      if (live && current.reviewUntil)
-        result.append(
-          el("p", "review-note", `原版仍在等待，可在 ${timeFormat.format(current.reviewUntil)} 前选一份候选。`)
-        );
+      if (current.decision && current.decision !== current.message)
+        result.append(el("p", "muted", "模型采用依据 · " + current.decision));
+      if (live) {
+        const clock = el("strong");
+        clock.dataset.until = String(current.reviewUntil || current.deadline);
+        result.append(el("p", "review-note", current.reviewUntil ? "原版仍在等待，可回传 " : "整题剩余 ", clock));
+      } else if (current.status === "review") {
+        result.append(el("p", "review-note", "本次查询已结束，可查看或复制候选。"));
+      }
       const actions = el("div", "actions");
+      const next = waitingIds().find((id) => id !== current.id);
+      if (next) actions.append(button("下一道可回传", "secondary", () => openReview(next)));
       if (live) actions.append(button("跳过本题", "quiet", () => jobs2.act({ id: current.id, kind: "skip" })));
-      if (!live && current.retry)
-        actions.append(
-          button("重新查题", "quiet", () => {
-            activeRecord = "";
-            reviewOnly = false;
-            jobs2.manual(current.retry).catch((error) => announce(errorMessage(error), true));
-            refresh();
-          })
-        );
+      if (!live && current.retry) {
+        const resetFilter = () => {
+          activeRecord = "";
+          recordFilter = "all";
+        };
+        const retry = (images) => {
+          resetFilter();
+          jobs2.manual({ ...current.retry, images }, current.session).catch((error) => announce(errorMessage(error), true));
+          refresh();
+        };
+        if (!current.imageCount) actions.append(button("重新查题", "quiet", () => retry()));
+        else {
+          if (!unavailableImages.has(current.id) && jobs2.canRetryImage(current)) {
+            const cached = button("用原图重查", "secondary", async () => {
+              cached.disabled = true;
+              const id = await jobs2.retryImage(current.id);
+              if (id) {
+                resetFilter();
+                activeRecord = id;
+                refresh();
+              } else {
+                unavailableImages.add(current.id);
+                refresh();
+                announce("原图缓存已释放，请按原顺序重新附图。", true);
+              }
+            });
+            actions.append(cached);
+          }
+          actions.append(button("重新附图查题", "quiet", () => attachRetryImages(current.imageCount, retry)));
+        }
+      }
       if (actions.childElementCount) result.append(actions);
       if (current.banks.length)
         result.append(
@@ -5109,7 +5530,19 @@ ${performance.timeOrigin}
     });
     GM_registerMenuCommand("打开 OCS Plus 搭档", () => show(true));
     GM_registerMenuCommand("恢复搭档窗口布局", layout.reset);
-    GM_addValueChangeListener(logChanged, () => {
+    function loadWaiting() {
+      waiting.clear();
+      for (const record of readRecords()) if (canAdopt(record)) waiting.set(record.id, record.reviewUntil);
+      updateBadge();
+      updateClocks();
+    }
+    GM_addValueChangeListener(logChanged, (_key, _old, change) => {
+      if (change?.id) {
+        if (change.until > Date.now()) waiting.set(change.id, change.until);
+        else waiting.delete(change.id);
+        updateBadge();
+        if (waiting.size && !tick) tick = setInterval(updateClocks, 1e3);
+      } else loadWaiting();
       if (queuedRefresh || panel.hidden || tab !== "log") return;
       queuedRefresh = true;
       requestAnimationFrame(() => {
@@ -5124,6 +5557,7 @@ ${performance.timeOrigin}
     GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
       if (remote) updateConnection();
     });
+    loadWaiting();
     updateConnection();
   }
 
