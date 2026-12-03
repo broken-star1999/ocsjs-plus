@@ -125,6 +125,17 @@ exports.bank = async ({ page, fromOriginal, fromCompanion, nativeAsk }) => {
 exports.images = async ({ page, panel, pane, inFrame, nativeAsk, fromCompanion, png, config }) => {
 	const gif = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==';
 	const title = '两图重查 [图片1]';
+	const waitForRetries = (count) =>
+		page.waitForFunction(
+			({ title, count }) => {
+				const completed = Object.entries(localStorage)
+					.filter(([key]) => key.startsWith('fixture.plus-companion.companion.record:'))
+					.map(([, value]) => JSON.parse(value))
+					.filter((record) => record.title === title && record.via === 'manual' && record.status === 'done');
+				return completed.length === count;
+			},
+			{ title, count }
+		);
 	const q = {
 		title,
 		type: 'single',
@@ -144,16 +155,11 @@ exports.images = async ({ page, panel, pane, inFrame, nativeAsk, fromCompanion, 
 	assert.ok(record.imageRetryUntil > record.started && record.retry);
 	assert.ok(!JSON.stringify(record).includes('base64,'));
 	await pane.getByRole('button', { name: '用原图重查' }).click();
+	await waitForRetries(1);
 	await pane
 		.locator('.result')
 		.getByText(/已找到答案/)
 		.waitFor();
-	assert.equal(
-		await fromCompanion(
-			'GM_listValues().filter(key => key.startsWith("companion.record:")).map(key => GM_getValue(key)).filter(r => r.title === "两图重查 [图片1]" && r.via === "manual").length'
-		),
-		1
-	);
 	await page.frameLocator('iframe').getByText('嵌入题目').waitFor();
 	await page.locator('iframe[src="/frame"]').evaluate((node) => node.remove());
 	await pane.getByRole('button', { name: '用原图重查' }).click();
@@ -169,6 +175,8 @@ exports.images = async ({ page, panel, pane, inFrame, nativeAsk, fromCompanion, 
 		.getByLabel('图片 1')
 		.setInputFiles({ name: 'z.gif', mimeType: 'image/gif', buffer: Buffer.from(gif.split(',')[1], 'base64') });
 	await submit.click();
+	await dialog.waitFor({ state: 'hidden' });
+	await waitForRetries(2);
 	await pane
 		.locator('.result')
 		.getByText(/已找到答案/)
