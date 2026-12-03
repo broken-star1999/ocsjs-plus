@@ -29,6 +29,7 @@ export interface Settings {
 	subjective: AISubjectiveRule;
 	subjectiveModel: string;
 	imageInput: boolean;
+	bridgeWaitSeconds: number;
 	reviewSeconds: number;
 	bankFirst: boolean;
 	banks: Bank[];
@@ -45,6 +46,7 @@ const defaults: Settings = {
 	subjective: 'manual',
 	subjectiveModel: '',
 	imageInput: false,
+	bridgeWaitSeconds: 120,
 	reviewSeconds: 0,
 	bankFirst: false,
 	banks: []

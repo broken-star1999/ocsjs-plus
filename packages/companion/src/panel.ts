@@ -19,7 +19,20 @@ import { Settings, pairingSecret, readSecret, readSettings, settingsKey, updateS
 import { createStrategyView } from './strategy-view';
 import { companionRelease, createUpdateSection } from './updates';
 import { attachWindowLayout } from './window-layout';
-import { area, badge, button, check, copyText, el, errorMessage, field, icon, pageHeading, select } from './ui';
+import {
+	area,
+	badge,
+	button,
+	check,
+	copyText,
+	el,
+	errorMessage,
+	field,
+	icon,
+	numberInput,
+	pageHeading,
+	select
+} from './ui';
 import style from './panel.css';
 
 const tabs = [
@@ -349,7 +362,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			'primary',
 			async () => {
 				try {
-					const data = createOCSConfig(pairingSecret());
+					const data = createOCSConfig(pairingSecret(), readSettings().bridgeWaitSeconds);
 					await copyText(data);
 					refresh();
 					announce('已复制，打开原版 OCS 的题库配置并粘贴。');
@@ -384,7 +397,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			el('div', 'actions', copyConfig, show)
 		);
 		if (showConfig) {
-			const config = area(createOCSConfig(pairingSecret()), '', 5);
+			const config = area(createOCSConfig(pairingSecret(), settings.bridgeWaitSeconds), '', 5);
 			config.readOnly = true;
 			config.spellcheck = false;
 			config.className = 'code';
@@ -395,6 +408,13 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		toggle.control.onchange = () => {
 			updateSettings((current) => ({ ...current, enabled: toggle.control.checked }));
 			refresh();
+		};
+		const wait = numberInput(settings.bridgeWaitSeconds, 10, 180);
+		wait.required = true;
+		wait.onchange = () => {
+			if (!wait.reportValidity() || !Number.isInteger(wait.valueAsNumber)) return;
+			updateSettings((current) => ({ ...current, bridgeWaitSeconds: wait.valueAsNumber }));
+			if (showConfig) refresh();
 		};
 		const setupStep = (done: boolean, name: string, hint: string, action?: HTMLElement) =>
 			el('li', done ? 'complete' : '', el('div', 'grow', el('strong', '', name), el('p', 'muted', hint)), action);
@@ -428,10 +448,10 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				'section',
 				'card receiver',
 				toggle.view,
-				el(
-					'p',
-					'muted',
-					'新版题库配置跟随原版「搜题最大耗时」，默认 120 秒，最高 180 秒。升级后重新复制并导入配置即可生效。'
+				field(
+					'备用搜题时限（秒）',
+					wait,
+					'脚本管理器隔离原版设定时使用。默认 120 秒。若改过原版「搜题最大耗时」，在此填相同的秒数后重新复制题库配置。'
 				),
 				el(
 					'details',
