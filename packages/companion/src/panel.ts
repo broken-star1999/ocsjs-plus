@@ -6,6 +6,7 @@ import { createOCSConfig } from './bridge';
 import {
 	Candidate,
 	JobRecord,
+	canAdopt,
 	clearRecords,
 	createJobs,
 	lastBridge,
@@ -38,6 +39,21 @@ const types = [
 	['completion', '填空或简答']
 ] as [string, string][];
 const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const sessionTime = new Intl.DateTimeFormat('zh-CN', {
+	month: 'numeric',
+	day: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit'
+});
+
+function readFileImage(file: File): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(String(reader.result));
+		reader.onerror = () => reject(new Error('无法读取所选图片。'));
+		reader.readAsDataURL(file);
+	});
+}
 
 function selectedText() {
 	const frame = document.activeElement;
@@ -55,8 +71,16 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	const notice = el('div', 'notice');
 	notice.setAttribute('role', 'status');
 	notice.hidden = true;
-	const launcher = button('', 'launcher', () => show(true));
-	launcher.append(el('span', 'logo'), el('span', 'launcher-label', '搭档'));
+	const waiting = new Map<string, number>();
+	let newerVersion: string | undefined;
+	const reviewBadge = el('span', 'review-count');
+	reviewBadge.hidden = true;
+	const launcher = button('', 'launcher', () => {
+		const first = waitingIds()[0];
+		if (first) openReview(first);
+		show(true);
+	});
+	launcher.append(el('span', 'logo'), el('span', 'launcher-label', '搭档'), reviewBadge);
 	launcher.setAttribute('aria-label', '打开 OCS Plus 搭档');
 	const panel = el('aside', 'panel');
 	panel.setAttribute('aria-label', 'OCS Plus 搭档');
@@ -83,7 +107,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		version.setAttribute('aria-label', version.title);
 		version.classList.toggle('available', !!newer);
 		launcher.classList.toggle('update-available', !!newer);
-		launcher.title = newer ? '搭档有新版本 v' + newer : '打开 OCS Plus 搭档';
+		newerVersion = newer;
+		updateBadge();
 	});
 	const head = el(
 		'header',
@@ -103,10 +128,13 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	} else root.append(el('style', '', style));
 	root.append(launcher, panel);
 	document.documentElement.append(host);
-	const layout = attachWindowLayout(panel, head, launcher);
+	const layout = attachWindowLayout(panel, head, launcher, updateBadge);
 	let tab: Tab = 'connect';
 	let activeRecord = '';
-	let reviewOnly = false;
+	let recordFilter: 'all' | 'live' | 'review' | 'error' = 'all';
+	let sessionFilter = '';
+	const unavailableImages = new Set<string>();
+	let tick: ReturnType<typeof setInterval> | undefined;
 	let timer: ReturnType<typeof setTimeout>;
 	let pending = false;
 	let queuedRefresh = false;
@@ -126,6 +154,55 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		models: createModelsView({ refresh, announce }),
 		strategy: createStrategyView({ refresh, announce })
 	};
+
+	function waitingIds() {
+		return [...waiting]
+			.filter(([, until]) => until > Date.now())
+			.sort((a, b) => a[1] - b[1])
+			.map(([id]) => id);
+	}
+	function updateBadge() {
+		const count = waitingIds().length;
+		reviewBadge.hidden = !count;
+		reviewBadge.textContent = String(count);
+		const label = launcher.classList.contains('minimized') ? '还原 OCS Plus 搭档' : '打开 OCS Plus 搭档';
+		launcher.title = count
+			? '有 ' + count + ' 道题可回传，打开最先到期的一题'
+			: newerVersion
+			? '搭档有新版本 v' + newerVersion
+			: label + '，可拖动';
+		launcher.setAttribute('aria-label', count ? launcher.title : label);
+	}
+	function openReview(id: string) {
+		activeRecord = id;
+		sessionFilter = '';
+		recordFilter = 'live';
+		go('log');
+	}
+	function updateClocks() {
+		const now = Date.now();
+		let expired = false;
+		for (const [id, until] of waiting)
+			if (until <= now) {
+				waiting.delete(id);
+				expired = true;
+			}
+		if (expired) updateBadge();
+		const clocks =
+			!panel.hidden && tab === 'log' ? Array.from(content.querySelectorAll<HTMLElement>('[data-until]')) : [];
+		for (const clock of clocks) {
+			const remaining = Math.max(0, Math.ceil((Number(clock.dataset.until) - now) / 1000));
+			clock.textContent = remaining + ' 秒';
+			if (!remaining) expired = true;
+		}
+		if (expired && !panel.hidden && tab === 'log') refresh();
+		else if (waiting.size || clocks.length) {
+			if (!tick) tick = setInterval(updateClocks, 1000);
+		} else {
+			clearInterval(tick);
+			tick = undefined;
+		}
+	}
 
 	function show(open: boolean) {
 		panel.hidden = !open;
@@ -191,6 +268,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		content.scrollTop = previousScroll;
 		const history = content.querySelector('.history');
 		if (history && historyScroll !== undefined) history.scrollTop = historyScroll;
+		updateClocks();
 	}
 
 	async function copy(value: string, success: string) {
@@ -200,6 +278,59 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 		} catch (error) {
 			announce(errorMessage(error), true);
 		}
+	}
+
+	function attachRetryImages(count: number, retry: (images: string[]) => void) {
+		const dialog = el('dialog', 'image-dialog');
+		dialog.setAttribute('aria-label', '重新附图查题');
+		const submit = button('开始重查', 'primary');
+		submit.disabled = true;
+		const files: (File | undefined)[] = Array(count).fill(undefined);
+		const message = el('p', 'muted');
+		message.setAttribute('role', 'status');
+		dialog.append(el('h3', '', '重新附图查题'), el('p', 'muted', '按原题图片编号选择文件。'));
+		for (let index = 0; index < count; index++) {
+			const input = el('input');
+			input.type = 'file';
+			input.accept = 'image/png,image/jpeg,image/webp,image/gif';
+			dialog.append(field('图片 ' + (index + 1), input));
+			input.onchange = () => {
+				const file = input.files?.[0];
+				const oversized = file && file.size > 5_000_000;
+				files[index] = oversized ? undefined : file;
+				if (oversized) input.value = '';
+				message.textContent = oversized ? '每张图片最多 5 MB，请重新选择。' : '';
+				submit.disabled = !files.every(Boolean);
+			};
+		}
+		submit.onclick = async () => {
+			if (!files.every((file): file is File => Boolean(file))) return;
+			submit.disabled = true;
+			try {
+				const data = await Promise.all(files.map(readFileImage));
+				if (!dialog.open) return;
+				retry(data);
+				dialog.close();
+			} catch (error) {
+				message.textContent = errorMessage(error);
+				submit.disabled = false;
+			}
+		};
+		dialog.append(
+			message,
+			el(
+				'div',
+				'actions',
+				submit,
+				button('取消', 'quiet', () => dialog.close())
+			)
+		);
+		dialog.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape') event.stopPropagation();
+		});
+		dialog.onclose = () => dialog.remove();
+		root.append(dialog);
+		dialog.showModal();
 	}
 
 	function connectView(settings: Settings) {
@@ -298,6 +429,11 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				'card receiver',
 				toggle.view,
 				el(
+					'p',
+					'muted',
+					'新版题库配置跟随原版「搜题最大耗时」，默认 120 秒，最高 180 秒。升级后重新复制并导入配置即可生效。'
+				),
+				el(
 					'details',
 					'help',
 					el('summary', '', '为什么原版显示“连接失败”？'),
@@ -365,12 +501,7 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			}
 			try {
 				for (const image of files) {
-					const url = await new Promise<string>((resolve, reject) => {
-						const reader = new FileReader();
-						reader.onload = () => resolve(String(reader.result));
-						reader.onerror = () => reject(new Error('无法读取所选图片。'));
-						reader.readAsDataURL(image);
-					});
+					const url = await readFileImage(image);
 					const number = Math.max(0, ...selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]))) + 1;
 					const marker = `[图片${number}]`;
 					selection.images.push({ marker, url });
@@ -426,7 +557,8 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 				const question = await prepareManualQuestion(selection, type, options, settings.imageInput);
 				const finished = jobs.manual(question);
 				activeRecord = '';
-				reviewOnly = false;
+				recordFilter = 'all';
+				sessionFilter = '';
 				go('log');
 				await finished;
 			} catch (error) {
@@ -516,9 +648,12 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 					'div',
 					'actions',
 					button('复制候选', 'quiet', () => copy(entry.answer!, '已复制候选答案。')),
-					Boolean(record.reviewUntil && record.reviewUntil > Date.now() && entry.handoff) &&
+					canAdopt(record) &&
+						Boolean(entry.handoff) &&
 						button('采用并回传', 'secondary', () => {
 							jobs.act({ id: record.id, kind: 'adopt', candidate: index });
+							activeRecord = waitingIds().find((id) => id !== record.id) || '';
+							if (!activeRecord && recordFilter === 'live') recordFilter = 'all';
 						})
 				)
 			);
@@ -527,14 +662,29 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 
 	function recordsView() {
 		const records = readRecords();
-		const review = records.filter((record) => record.status === 'review');
-		const visible = reviewOnly ? review : records;
+		const sessions = new Map<string, { label: string; started: number }>();
+		for (const record of records) {
+			const id = record.session?.id || 'legacy';
+			sessions.set(id, { label: record.session?.label || '较早版本的记录', started: record.started });
+		}
+		if (sessionFilter && !sessions.has(sessionFilter)) sessionFilter = '';
+		const group = sessionFilter
+			? records.filter((record) => (record.session?.id || 'legacy') === sessionFilter)
+			: records;
+		const subsets = {
+			all: group,
+			live: group.filter(canAdopt).sort((a, b) => a.reviewUntil! - b.reviewUntil!),
+			review: group.filter((record) => record.status === 'review'),
+			error: group.filter((record) => record.status === 'error')
+		};
+		const visible = subsets[recordFilter];
 		const current = visible.find((record) => record.id === activeRecord) || visible[0];
 		const clear = button('清除记录', 'quiet', () => {
 			if (confirm('清除搭档中已结束的搜题记录？')) {
 				clearRecords();
 				activeRecord = '';
-				reviewOnly = false;
+				recordFilter = 'all';
+				sessionFilter = '';
 				expanded = new Set();
 				refresh();
 			}
@@ -553,21 +703,52 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			);
 			return view;
 		}
+		const session = select(
+			[
+				['', '所有作业与页面'],
+				...Array.from(sessions, ([id, entry]): [string, string] => [
+					id,
+					entry.label + ' · ' + sessionTime.format(entry.started)
+				])
+			],
+			sessionFilter
+		);
+		session.onchange = () => {
+			sessionFilter = session.value;
+			activeRecord = '';
+			refresh();
+		};
+		const tokens = group.flatMap((record) =>
+			record.candidates.flatMap((entry) => (entry.tokens === undefined ? [] : [entry.tokens]))
+		);
+		view.append(
+			field('作业与页面', session),
+			el(
+				'small',
+				'muted session-stats',
+				group.length +
+					' 条查询' +
+					(tokens.length
+						? ' · 模型已报告 ' + tokens.reduce((sum, n) => sum + n, 0).toLocaleString('zh-CN') + ' token'
+						: '')
+			)
+		);
 		const filters = el('div', 'record-filters');
-		for (const onlyReview of [false, true]) {
-			const filter = button(onlyReview ? '待核对' : '全部', 'filter', () => {
-				reviewOnly = onlyReview;
+		const names = { all: '全部', live: '可回传', review: '待核对', error: '未完成' } as const;
+		for (const id of Object.keys(names) as (keyof typeof names)[]) {
+			const filter = button(names[id], 'filter', () => {
+				recordFilter = id;
 				content.querySelector('.history')?.scrollTo(0, 0);
 				refresh();
 				content.querySelector<HTMLButtonElement>('.filter[aria-pressed="true"]')?.focus({ preventScroll: true });
 			});
-			filter.append(el('span', 'count', String(onlyReview ? review.length : records.length)));
-			filter.setAttribute('aria-pressed', String(onlyReview === reviewOnly));
+			filter.append(el('span', 'count', String(subsets[id].length)));
+			filter.setAttribute('aria-pressed', String(id === recordFilter));
 			filters.append(filter);
 		}
 		view.append(filters);
 		if (!current) {
-			view.append(el('div', 'empty', icon('log'), el('h3', '', '当前没有待核对的题目')));
+			view.append(el('div', 'empty', icon('log'), el('h3', '', '当前没有' + names[recordFilter] + '的题目')));
 			return view;
 		}
 		const rows = el('div', 'history');
@@ -626,21 +807,52 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 			result.append(
 				badge(`一致 ${current.vote.count} / ${current.vote.total} · 阈值 ${current.vote.threshold}%`, 'violet')
 			);
-		if (live && current.reviewUntil)
-			result.append(
-				el('p', 'review-note', `原版仍在等待，可在 ${timeFormat.format(current.reviewUntil)} 前选一份候选。`)
-			);
+		if (current.decision && current.decision !== current.message)
+			result.append(el('p', 'muted', '模型采用依据 · ' + current.decision));
+		if (live) {
+			const clock = el('strong');
+			clock.dataset.until = String(current.reviewUntil || current.deadline);
+			result.append(el('p', 'review-note', current.reviewUntil ? '原版仍在等待，可回传 ' : '整题剩余 ', clock));
+		} else if (current.status === 'review') {
+			result.append(el('p', 'review-note', '本次查询已结束，可查看或复制候选。'));
+		}
 		const actions = el('div', 'actions');
+		const next = waitingIds().find((id) => id !== current.id);
+		if (next) actions.append(button('下一道可回传', 'secondary', () => openReview(next)));
 		if (live) actions.append(button('跳过本题', 'quiet', () => jobs.act({ id: current.id, kind: 'skip' })));
-		if (!live && current.retry)
-			actions.append(
-				button('重新查题', 'quiet', () => {
-					activeRecord = '';
-					reviewOnly = false;
-					jobs.manual(current.retry!).catch((error) => announce(errorMessage(error), true));
-					refresh();
-				})
-			);
+		if (!live && current.retry) {
+			const resetFilter = () => {
+				activeRecord = '';
+				recordFilter = 'all';
+			};
+			const retry = (images?: string[]) => {
+				resetFilter();
+				jobs
+					.manual({ ...current.retry!, images }, current.session)
+					.catch((error) => announce(errorMessage(error), true));
+				refresh();
+			};
+			if (!current.imageCount) actions.append(button('重新查题', 'quiet', () => retry()));
+			else {
+				if (!unavailableImages.has(current.id) && jobs.canRetryImage(current)) {
+					const cached = button('用原图重查', 'secondary', async () => {
+						cached.disabled = true;
+						const id = await jobs.retryImage(current.id);
+						if (id) {
+							resetFilter();
+							activeRecord = id;
+							refresh();
+						} else {
+							unavailableImages.add(current.id);
+							refresh();
+							announce('原图缓存已释放，请按原顺序重新附图。', true);
+						}
+					});
+					actions.append(cached);
+				}
+				actions.append(button('重新附图查题', 'quiet', () => attachRetryImages(current.imageCount, retry)));
+			}
+		}
 		if (actions.childElementCount) result.append(actions);
 		if (current.banks.length)
 			result.append(
@@ -671,7 +883,19 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	});
 	GM_registerMenuCommand('打开 OCS Plus 搭档', () => show(true));
 	GM_registerMenuCommand('恢复搭档窗口布局', layout.reset);
-	GM_addValueChangeListener(logChanged, () => {
+	function loadWaiting() {
+		waiting.clear();
+		for (const record of readRecords()) if (canAdopt(record)) waiting.set(record.id, record.reviewUntil!);
+		updateBadge();
+		updateClocks();
+	}
+	GM_addValueChangeListener(logChanged, (_key, _old, change) => {
+		if (change?.id) {
+			if (change.until > Date.now()) waiting.set(change.id, change.until);
+			else waiting.delete(change.id);
+			updateBadge();
+			if (waiting.size && !tick) tick = setInterval(updateClocks, 1000);
+		} else loadWaiting();
 		if (queuedRefresh || panel.hidden || tab !== 'log') return;
 		queuedRefresh = true;
 		requestAnimationFrame(() => {
@@ -686,5 +910,6 @@ export function mountPanel(jobs: ReturnType<typeof createJobs>) {
 	GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
 		if (remote) updateConnection();
 	});
+	loadWaiting();
 	updateConnection();
 }

@@ -10,6 +10,8 @@ module.exports = async (page, panel, fromCompanion) => {
 	const manual = section.getByRole('button', { name: '检查更新' });
 	const auto = section.getByRole('checkbox', { name: /自动检查新版本/ });
 	const newer = inc(version, 'patch');
+	const stable = version.includes('-') ? '0.1.8' : version;
+	const initialStatus = stable === version ? '已是最新版本' : '公开版本为 v' + stable;
 	const response = (release, namespace = ns) =>
 		fromCompanion(
 			`globalThis.updateFixture = ${JSON.stringify({
@@ -22,7 +24,7 @@ module.exports = async (page, panel, fromCompanion) => {
 	const calls = () => fromCompanion('updateRequests.length');
 
 	await panel.getByRole('button', { name: '查看搭档版本与更新' }).click();
-	await section.getByText('已是最新版本', { exact: true }).waitFor();
+	await section.getByText(initialStatus, { exact: true }).waitFor();
 	assert.deepEqual(await fromCompanion('updateRequests'), [
 		{ method: 'GET', url: channel + '.meta.js', anonymous: true }
 	]);
@@ -46,9 +48,9 @@ module.exports = async (page, panel, fromCompanion) => {
 	await manual.click();
 	await section.getByText(/更新来源与当前脚本不符/).waitFor();
 	assert.equal(await section.getByRole('link').count(), 0);
-	await response(version);
+	await response(stable);
 	await manual.click();
-	await section.getByText('已是最新版本', { exact: true }).waitFor();
+	await section.getByText(initialStatus, { exact: true }).waitFor();
 	await auto.check();
 	assert.equal(await calls(), 4, 'A manual retry bypasses the interval, switching auto on reuses the result.');
 	await panel.getByRole('button', { name: '接入', exact: true }).click();

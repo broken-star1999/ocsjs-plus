@@ -61,7 +61,12 @@ function resize(rect: Rect, edge: string, dx: number, dy: number): Rect {
 	return { x, y, width, height };
 }
 
-export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launcher: HTMLButtonElement) {
+export function attachWindowLayout(
+	panel: HTMLElement,
+	head: HTMLElement,
+	launcher: HTMLButtonElement,
+	updateLauncher: () => void
+) {
 	const read = (): Layout => GM_getValue(key, {}) || {};
 	const layout = read();
 	let panelRect = point(layout.panel) ? layout.panel : undefined;
@@ -126,8 +131,7 @@ export function attachWindowLayout(panel: HTMLElement, head: HTMLElement, launch
 			position(panel, fit({ ...panelRect, width, height }, 0, 0));
 		}
 		launcher.classList.toggle('minimized', Boolean(mini));
-		launcher.setAttribute('aria-label', mini ? '还原 OCS Plus 搭档' : '打开 OCS Plus 搭档');
-		launcher.title = mini ? '点击还原搭档，可拖动贴边' : '打开搭档，可拖动';
+		updateLauncher();
 		const p = mini || launcherPoint;
 		if (p && !launcher.hidden) {
 			const { width, height } = launcher.getBoundingClientRect();

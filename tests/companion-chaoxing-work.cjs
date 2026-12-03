@@ -21,7 +21,7 @@ const sampleAnswers = [
 	['B'],
 	['3', '4'],
 	['停止', '通行'],
-	['60'],
+	['i < n'],
 	['6'],
 	['2 5'],
 	['1'],
@@ -205,8 +205,64 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 	}
 }
 
+async function replayMatching({ browser, origin, storageState, installUserscripts }) {
+	const context = await browser.newContext({ storageState, bypassCSP: true, serviceWorkers: 'block' });
+	try {
+		const box = '<div class="selectBox"><ul><li data="A"><a>甲</a></li><li data="B"><a>乙</a></li></ul></div>';
+		const html =
+			'<!doctype html><meta charset="utf-8"><title>连线回放</title><main class="fanyaMarking TiMu">' +
+			'<article class="fanyaMarking_left"><div class="mark_table"><div class="whiteDiv"><div class="questionLi">' +
+			'<h3 class="mark_name">1. <span>(连线题)</span> 连线回放</h3><input type="hidden" name="answertype1" id="answertype1" value="11">' +
+			'<div class="stem_answer"><div class="line_wid_half fl">首项：乙，次项：甲</div><div class="line_wid_half fr">A 甲，B 乙</div>' +
+			'<div class="line_answer"><input name="answer1"><input name="answer2"></div><div class="line_answer_ct">' +
+			box.repeat(2) +
+			'</div></div></div></div></div></article></main><script>' +
+			'document.addEventListener("click", e => {const item=e.target.closest("li[data]"); if(!item)return;' +
+			'const i=[...document.querySelectorAll(".selectBox")].indexOf(item.closest(".selectBox"));' +
+			'document.querySelectorAll(".line_answer input")[i].value=item.getAttribute("data")});</script>';
+		const url = origin + workPath;
+		await context.route('**/*', (route) =>
+			route.request().url() === url
+				? route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+				: route.abort()
+		);
+		const page = await context.newPage();
+		const cdp = await context.newCDPSession(page);
+		await cdp.send('Page.enable');
+		await page.addInitScript(() => {
+			localStorage.setItem('fixture.original-ocs.common.settings.period', '1');
+			localStorage.setItem('fixture.original-ocs.common.settings.enableQuestionCaches', 'false');
+		});
+		await installUserscripts(cdp);
+		await page.goto(url);
+		try {
+			await page.waitForFunction(
+				() => Array.from(document.querySelectorAll('.line_answer input'), (el) => el.value).join(',') === 'B,A',
+				undefined,
+				{ timeout: 25000 }
+			);
+		} catch (error) {
+			const detail = await page.evaluate(async () => ({
+				records: Object.entries(localStorage)
+					.filter(([k]) => k.startsWith('fixture.plus-companion.companion.record:'))
+					.map(([, v]) => JSON.parse(v))
+					.filter((r) => r.type === 'line')
+					.map((r) => [r.title, r.answer, r.message]),
+				results: (
+					await globalThis.OCS.CommonProject.scripts.workResults.methods.getResults()
+				).map((r) => [r.question, r.resolved, r.finish, r.error])
+			}));
+			throw new Error('Matching replay did not fill both controls: ' + JSON.stringify(detail), { cause: error });
+		}
+		console.log('Original Chaoxing homework worker selected both native matching controls in order.');
+	} finally {
+		await context.close();
+	}
+}
+
 module.exports = async (options) => {
 	await replay(options, path.join(directory, 'sample.html'), sample);
+	await replayMatching(options);
 	const local = path.join(directory, 'local', 'chapter-8.html');
 	const replies = path.join(directory, 'local', 'chapter-8-replies.json');
 	if (existsSync(local) || existsSync(replies)) await replay(options, local, JSON.parse(readFileSync(replies, 'utf8')));
