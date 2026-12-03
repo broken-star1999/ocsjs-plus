@@ -193,12 +193,16 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 	};
 }
 
-export function createOCSConfig(secret: string): string {
+export function createOCSConfig(secret: string, fallbackSeconds: number): string {
+	const timeout =
+		Number.isInteger(fallbackSeconds) && fallbackSeconds >= 10 && fallbackSeconds <= 180
+			? fallbackSeconds * 1000
+			: 120_000;
 	const parameters = [
 		JSON.stringify(secret),
 		JSON.stringify(address),
 		JSON.stringify(channel),
-		120_000,
+		timeout,
 		localTransport.toString()
 	];
 	return JSON.stringify(

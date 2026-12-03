@@ -85,6 +85,42 @@ exports.budget = async ({ page, fromOriginal, fromCompanion, nativeAsk, question
 	);
 };
 
+exports.fallbackBudget = async ({ page, panel, fromCompanion, question }) => {
+	const getButton = (name) => panel.getByRole('button', { name, exact: true });
+	await getButton('接入').click();
+	const fallback = panel.getByLabel('备用搜题时限（秒）', { exact: true });
+	assert.equal(await fallback.inputValue(), '120');
+	await fallback.fill('171');
+	await fallback.press('Tab');
+	await getButton('复制题库配置').click();
+	const config = await fromCompanion('clipboardFixture');
+	const title = '脚本管理器隔离下的时限';
+	const answer = await page.evaluate(
+		async ({ config, query }) => {
+			const original = globalThis.OCS;
+			const getValue = globalThis.GM_getValue;
+			const wrapper = original.AnswerWrapperParser.from(config);
+			let pending;
+			try {
+				globalThis.OCS = undefined;
+				globalThis.GM_getValue = undefined;
+				pending = original.defaultAnswerWrapperHandler(wrapper, query);
+			} finally {
+				globalThis.OCS = original;
+				globalThis.GM_getValue = getValue;
+			}
+			return (await pending)[0].results[0]?.answer;
+		},
+		{ config, query: question(title) }
+	);
+	assert.equal(answer, 'B');
+	const { deadline, started } = await fromCompanion(stored(title));
+	assert.ok(deadline - started > 168500 && deadline - started <= 169500);
+	await fallback.fill('120');
+	await fallback.press('Tab');
+	console.log('The exported 171 s fallback works when the original script globals are isolated.');
+};
+
 exports.review = async ({ panel, pane, inFrame, question, nativeAsk, config }) => {
 	await panel.getByRole('button', { name: '最小化搭档面板' }).click();
 	const second = inFrame(nativeAsk(question('另一道需核对题'), { config }));

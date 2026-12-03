@@ -497,6 +497,7 @@ async function run() {
 		console.log('Original online search and compatible text completion work; no HTML is handed to the native editor.');
 
 		await openPanel.click();
+		await betaChecks.fallbackBudget({ page, panel, fromCompanion, question });
 		await button('策略').click();
 		await button('联合答题').click();
 		const add = panel.getByLabel('添加参与模型');
