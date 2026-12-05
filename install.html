@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="安装 OCS Plus 搭档版或整合版，查看接入指南和版本记录。" data-en-content="Install OCS Plus Companion or Integrated and find the setup guides and release history.">
+  <meta name="theme-color" content="#fcfbff">
+  <title data-en="Install · OCS Plus">安装 · OCS Plus</title>
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./app.js?v=3" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-en="Skip to content">跳到主要内容</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="./" data-local class="brand"><span class="brand-mark" aria-hidden="true"></span>OCS Plus</a>
+      <nav aria-label="页面导航" data-en-label="Page navigation">
+        <a href="./#features" data-local data-en="Features">功能</a>
+        <a href="./#workflow" data-local data-en="How it works">使用流程</a>
+        <a href="./#help" data-local data-en="FAQ">常见问题</a>
+        <a href="https://github.com/broken-star1999/ocsjs-plus">GitHub</a>
+        <a id="language" class="lang" href="?lang=en" hreflang="en" lang="en">English</a>
+        <a class="button primary nav-install" href="./install.html" data-local aria-current="page" data-en="Install">安装</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="download wrap" id="main">
+    <div class="download-heading">
+      <h1 data-en="Install OCS Plus">安装 OCS Plus</h1>
+      <p data-en="Enable Tampermonkey, ScriptCat, or another compatible userscript manager, then choose the edition that fits your setup.">先启用油猴、脚本猫或其他兼容的脚本管理器，再按你现在的使用方式选一个版本。</p>
+    </div>
+    <div class="editions">
+      <article class="edition edition-featured">
+        <h2 data-en="Companion edition">搭档版</h2>
+        <p class="edition-fit" data-en="For people who already use official OCS.">适合已经在用官方 OCS 的用户。</p>
+        <p data-en="Keep official OCS and add the Companion. Copy the Companion's question-bank configuration into official OCS, then try an online search to check the connection.">保留原版，另装搭档。把搭档生成的题库配置导入原版 OCS，再用在线搜题试查一次。</p>
+        <div class="action-row">
+          <a class="button primary" id="companion-installer" href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" data-en="Install Companion">安装搭档版</a>
+          <a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md" data-en="Setup guide">接入指南</a>
+        </div>
+        <details class="manual">
+          <summary data-en="Manual installation link">手动安装地址</summary>
+          <div class="copy-field"><input id="companion-url" type="url" readonly aria-label="搭档版安装地址" data-en-label="Companion installation URL" value="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js"><button type="button" data-copy="companion-url" hidden data-en="Copy">复制</button></div>
+          <output class="copy-status" aria-live="polite"></output>
+        </details>
+        <a class="edition-release" href="https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v" data-en="Companion releases">搭档版发布记录</a>
+      </article>
+      <article class="edition">
+        <h2 data-en="Integrated edition">整合版</h2>
+        <p class="edition-fit" data-en="For people who want one script for their setup.">适合希望只装一个脚本的用户。</p>
+        <p data-en="Course-page support, question banks, and model settings come in one script. After installing, open a supported course page and configure your model provider.">课程适配、题库和模型设置都在一个脚本里。安装后，打开适配的课程页并配置模型服务。</p>
+        <div class="action-row">
+          <a class="button primary" id="integrated-installer" href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js" data-en="Install Integrated">安装整合版</a>
+          <a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/docs/usage.md" data-en="User guide">使用指南</a>
+        </div>
+        <details class="manual">
+          <summary data-en="Manual installation link">手动安装地址</summary>
+          <div class="copy-field"><input id="integrated-url" type="url" readonly aria-label="整合版安装地址" data-en-label="Integrated installation URL" value="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js"><button type="button" data-copy="integrated-url" hidden data-en="Copy">复制</button></div>
+          <output class="copy-status" aria-live="polite"></output>
+        </details>
+        <a class="edition-release" href="https://github.com/broken-star1999/ocsjs-plus/releases/latest" data-en="Latest Integrated release">整合版最新正式发布</a>
+      </article>
+    </div>
+    <p class="download-note" data-en="Use one OCS Plus edition on a course page. If you switch to Companion, disable the Integrated edition on that page and keep official OCS enabled.">同一课程页选择一种 OCS Plus 版本。切换到搭档版时，在该课程页停用整合版，并保持官方 OCS 启用。</p>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <div><p class="footer-brand">OCS Plus</p><p><span data-en="Maintained by">维护者</span> <a href="https://github.com/broken-star1999">broken-star1999</a><span class="separator" aria-hidden="true">·</span><a href="https://github.com/ocsjs/ocsjs" data-en="Based on OCS">基于 OCS</a><span class="separator" aria-hidden="true">·</span><a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/LICENSE">MIT</a></p></div>
+      <div class="text-links"><a href="./" data-local data-en="Project home">项目主页</a><a href="https://github.com/broken-star1999/ocsjs-plus/releases" data-en="Releases">版本记录</a><a href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Report an issue">问题反馈</a></div>
+    </div>
+  </footer>
+</body>
+</html>
