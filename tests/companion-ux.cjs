@@ -44,7 +44,10 @@ async function run() {
 			globalThis.GM_removeValueChangeListener = () => {};
 			globalThis.GM_registerMenuCommand = () => {};
 			globalThis.GM_setClipboard = () => {};
-			globalThis.GM_xmlhttpRequest = ({ onload }) => onload({ status: 404, responseText: '' });
+			globalThis.GM_xmlhttpRequest = ({ onload }) => {
+				if (globalThis.__mockMeta) return onload({ status: 200, responseText: globalThis.__mockMeta });
+				onload({ status: 404, responseText: '' });
+			};
 		});
 
 		await page.route('**/*', (route) =>
@@ -159,9 +162,45 @@ async function run() {
 		const after = await host.getByLabel('本机题库配置').inputValue();
 		assert.notEqual(before, after);
 
+		// 5. Update popup appears automatically on newer version, ignores persistently, and re-opens on manual check.
+		await page.evaluate(() => {
+			globalThis.__mockMeta =
+				'// ==UserScript==\n// @namespace https://github.com/broken-star1999/ocsjs-plus/companion\n// @version 9.9.9\n// ==/UserScript==';
+			globalThis.GM_setValue('companion.update.check', {});
+			document.dispatchEvent(new Event('visibilitychange'));
+		});
+		const updatePopup = host.getByRole('dialog', { name: '发现新版本' });
+		await updatePopup.waitFor();
+		await updatePopup.getByText('v9.9.9', { exact: true }).waitFor();
+		assert.match(
+			await updatePopup.getByRole('link', { name: '立即更新' }).getAttribute('href'),
+			/companion-dist\/ocs-plus-companion\.user\.js$/
+		);
+		assert.match(
+			await updatePopup.getByRole('link', { name: '更新说明' }).getAttribute('href'),
+			/\/releases\/tag\/companion-v9\.9\.9$/
+		);
+		if (process.env.OCS_UX_SCREENSHOTS) {
+			await page.waitForTimeout(260);
+			await updatePopup.screenshot({ path: path.join(process.env.OCS_UX_SCREENSHOTS, 'update-popup-light.png') });
+			await host.getByRole('button', { name: '切换外观主题', exact: true }).click();
+			await page.waitForTimeout(240);
+			await updatePopup.screenshot({ path: path.join(process.env.OCS_UX_SCREENSHOTS, 'update-popup-dark.png') });
+			await host.getByRole('button', { name: '切换外观主题', exact: true }).click();
+		}
+		await updatePopup.getByRole('button', { name: '忽略此版本', exact: true }).click();
+		assert.equal(await updatePopup.count(), 0);
+		assert.equal(await page.evaluate(() => globalThis.GM_getValue('companion.update.dismissed', '')), '9.9.9');
+		// Manual check re-shows the popup even if previously ignored.
+		await host.getByRole('button', { name: '接入', exact: true }).click();
+		await host.getByRole('button', { name: '检查更新', exact: true }).click();
+		await updatePopup.waitFor();
+		await updatePopup.getByRole('button', { name: '关闭更新提示', exact: true }).click();
+		assert.equal(await updatePopup.count(), 0);
+
 		assert.deepEqual(errors, []);
 		console.log(
-			'Companion UX checks passed: theme toggle, plan summary, Ctrl+V paste, compact connect, urgent review & vote grouping.'
+			'Companion UX checks passed: theme toggle, plan summary, Ctrl+V paste, compact connect, urgent review, vote grouping & update popup.'
 		);
 	} finally {
 		await browser.close();
