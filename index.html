@@ -3,135 +3,400 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="OCS Plus 为课程题目提供可配置的模型查询、候选答案和人工核对，可独立安装或接入原版 OCS。" data-en-content="OCS Plus adds configurable model queries, candidate answers, and manual review to OCS.">
-  <meta name="theme-color" content="#fcfbff">
-  <meta property="og:title" content="OCS Plus · 项目主页">
-  <meta property="og:description" content="在浏览器内查询题库和模型、比较候选答案，并在需要时人工核对。">
+  <title data-en="OCS Plus · Multi-model answers with human review">OCS Plus · 多模型作答与人工核对</title>
+  <meta name="description" content="OCS Plus 为 OCS 网课助手加上自定义题库、多模型投票、总结模型与人工核对。可单独安装整合版，也可作为搭档接入官方 OCS。" data-en-content="OCS Plus adds custom question banks, multi-model voting, summary models and human review to OCS. Install it standalone or as a companion for official OCS.">
+  <meta name="theme-color" content="#fbfaff">
+  <meta property="og:title" content="OCS Plus · 多模型作答与人工核对">
+  <meta property="og:description" content="自定义题库、多模型投票、总结模型与人工核对。开源 · MIT。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://broken-star1999.github.io/ocsjs-plus/">
-  <title data-en="OCS Plus · Project Homepage">OCS Plus · 项目主页</title>
-  <script src="./theme.js"></script>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script src="./app.js?v=3" defer></script>
+  <meta property="og:image" content="https://broken-star1999.github.io/ocsjs-plus/assets/companion-records.png">
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <script src="./theme.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script src="./app.js?v=5" defer></script>
 </head>
 <body>
   <a class="skip" href="#main" data-en="Skip to content">跳到主要内容</a>
-  <header class="site-header">
+
+  <header class="site-header" id="top">
     <div class="wrap header-inner">
-      <a href="./" class="brand" data-local><span class="brand-mark" aria-hidden="true"></span>OCS Plus</a>
-      <nav aria-label="页面导航" data-en-label="Page navigation">
+      <a href="./" class="brand" data-local aria-label="OCS Plus">
+        <img src="./assets/favicon.svg" alt="" width="28" height="28">
+        <span>OCS Plus</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="页面导航" data-en-label="Page navigation">
+        <a href="#how" data-en="How it works">工作原理</a>
         <a href="#features" data-en="Features">功能</a>
-        <a href="#workflow" data-en="How it works">使用流程</a>
-        <a href="#help" data-en="FAQ">常见问题</a>
-        <a href="https://github.com/broken-star1999/ocsjs-plus">GitHub</a>
-        <label class="theme-picker" hidden>
-          <span class="theme-mark" aria-hidden="true"></span>
-          <select id="theme" aria-label="色彩主题" data-en-label="Color theme">
-            <option value="system" data-en="System">跟随系统</option>
-            <option value="light" data-en="Light">浅色</option>
-            <option value="dark" data-en="Dark">深色</option>
-          </select>
-        </label>
-        <a id="language" class="lang" href="?lang=en" hreflang="en" lang="en">English</a>
-        <a class="button primary nav-install" href="./install.html" data-local data-en="Install">安装</a>
+        <a href="#install" data-en="Editions">两个版本</a>
+        <a href="#faq" data-en="FAQ">常见问题</a>
       </nav>
+      <div class="header-actions">
+        <a class="gh-link" href="https://github.com/broken-star1999/ocsjs-plus" aria-label="GitHub">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span class="gh-stars" data-stars hidden></span>
+        </a>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="主题">
+          <svg class="i-system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+          <svg class="i-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        </button>
+        <a id="language" class="lang-link" href="?lang=en" hreflang="en" lang="en">EN</a>
+        <a class="btn btn-primary btn-sm nav-cta" href="#install" data-en="Install">安装</a>
+        <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="菜单" data-en-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="hero wrap" aria-labelledby="title">
-      <div class="intro">
-        <p class="project-label" data-en="Open-source browser userscript">开源浏览器脚本</p>
-        <h1 id="title"><span data-en="Use your own models.">用自己的模型，</span> <span data-en="Review the answers.">核对课程题目。</span></h1>
-        <p class="intro-copy" data-en="OCS Plus brings question banks, model answers, and manual review into one browser workflow. Install it on its own or connect it to official OCS.">OCS Plus 把题库查询、模型作答和人工核对放进同一个浏览器流程。你可以单独安装，也可以接入官方 OCS。</p>
-        <div class="action-row" id="install">
-          <a class="button primary" href="./install.html" data-local data-en="Install OCS Plus">安装 OCS Plus</a>
-          <a class="button outline" href="#workflow" data-en="See how it works">了解使用流程</a>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="wrap hero-inner">
+        <div class="hero-copy reveal">
+          <a class="pill" href="https://github.com/broken-star1999/ocsjs-plus/releases" data-release-pill>
+            <span class="pill-dot"></span>
+            <span data-en="Open source · MIT">开源 · MIT</span>
+            <span class="pill-sep">/</span>
+            <span data-release data-en="See releases">查看版本记录</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </a>
+          <h1>
+            <span data-en="Let several models answer.">让多个模型一起作答，</span>
+            <span class="gradient-text" data-en="You make the final call.">分歧由你拍板。</span>
+          </h1>
+          <p class="lead" data-en="OCS Plus adds custom question banks, multi-model voting, summary models and human review to the OCS course assistant. Use the all-in-one script, or plug it into official OCS as a companion.">OCS Plus 为 OCS 网课助手加上自定义题库、多模型投票、总结模型与人工核对。可以单独安装整合版，也可以作为搭档接入官方 OCS。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#install">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              <span data-en="Install OCS Plus">安装 OCS Plus</span>
+            </a>
+            <a class="btn btn-ghost btn-lg" href="#how" data-en="How it works">看看怎么工作</a>
+          </div>
+          <ul class="providers" aria-label="支持的模型服务" data-en-label="Supported providers">
+            <li>DeepSeek</li><li>MiMo</li><li>OpenAI</li><li data-en="Any OpenAI-compatible API">任意 OpenAI 兼容接口</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="shot shot-back">
+            <img src="./assets/companion-strategy.png" width="536" height="672" alt="" loading="eager">
+          </div>
+          <div class="shot shot-front">
+            <img src="./assets/companion-records.png" width="462" height="740" alt="" loading="eager">
+          </div>
+          <div class="float-card fc-vote">
+            <span class="fc-label" data-en="Agreement">一致率</span>
+            <strong>3 / 4</strong>
+            <span class="meter"><i style="--v:75%"></i></span>
+          </div>
+          <div class="float-card fc-ok">
+            <span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+            <span data-en="Sent back to OCS">已回传给 OCS</span>
+          </div>
         </div>
       </div>
-      <figure class="product">
-        <div class="product-stage">
-          <a href="./assets/companion-records.png"><img src="./assets/companion-records.png" width="462" height="740" alt="OCS Plus 搭档版记录面板，显示候选答案、一致率与人工核对状态" data-en-alt="OCS Plus Companion history showing candidates, agreement, and review status"></a>
-        </div>
-        <figcaption data-en="Companion answer history · Screenshot from a browser test fixture">搭档版搜题记录 · 浏览器测试页截图</figcaption>
-      </figure>
     </section>
 
-    <section class="features wrap" id="features" aria-label="项目功能" data-en-label="Features">
-      <article><h2 data-en="Query your question banks">题库优先</h2><p data-en="Enable bank-first mode to check your question banks in order and use a model when they return no usable answer.">开启题库优先后，按顺序查询已启用的题库，找不到可用答案时再请模型作答。</p></article>
-      <article><h2 data-en="Compare candidates">比较候选</h2><p data-en="Ask once, repeat a request, or compare several models. See which answers agree and where they came from.">可以请求一次，也可以让同一模型多次作答或比较多个模型，查看各份候选及来源。</p></article>
-      <article><h2 data-en="Step in when needed">遇到分歧时核对</h2><p data-en="Keep the candidates when your rule calls for review, then choose whether to send one back.">按需要将分歧留给人工处理，在列表里选择候选并决定是否回传。</p></article>
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-en="How it works">工作原理</p>
+          <h2 data-en="What happens to one question">一道题经过了什么</h2>
+          <p data-en="Each step is optional and configurable. Use a single answer when you trust it, or bring in more models when you don't.">每一步都可开关、可配置。信得过就用一次回答，拿不准就多请几个模型。</p>
+        </div>
+
+        <ol class="pipeline reveal">
+          <li class="stage">
+            <span class="stage-num">01</span>
+            <span class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
+            <h3 data-en="Read the question">读取题目</h3>
+            <p data-en="Integrated reads the course page; Companion receives it from official OCS via a custom question bank.">整合版直接读取课程页；搭档版由官方 OCS 通过自定义题库传入。</p>
+          </li>
+          <li class="stage">
+            <span class="stage-num">02</span>
+            <span class="stage-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
+            <h3 data-en="Question bank first">题库优先</h3>
+            <p data-en="Check your enabled banks in order. Only ask a model when no usable answer comes back.">按顺序查询已启用的题库，查不到可用答案再交给模型。</p>
+          </li>
+          <li class="stage">
+            <span class="stage-num">03</span>
+            <span class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8.5l2.8 6.5M16 8.5l-2.8 6.5M8.5 7h7"/></svg></span>
+            <h3 data-en="Answer in parallel">多路作答</h3>
+            <p data-en="Repeat one model several times, or mix models. Every reply is recorded as a candidate.">同一模型多次作答，或多个模型一起答，每份回复都记录为候选。</p>
+          </li>
+          <li class="stage">
+            <span class="stage-num">04</span>
+            <span class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+            <h3 data-en="Vote or summarise">投票或总结</h3>
+            <p data-en="Adopt the answer once agreement reaches your threshold, or let a summary model decide.">一致率达到阈值即采用，或交给总结模型综合所有回答。</p>
+          </li>
+          <li class="stage stage-accent">
+            <span class="stage-num">05</span>
+            <span class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span>
+            <h3 data-en="Human review">人工核对</h3>
+            <p data-en="When they disagree, the candidates wait for you. Pick one and it is filled in.">出现分歧时，候选留给你挑，选定后回传并填写。</p>
+          </li>
+        </ol>
+      </div>
     </section>
 
-    <section class="workflow" id="workflow" aria-labelledby="workflow-title">
-      <div class="wrap workflow-inner">
-        <div class="workflow-copy">
-          <h2 id="workflow-title" data-en="What happens to a question?">一道题是怎么处理的？</h2>
-          <p data-en="In the Companion edition, official OCS reads the question and fills the result. The Companion handles lookup and review.">以搭档版为例，官方 OCS 负责读题和填写，搭档负责查找答案与核对候选。</p>
-          <ol class="steps">
-            <li><strong data-en="Receive the question">接收题目</strong><p data-en="OCS passes the question to the Companion through its custom question-bank interface.">原版 OCS 通过自定义题库接口把题目交给搭档。</p></li>
-            <li><strong data-en="Collect candidates">生成候选</strong><p data-en="The Companion queries a question bank or the configured models and records the replies.">按配置查题库或请求模型，记录返回的候选答案。</p></li>
-            <li><strong data-en="Review and send">核对并回传</strong><p data-en="If your rule calls for manual review, choose a candidate while OCS is still waiting.">需要人工核对时，在原版仍等待期间选择一个候选并回传。</p></li>
-          </ol>
+    <!-- DEMO -->
+    <section class="section section-tint" id="demo">
+      <div class="wrap demo-layout">
+        <div class="demo-copy reveal">
+          <p class="eyebrow" data-en="Try it">动手试试</p>
+          <h2 data-en="Disagreement? It's your call.">模型吵架了？你来定。</h2>
+          <p data-en="Four replies came back for this question, but only three agree — below the 100% threshold — so the question is held for review. Pick a candidate and send it back to OCS.">这道题收到 4 份回答，只有 3 份一致，没达到 100% 的阈值，于是留给人工核对。选一个候选，回传给 OCS 试试。</p>
+          <ul class="ticks">
+            <li data-en="Every candidate shows which model and which attempt it came from">每份候选都标明来自哪个模型、第几次作答</li>
+            <li data-en="Agreement only counts identical answers — it is not a probability of being right">一致率只统计相同答案的占比，不代表正确概率</li>
+            <li data-en="Offline demo: nothing on this page talks to a model">离线演示，本页不会调用任何模型</li>
+          </ul>
         </div>
-        <section class="demo" id="demo" aria-labelledby="demo-title">
-        <div class="demo-header">
-          <h2 id="demo-title" data-en="Companion demo">搭档版演示</h2>
-          <span class="state" id="demo-state" data-en="Awaiting review">等待人工核对</span>
-        </div>
-        <div class="demo-body">
-          <div class="example">
-            <p class="example-label" data-en="Sample question · Single choice">示例题 · 单选</p>
-            <p class="question" data-en="Which operation gives the length of a string?">哪个操作可取得字符串的长度？</p>
+
+        <div class="demo-card reveal" role="group" aria-labelledby="demo-q">
+          <div class="demo-top">
+            <div class="demo-brand"><img src="./assets/favicon.svg" alt="" width="20" height="20"><span>OCS Plus</span><em data-en="Companion">搭档</em></div>
+            <span class="status" id="demo-state" data-en="Awaiting review">等待人工核对</span>
+          </div>
+          <div class="demo-q">
+            <span class="tag" data-en="Single choice">单选题</span>
+            <p id="demo-q" data-en="Which built-in function returns the length of a string in Python?">在 Python 中，哪个内置函数返回字符串的长度？</p>
+          </div>
+          <div class="consensus">
+            <div class="consensus-row">
+              <span data-en="Agreement">一致率</span>
+              <strong>75%</strong>
+              <span class="muted" data-en="threshold 100%">阈值 100%</span>
+            </div>
+            <div class="bar"><i style="--v:75%"></i><b style="--t:100%"></b></div>
           </div>
           <form id="review-form" autocomplete="off">
             <fieldset id="candidates" disabled>
-              <legend data-en="The model replies disagree. Choose a candidate to try the handoff.">两份模型回复不一致。选一个候选，试试回传。</legend>
-              <label class="candidate">
+              <legend class="sr-only" data-en="Candidates">候选答案</legend>
+              <label class="cand">
                 <input type="radio" name="candidate" value="B">
-                <span class="answer-letter">B</span>
-                <span class="candidate-text"><strong data-en="Length function">长度函数</strong><span data-en="Simulated model Alpha">模拟模型 Alpha</span></span>
+                <span class="cand-letter">B</span>
+                <span class="cand-body"><code>len(s)</code><small data-en="swift-v1 × 2 · atlas-v2 × 1">swift-v1 × 2 · atlas-v2 × 1</small></span>
+                <span class="votes"><i></i><i></i><i></i></span>
               </label>
-              <label class="candidate">
-                <input type="radio" name="candidate" value="A">
-                <span class="answer-letter">A</span>
-                <span class="candidate-text"><strong data-en="Find a character">查找字符</strong><span data-en="Simulated model Beta">模拟模型 Beta</span></span>
+              <label class="cand">
+                <input type="radio" name="candidate" value="C">
+                <span class="cand-letter">C</span>
+                <span class="cand-body"><code>s.size()</code><small data-en="swift-v1 · attempt 3">swift-v1 · 第 3 次</small></span>
+                <span class="votes"><i></i></span>
               </label>
             </fieldset>
             <div class="demo-actions">
-              <button class="button demo-button" id="send-answer" type="submit" disabled data-en="Adopt and send">采用并回传</button>
-              <button class="reset" id="reset-example" type="button" hidden data-en="Try again">重新体验</button>
+              <button class="btn btn-primary" id="send-answer" type="submit" disabled data-en="Adopt and send">采用并回传</button>
+              <button class="btn btn-ghost" id="reset-example" type="button" hidden data-en="Try again">重新体验</button>
             </div>
             <p id="demo-result" class="demo-result" role="status"></p>
           </form>
         </div>
-        <p class="demo-note" data-en="Offline example: replies and handoff are simulated in this page.">离线示例，候选回复和回传均在本页模拟。</p>
-        </section>
       </div>
     </section>
 
-    <section id="help" class="help wrap" aria-labelledby="help-title">
-      <div class="help-heading">
-        <h2 id="help-title" data-en="Frequently asked questions">常见问题</h2>
-        <p data-en="Get help with installation, providers, or the OCS connection.">安装、模型服务与原版 OCS 接入。</p>
-        <a href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Report a problem on GitHub">在 GitHub 反馈问题</a>
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-en="Features">功能</p>
+          <h2 data-en="Built for the questions you're not sure about">为拿不准的题而设计</h2>
+        </div>
+        <div class="bento">
+          <article class="card card-wide reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8.5l2.8 6.5M16 8.5l-2.8 6.5M8.5 7h7"/></svg></div>
+            <h3 data-en="Multi-model voting">多模型投票</h3>
+            <p data-en="Give each model 1–8 attempts per question. Run one model several times for self-consistency, or let different models cross-check each other.">每个模型每题可设 1–8 次。单模型多次作答检验自洽，或让不同模型互相印证。</p>
+            <div class="mini-votes" aria-hidden="true">
+              <span><b>DeepSeek</b><i class="v-on"></i><i class="v-on"></i><i class="v-on"></i></span>
+              <span><b>MiMo</b><i class="v-on"></i><i class="v-off"></i></span>
+              <span><b>OpenAI</b><i class="v-on"></i></span>
+            </div>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div>
+            <h3 data-en="Custom question banks">自定义题库</h3>
+            <p data-en="Bank-first mode checks your banks in order before spending a model request.">题库优先模式先按顺序查题库，查不到再花模型请求。</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg></div>
+            <h3 data-en="Summary model">总结模型</h3>
+            <p data-en="One extra call sends the question and every reply to a model you choose, which writes the final answer.">额外调用一次，把题目和所有回答交给指定模型综合作答。</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>
+            <h3 data-en="Human review">人工核对</h3>
+            <p data-en="Set separate rules for objective and subjective questions. Anything below your bar waits for you.">客观题、主观题分别设定采用规则，达不到要求的题留给你决定。</p>
+          </article>
+          <article class="card reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></div>
+            <h3 data-en="Image questions">图文搜题</h3>
+            <p data-en="Select text and images on the page and send them together to a vision-capable model.">在页面上框选文字和图片，一起发给支持图片输入的模型。</p>
+          </article>
+          <article class="card card-wide card-full reveal">
+            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+            <h3 data-en="Your keys, your providers">你的模型，你的密钥</h3>
+            <p data-en="Questions and enabled images go only to the providers and banks you configure. No middleman server — it's all in your browser.">题目和启用的图片只发给你配置的模型服务和题库，没有中转服务器，一切在你的浏览器里完成。</p>
+            <ul class="chips" aria-hidden="true"><li>DeepSeek</li><li>MiMo</li><li>OpenAI</li><li data-en="Custom endpoint">自定义接口</li></ul>
+          </article>
+        </div>
       </div>
-      <div class="faq">
-        <details><summary data-en="Which edition should I use?">两个版本怎么选？</summary><div><p data-en="Companion keeps official OCS and connects through a custom question bank. Integrated bundles course-page support, question banks, and model settings in one script. Choose one OCS Plus edition for a course page.">已经在用官方 OCS，可以安装搭档版。想用一个脚本完成课程适配、查题库和模型设置，可以安装整合版。同一课程页选择一种 OCS Plus 版本即可。</p><a href="./install.html" data-local data-en="Compare installation options">查看两种安装方式</a></div></details>
-        <details><summary data-en="Where are questions and images sent?">题目和图片会发到哪里？</summary><div><p data-en="The installed script sends questions and enabled images to the model provider you configure. When you enable an external question bank, it also receives the fields configured for its requests.">调用模型时，脚本会把题目和启用的图片发给你配置的模型服务。启用外部题库后，按题库配置发送对应的查询字段。</p></div></details>
-        <details><summary data-en="Why does OCS report that the Companion is unreachable?">原版题库为何显示搭档连接失败？</summary><div><p data-en="The OCS list checks an HTTP endpoint, while the Companion connects inside the browser. Use OCS online search to try a question, then check the connection state and history in the Companion panel.">原版题库列表使用 HTTP 探测，搭档通过浏览器内部接入。可以用原版的「在线搜题」试查一次，再看搭档面板里的连接状态和记录。</p><a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md" data-en="Read the Companion guide">查看搭档版接入指南</a></div></details>
-        <details id="evidence"><summary data-en="How is compatibility verified?">项目如何验证接入和回填？</summary><div><p data-en="The published Companion 0.1.9 was tested with official OCS 5.8.0. An offline replay of a 20-question fixture checked nine selected choices, one question left blank, and twelve text field values.">用已发布的搭档版 0.1.9 和官方 OCS 5.8.0 重放了 20 题离线样例，验证了 9 道单选实际选中、1 道题留空和 12 个编辑控件的值。</p><div class="text-links"><a href="https://github.com/broken-star1999/ocsjs-plus/blob/484ce47ac827fff2a3318b387cf3c3ad686f339e/tests/fixtures/chaoxing-work/sample.html" data-en="Test fixture">公开测试样例</a><a href="https://github.com/broken-star1999/ocsjs-plus/actions/runs/47076374146" data-en="CI run">CI 运行记录</a></div></div></details>
+    </section>
+
+    <!-- SCREENSHOTS -->
+    <section class="section section-tint" id="screens">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-en="Screenshots">实际界面</p>
+          <h2 data-en="See it in action">看看真实界面</h2>
+        </div>
+        <div class="tabs reveal" role="tablist" aria-label="截图" data-en-label="Screenshots">
+          <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true" data-en="Integrated · Advanced mode">整合版 · 高级模式</button>
+          <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" data-en="Companion · Strategy">搭档版 · 作答策略</button>
+          <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" data-en="Companion · History">搭档版 · 搜题记录</button>
+        </div>
+        <div class="tab-panels reveal">
+          <figure role="tabpanel" id="panel-1" aria-labelledby="tab-1" class="panel">
+            <div class="browser"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/advanced-mode.jpg" width="1320" height="1111" loading="lazy" alt="整合版高级模式：设置参与模型、每题请求次数、一致率阈值和总结模型" data-en-alt="Integrated advanced mode: models, attempts per question, agreement threshold and summary model"></div>
+            <figcaption data-en="Choose models and attempts per question, set the agreement threshold and a summary model. Captured on a Chaoxing course page.">选择参与模型与每题次数，设置一致率阈值和总结模型。截自学习通页面。</figcaption>
+          </figure>
+          <figure role="tabpanel" id="panel-2" aria-labelledby="tab-2" class="panel" hidden>
+            <div class="browser browser-narrow"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/companion-strategy.png" width="536" height="672" loading="lazy" alt="搭档版作答策略：两个模型分别分配三次和一次回答" data-en-alt="Companion strategy panel: two models assigned three and one attempts"></div>
+            <figcaption data-en="Two models share four attempts per question; objective answers are decided by a summary model. Captured on a test fixture.">两个模型合计每题作答 4 次，客观题由总结模型决定。截自浏览器测试页。</figcaption>
+          </figure>
+          <figure role="tabpanel" id="panel-3" aria-labelledby="tab-3" class="panel" hidden>
+            <div class="browser browser-narrow"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/companion-records.png" width="462" height="740" loading="lazy" alt="搭档版搜题记录：显示候选答案、一致率与核对状态" data-en-alt="Companion history showing candidates, agreement and review status"></div>
+            <figcaption data-en="Every question keeps its candidates, sources and agreement so you can review later.">每道题都保留候选、来源和一致率，方便事后核对。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section class="section" id="install">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow" data-en="Install">安装</p>
+          <h2 data-en="Two editions. Pick one.">两个版本，选一个就好</h2>
+          <p data-en="Both need a userscript manager such as Tampermonkey or ScriptCat. Use only one OCS Plus edition on a course page.">都需要先安装油猴（Tampermonkey）或脚本猫等脚本管理器。同一课程页只启用一种 OCS Plus 版本。</p>
+        </div>
+        <div class="editions">
+          <article class="edition reveal">
+            <div class="edition-head">
+              <h3 data-en="Integrated">整合版</h3>
+              <span class="badge" data-en="One script">只装一个</span>
+            </div>
+            <p class="edition-fit" data-en="Course support, question banks and model settings — all in one script.">课程适配、题库和模型设置都在一个脚本里。</p>
+            <ul class="ticks">
+              <li data-en="Replaces official OCS on the page">替代原版 OCS 运行</li>
+              <li data-en="Advanced mode, summary model, image search">高级模式、总结模型、图文搜题</li>
+              <li data-en="Settings → Manage providers & models">通用 → 全局设置 → 管理提供商与模型</li>
+            </ul>
+            <a class="btn btn-primary btn-block" href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js" data-en="Install Integrated">安装整合版</a>
+            <div class="copy-field">
+              <input id="integrated-url" type="text" readonly value="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js" aria-label="整合版安装地址" data-en-label="Integrated install URL">
+              <button type="button" class="copy-btn" data-copy="integrated-url" data-en="Copy">复制</button>
+            </div>
+            <div class="edition-links">
+              <a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/docs/usage.md" data-en="User guide">使用指南</a>
+              <a href="https://github.com/broken-star1999/ocsjs-plus/releases/latest" data-en="Latest release">最新版本</a>
+            </div>
+          </article>
+
+          <article class="edition edition-featured reveal">
+            <div class="edition-head">
+              <h3 data-en="Companion">搭档版</h3>
+              <span class="badge badge-accent" data-en="Keeps official OCS">保留原版 OCS</span>
+            </div>
+            <p class="edition-fit" data-en="Already using official OCS? Add AI answering through its custom question bank.">已经在用官方 OCS？通过它的自定义题库接入 AI。</p>
+            <ul class="ticks">
+              <li data-en="Official OCS reads and fills; the Companion answers">原版负责读题和填写，搭档负责作答</li>
+              <li data-en="Joint answering, strategy and history panels">联合答题、作答策略、搜题记录</li>
+              <li data-en="Connect → Copy bank config → paste into OCS">接入 → 复制题库配置 → 粘贴到原版</li>
+            </ul>
+            <a class="btn btn-primary btn-block" href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" data-en="Install Companion">安装搭档版</a>
+            <div class="copy-field">
+              <input id="companion-url" type="text" readonly value="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" aria-label="搭档版安装地址" data-en-label="Companion install URL">
+              <button type="button" class="copy-btn" data-copy="companion-url" data-en="Copy">复制</button>
+            </div>
+            <div class="edition-links">
+              <a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md" data-en="Setup guide">接入指南</a>
+              <a href="https://github.com/broken-star1999/ocsjs-plus/releases?q=companion" data-en="Companion releases">搭档版发布记录</a>
+            </div>
+          </article>
+        </div>
+        <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-tint" id="faq">
+      <div class="wrap faq-layout">
+        <div class="section-head section-head-left reveal">
+          <p class="eyebrow" data-en="FAQ">常见问题</p>
+          <h2 data-en="Questions, answered">你可能想问</h2>
+          <p data-en="Can't find the answer?">没找到答案？</p>
+          <a class="btn btn-ghost" href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Open an issue on GitHub">去 GitHub 提 Issue</a>
+        </div>
+        <div class="faq reveal">
+          <details>
+            <summary data-en="Which edition should I choose?">两个版本怎么选？</summary>
+            <p data-en="If you already use official OCS and want to keep it, install the Companion. If you'd rather have one script that does everything, install Integrated. Don't enable both on the same course page.">已经在用官方 OCS 并想保留它，装搭档版；想一个脚本搞定课程适配、题库和模型，装整合版。不要在同一课程页同时启用两者。</p>
+          </details>
+          <details>
+            <summary data-en="Where do my questions and images go?">题目和图片会发到哪里？</summary>
+            <p data-en="Only to the model providers you configure, plus any external question bank you enable (with the fields that bank's request needs). There is no OCS Plus server in between.">只发给你配置的模型服务，以及你启用的外部题库（按题库配置发送对应字段）。中间没有任何 OCS Plus 服务器。</p>
+          </details>
+          <details>
+            <summary data-en="What does “agreement” mean?">「一致率」是什么意思？</summary>
+            <p data-en="It's the share of candidates that gave the same answer — e.g. 3 of 4 identical is 75%. Failed or invalid replies count toward the total. It is not the probability that the answer is correct.">即给出相同答案的候选占比，例如 4 次中 3 次相同即为 75%。失败和无效回答也计入总数。它不代表答案正确的概率。</p>
+          </details>
+          <details>
+            <summary data-en="Official OCS says the Companion is unreachable?">原版题库显示搭档「连接失败」？</summary>
+            <p data-en-html="The OCS bank list probes over HTTP, but the Companion connects inside the browser, so the probe can fail even when it works. Try a question with OCS online search, then check the connection status and history in the Companion panel. &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md&quot;&gt;Companion guide&amp;nbsp;→&lt;/a&gt;">原版题库列表用 HTTP 探测，而搭档在浏览器内部接入，所以即便能用也可能显示失败。用原版的「在线搜题」试查一次，再看搭档面板里的连接状态和记录。<a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md">搭档接入指南&nbsp;→</a></p>
+          </details>
+          <details id="evidence">
+            <summary data-en="How is compatibility tested?">接入和回填是怎么验证的？</summary>
+            <p data-en-html="Companion 0.1.9 was replayed with official OCS 5.8.0 against a 20-question offline fixture: 9 single-choice selections, 1 intentionally blank question and 12 text fields were verified. &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/blob/484ce47ac827fff2a3318b387cf3c3ad686f339e/tests/fixtures/chaoxing-work/sample.html&quot;&gt;Test fixture&lt;/a&gt; · &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/actions/runs/47076374146&quot;&gt;CI run&lt;/a&gt;">用已发布的搭档版 0.1.9 和官方 OCS 5.8.0 重放 20 题离线样例，验证了 9 道单选实际选中、1 道题留空和 12 个编辑控件的值。<a href="https://github.com/broken-star1999/ocsjs-plus/blob/484ce47ac827fff2a3318b387cf3c3ad686f339e/tests/fixtures/chaoxing-work/sample.html">测试样例</a> · <a href="https://github.com/broken-star1999/ocsjs-plus/actions/runs/47076374146">CI 记录</a></p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band">
+      <div class="wrap cta-inner reveal">
+        <h2 data-en="Ready when your models are.">准备好你的模型，就可以开始了。</h2>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="#install" data-en="Install OCS Plus">安装 OCS Plus</a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/broken-star1999/ocsjs-plus">
+            <span data-en="Star on GitHub">在 GitHub 点个 Star</span>
+            <span class="gh-stars" data-stars hidden></span>
+          </a>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <footer class="site-footer">
     <div class="wrap footer-inner">
-      <div>
-        <p class="footer-brand">OCS Plus</p>
-        <p><span data-en="Maintained by">维护者</span> <a href="https://github.com/broken-star1999">broken-star1999</a><span class="separator" aria-hidden="true">·</span><a href="https://github.com/ocsjs/ocsjs" data-en="Based on OCS">基于 OCS</a><span class="separator" aria-hidden="true">·</span><a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/LICENSE">MIT</a></p>
+      <div class="footer-brand">
+        <a href="./" class="brand" data-local><img src="./assets/favicon.svg" alt="" width="24" height="24"><span>OCS Plus</span></a>
+        <p><span data-en="Maintained by">维护者</span> <a href="https://github.com/broken-star1999">broken-star1999</a> · <span data-en="Built on">基于</span> <a href="https://github.com/ocsjs/ocsjs">OCS</a> · <a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/LICENSE">MIT License</a></p>
       </div>
-      <div class="text-links"><a href="./install.html" data-local data-en="Install">安装</a><a href="https://github.com/broken-star1999/ocsjs-plus/releases" data-en="Releases">版本记录</a><a href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Report an issue">问题反馈</a></div>
+      <nav class="footer-links" aria-label="页脚" data-en-label="Footer">
+        <a href="./install.html" data-local data-en="Install">安装</a>
+        <a href="https://github.com/broken-star1999/ocsjs-plus/releases" data-en="Releases">版本记录</a>
+        <a href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Issues">问题反馈</a>
+        <a href="https://github.com/broken-star1999/ocsjs-plus" >GitHub</a>
+      </nav>
     </div>
   </footer>
 </body>
