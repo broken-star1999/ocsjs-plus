@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.1.9
+// @version        0.2.0
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -68,25 +68,25 @@
   var __getOwnPropNames = Object.getOwnPropertyNames;
   var __getProtoOf = Object.getPrototypeOf;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
-    get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
-  }) : x)(function(x) {
+  var __require = /* @__PURE__ */ ((x3) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x3, {
+    get: (a4, b) => (typeof require !== "undefined" ? require : a4)[b]
+  }) : x3)(function(x3) {
     if (typeof require !== "undefined") return require.apply(this, arguments);
-    throw Error('Dynamic require of "' + x + '" is not supported');
+    throw Error('Dynamic require of "' + x3 + '" is not supported');
   });
   var __esm = (fn, res, err) => function __init() {
     if (err) throw err[0];
     try {
       return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
-    } catch (e) {
-      throw err = [e], e;
+    } catch (e3) {
+      throw err = [e3], e3;
     }
   };
   var __commonJS = (cb, mod) => function __require2() {
     try {
       return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
-    } catch (e) {
-      throw mod = 0, e;
+    } catch (e3) {
+      throw mod = 0, e3;
     }
   };
   var __copyProps = (to, from, except, desc) => {
@@ -110,7 +110,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.1.9", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.2.0", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -128,15 +128,15 @@
         if (first === second) return 1;
         if (first.length < 2 || second.length < 2) return 0;
         let firstBigrams = /* @__PURE__ */ new Map();
-        for (let i = 0; i < first.length - 1; i++) {
-          const bigram = first.substring(i, i + 2);
+        for (let i3 = 0; i3 < first.length - 1; i3++) {
+          const bigram = first.substring(i3, i3 + 2);
           const count = firstBigrams.has(bigram) ? firstBigrams.get(bigram) + 1 : 1;
           firstBigrams.set(bigram, count);
         }
         ;
         let intersectionSize = 0;
-        for (let i = 0; i < second.length - 1; i++) {
-          const bigram = second.substring(i, i + 2);
+        for (let i3 = 0; i3 < second.length - 1; i3++) {
+          const bigram = second.substring(i3, i3 + 2);
           const count = firstBigrams.has(bigram) ? firstBigrams.get(bigram) : 0;
           if (count > 0) {
             firstBigrams.set(bigram, count - 1);
@@ -149,12 +149,12 @@
         if (!areArgsValid(mainString, targetStrings)) throw new Error("Bad arguments: First argument should be a string, second should be an array of strings");
         const ratings = [];
         let bestMatchIndex = 0;
-        for (let i = 0; i < targetStrings.length; i++) {
-          const currentTargetString = targetStrings[i];
+        for (let i3 = 0; i3 < targetStrings.length; i3++) {
+          const currentTargetString = targetStrings[i3];
           const currentRating = compareTwoStrings(mainString, currentTargetString);
           ratings.push({ target: currentTargetString, rating: currentRating });
           if (currentRating > ratings[bestMatchIndex].rating) {
-            bestMatchIndex = i;
+            bestMatchIndex = i3;
           }
         }
         const bestMatch = ratings[bestMatchIndex];
@@ -164,8 +164,8 @@
         if (typeof mainString !== "string") return false;
         if (!Array.isArray(targetStrings)) return false;
         if (!targetStrings.length) return false;
-        if (targetStrings.find(function(s) {
-          return typeof s !== "string";
+        if (targetStrings.find(function(s3) {
+          return typeof s3 !== "string";
         })) return false;
         return true;
       }
@@ -232,7 +232,7 @@
       var safeRe = exports.safeRe = [];
       var src = exports.src = [];
       var safeSrc = exports.safeSrc = [];
-      var t = exports.t = {};
+      var t3 = exports.t = {};
       var R = 0;
       var LETTERDASHNUMBER = "[a-zA-Z0-9-]";
       var safeRegexReplacements = [
@@ -250,7 +250,7 @@
         const safe = makeSafeRegex(value);
         const index = R++;
         debug(name, index, value);
-        t[name] = index;
+        t3[name] = index;
         src[index] = value;
         safeSrc[index] = safe;
         re[index] = new RegExp(value, isGlobal ? "g" : void 0);
@@ -259,46 +259,46 @@
       createToken("NUMERICIDENTIFIER", "0|[1-9]\\d*");
       createToken("NUMERICIDENTIFIERLOOSE", "\\d+");
       createToken("NONNUMERICIDENTIFIER", `\\d*[a-zA-Z-]${LETTERDASHNUMBER}*`);
-      createToken("MAINVERSION", `(${src[t.NUMERICIDENTIFIER]})\\.(${src[t.NUMERICIDENTIFIER]})\\.(${src[t.NUMERICIDENTIFIER]})`);
-      createToken("MAINVERSIONLOOSE", `(${src[t.NUMERICIDENTIFIERLOOSE]})\\.(${src[t.NUMERICIDENTIFIERLOOSE]})\\.(${src[t.NUMERICIDENTIFIERLOOSE]})`);
-      createToken("PRERELEASEIDENTIFIER", `(?:${src[t.NONNUMERICIDENTIFIER]}|${src[t.NUMERICIDENTIFIER]})`);
-      createToken("PRERELEASEIDENTIFIERLOOSE", `(?:${src[t.NONNUMERICIDENTIFIER]}|${src[t.NUMERICIDENTIFIERLOOSE]})`);
-      createToken("PRERELEASE", `(?:-(${src[t.PRERELEASEIDENTIFIER]}(?:\\.${src[t.PRERELEASEIDENTIFIER]})*))`);
-      createToken("PRERELEASELOOSE", `(?:-?(${src[t.PRERELEASEIDENTIFIERLOOSE]}(?:\\.${src[t.PRERELEASEIDENTIFIERLOOSE]})*))`);
+      createToken("MAINVERSION", `(${src[t3.NUMERICIDENTIFIER]})\\.(${src[t3.NUMERICIDENTIFIER]})\\.(${src[t3.NUMERICIDENTIFIER]})`);
+      createToken("MAINVERSIONLOOSE", `(${src[t3.NUMERICIDENTIFIERLOOSE]})\\.(${src[t3.NUMERICIDENTIFIERLOOSE]})\\.(${src[t3.NUMERICIDENTIFIERLOOSE]})`);
+      createToken("PRERELEASEIDENTIFIER", `(?:${src[t3.NONNUMERICIDENTIFIER]}|${src[t3.NUMERICIDENTIFIER]})`);
+      createToken("PRERELEASEIDENTIFIERLOOSE", `(?:${src[t3.NONNUMERICIDENTIFIER]}|${src[t3.NUMERICIDENTIFIERLOOSE]})`);
+      createToken("PRERELEASE", `(?:-(${src[t3.PRERELEASEIDENTIFIER]}(?:\\.${src[t3.PRERELEASEIDENTIFIER]})*))`);
+      createToken("PRERELEASELOOSE", `(?:-?(${src[t3.PRERELEASEIDENTIFIERLOOSE]}(?:\\.${src[t3.PRERELEASEIDENTIFIERLOOSE]})*))`);
       createToken("BUILDIDENTIFIER", `${LETTERDASHNUMBER}+`);
-      createToken("BUILD", `(?:\\+(${src[t.BUILDIDENTIFIER]}(?:\\.${src[t.BUILDIDENTIFIER]})*))`);
-      createToken("FULLPLAIN", `v?${src[t.MAINVERSION]}${src[t.PRERELEASE]}?${src[t.BUILD]}?`);
-      createToken("FULL", `^${src[t.FULLPLAIN]}$`);
-      createToken("LOOSEPLAIN", `[v=\\s]*${src[t.MAINVERSIONLOOSE]}${src[t.PRERELEASELOOSE]}?${src[t.BUILD]}?`);
-      createToken("LOOSE", `^${src[t.LOOSEPLAIN]}$`);
+      createToken("BUILD", `(?:\\+(${src[t3.BUILDIDENTIFIER]}(?:\\.${src[t3.BUILDIDENTIFIER]})*))`);
+      createToken("FULLPLAIN", `v?${src[t3.MAINVERSION]}${src[t3.PRERELEASE]}?${src[t3.BUILD]}?`);
+      createToken("FULL", `^${src[t3.FULLPLAIN]}$`);
+      createToken("LOOSEPLAIN", `[v=\\s]*${src[t3.MAINVERSIONLOOSE]}${src[t3.PRERELEASELOOSE]}?${src[t3.BUILD]}?`);
+      createToken("LOOSE", `^${src[t3.LOOSEPLAIN]}$`);
       createToken("GTLT", "((?:<|>)?=?)");
-      createToken("XRANGEIDENTIFIERLOOSE", `${src[t.NUMERICIDENTIFIERLOOSE]}|x|X|\\*`);
-      createToken("XRANGEIDENTIFIER", `${src[t.NUMERICIDENTIFIER]}|x|X|\\*`);
-      createToken("XRANGEPLAIN", `[v=\\s]*(${src[t.XRANGEIDENTIFIER]})(?:\\.(${src[t.XRANGEIDENTIFIER]})(?:\\.(${src[t.XRANGEIDENTIFIER]})(?:${src[t.PRERELEASE]})?${src[t.BUILD]}?)?)?`);
-      createToken("XRANGEPLAINLOOSE", `[v=\\s]*(${src[t.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t.XRANGEIDENTIFIERLOOSE]})(?:${src[t.PRERELEASELOOSE]})?${src[t.BUILD]}?)?)?`);
-      createToken("XRANGE", `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAIN]}$`);
-      createToken("XRANGELOOSE", `^${src[t.GTLT]}\\s*${src[t.XRANGEPLAINLOOSE]}$`);
+      createToken("XRANGEIDENTIFIERLOOSE", `${src[t3.NUMERICIDENTIFIERLOOSE]}|x|X|\\*`);
+      createToken("XRANGEIDENTIFIER", `${src[t3.NUMERICIDENTIFIER]}|x|X|\\*`);
+      createToken("XRANGEPLAIN", `[v=\\s]*(${src[t3.XRANGEIDENTIFIER]})(?:\\.(${src[t3.XRANGEIDENTIFIER]})(?:\\.(${src[t3.XRANGEIDENTIFIER]})(?:${src[t3.PRERELEASE]})?${src[t3.BUILD]}?)?)?`);
+      createToken("XRANGEPLAINLOOSE", `[v=\\s]*(${src[t3.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t3.XRANGEIDENTIFIERLOOSE]})(?:\\.(${src[t3.XRANGEIDENTIFIERLOOSE]})(?:${src[t3.PRERELEASELOOSE]})?${src[t3.BUILD]}?)?)?`);
+      createToken("XRANGE", `^${src[t3.GTLT]}\\s*${src[t3.XRANGEPLAIN]}$`);
+      createToken("XRANGELOOSE", `^${src[t3.GTLT]}\\s*${src[t3.XRANGEPLAINLOOSE]}$`);
       createToken("COERCEPLAIN", `${"(^|[^\\d])(\\d{1,"}${MAX_SAFE_COMPONENT_LENGTH}})(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH}}))?(?:\\.(\\d{1,${MAX_SAFE_COMPONENT_LENGTH}}))?`);
-      createToken("COERCE", `${src[t.COERCEPLAIN]}(?:$|[^\\d])`);
-      createToken("COERCEFULL", src[t.COERCEPLAIN] + `(?:${src[t.PRERELEASE]})?(?:${src[t.BUILD]})?(?:$|[^\\d])`);
-      createToken("COERCERTL", src[t.COERCE], true);
-      createToken("COERCERTLFULL", src[t.COERCEFULL], true);
+      createToken("COERCE", `${src[t3.COERCEPLAIN]}(?:$|[^\\d])`);
+      createToken("COERCEFULL", src[t3.COERCEPLAIN] + `(?:${src[t3.PRERELEASE]})?(?:${src[t3.BUILD]})?(?:$|[^\\d])`);
+      createToken("COERCERTL", src[t3.COERCE], true);
+      createToken("COERCERTLFULL", src[t3.COERCEFULL], true);
       createToken("LONETILDE", "(?:~>?)");
-      createToken("TILDETRIM", `(\\s*)${src[t.LONETILDE]}\\s+`, true);
+      createToken("TILDETRIM", `(\\s*)${src[t3.LONETILDE]}\\s+`, true);
       exports.tildeTrimReplace = "$1~";
-      createToken("TILDE", `^${src[t.LONETILDE]}${src[t.XRANGEPLAIN]}$`);
-      createToken("TILDELOOSE", `^${src[t.LONETILDE]}${src[t.XRANGEPLAINLOOSE]}$`);
+      createToken("TILDE", `^${src[t3.LONETILDE]}${src[t3.XRANGEPLAIN]}$`);
+      createToken("TILDELOOSE", `^${src[t3.LONETILDE]}${src[t3.XRANGEPLAINLOOSE]}$`);
       createToken("LONECARET", "(?:\\^)");
-      createToken("CARETTRIM", `(\\s*)${src[t.LONECARET]}\\s+`, true);
+      createToken("CARETTRIM", `(\\s*)${src[t3.LONECARET]}\\s+`, true);
       exports.caretTrimReplace = "$1^";
-      createToken("CARET", `^${src[t.LONECARET]}${src[t.XRANGEPLAIN]}$`);
-      createToken("CARETLOOSE", `^${src[t.LONECARET]}${src[t.XRANGEPLAINLOOSE]}$`);
-      createToken("COMPARATORLOOSE", `^${src[t.GTLT]}\\s*(${src[t.LOOSEPLAIN]})$|^$`);
-      createToken("COMPARATOR", `^${src[t.GTLT]}\\s*(${src[t.FULLPLAIN]})$|^$`);
-      createToken("COMPARATORTRIM", `(\\s*)${src[t.GTLT]}\\s*(${src[t.LOOSEPLAIN]}|${src[t.XRANGEPLAIN]})`, true);
+      createToken("CARET", `^${src[t3.LONECARET]}${src[t3.XRANGEPLAIN]}$`);
+      createToken("CARETLOOSE", `^${src[t3.LONECARET]}${src[t3.XRANGEPLAINLOOSE]}$`);
+      createToken("COMPARATORLOOSE", `^${src[t3.GTLT]}\\s*(${src[t3.LOOSEPLAIN]})$|^$`);
+      createToken("COMPARATOR", `^${src[t3.GTLT]}\\s*(${src[t3.FULLPLAIN]})$|^$`);
+      createToken("COMPARATORTRIM", `(\\s*)${src[t3.GTLT]}\\s*(${src[t3.LOOSEPLAIN]}|${src[t3.XRANGEPLAIN]})`, true);
       exports.comparatorTrimReplace = "$1$2$3";
-      createToken("HYPHENRANGE", `^\\s*(${src[t.XRANGEPLAIN]})\\s+-\\s+(${src[t.XRANGEPLAIN]})\\s*$`);
-      createToken("HYPHENRANGELOOSE", `^\\s*(${src[t.XRANGEPLAINLOOSE]})\\s+-\\s+(${src[t.XRANGEPLAINLOOSE]})\\s*$`);
+      createToken("HYPHENRANGE", `^\\s*(${src[t3.XRANGEPLAIN]})\\s+-\\s+(${src[t3.XRANGEPLAIN]})\\s*$`);
+      createToken("HYPHENRANGELOOSE", `^\\s*(${src[t3.XRANGEPLAINLOOSE]})\\s+-\\s+(${src[t3.XRANGEPLAINLOOSE]})\\s*$`);
       createToken("STAR", "(<|>)?=?\\s*\\*");
       createToken("GTE0", "^\\s*>=\\s*0\\.0\\.0\\s*$");
       createToken("GTE0PRE", "^\\s*>=\\s*0\\.0\\.0-0\\s*$");
@@ -331,19 +331,19 @@
       "use strict";
       init_define_COMPANION_RELEASE();
       var numeric = /^[0-9]+$/;
-      var compareIdentifiers = (a, b) => {
-        if (typeof a === "number" && typeof b === "number") {
-          return a === b ? 0 : a < b ? -1 : 1;
+      var compareIdentifiers = (a4, b) => {
+        if (typeof a4 === "number" && typeof b === "number") {
+          return a4 === b ? 0 : a4 < b ? -1 : 1;
         }
-        const anum = numeric.test(a);
+        const anum = numeric.test(a4);
         const bnum = numeric.test(b);
         if (anum && bnum) {
-          a = +a;
+          a4 = +a4;
           b = +b;
         }
-        return a === b ? 0 : anum && !bnum ? -1 : bnum && !anum ? 1 : a < b ? -1 : 1;
+        return a4 === b ? 0 : anum && !bnum ? -1 : bnum && !anum ? 1 : a4 < b ? -1 : 1;
       };
-      var rcompareIdentifiers = (a, b) => compareIdentifiers(b, a);
+      var rcompareIdentifiers = (a4, b) => compareIdentifiers(b, a4);
       module.exports = {
         compareIdentifiers,
         rcompareIdentifiers
@@ -358,7 +358,7 @@
       init_define_COMPANION_RELEASE();
       var debug = require_debug();
       var { MAX_LENGTH, MAX_SAFE_INTEGER } = require_constants();
-      var { safeRe: re, t } = require_re();
+      var { safeRe: re, t: t3 } = require_re();
       var parseOptions = require_parse_options();
       var { compareIdentifiers } = require_identifiers();
       var SemVer = class _SemVer {
@@ -382,14 +382,14 @@
           this.options = options;
           this.loose = !!options.loose;
           this.includePrerelease = !!options.includePrerelease;
-          const m = version.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
-          if (!m) {
+          const m3 = version.trim().match(options.loose ? re[t3.LOOSE] : re[t3.FULL]);
+          if (!m3) {
             throw new TypeError(`Invalid Version: ${version}`);
           }
           this.raw = version;
-          this.major = +m[1];
-          this.minor = +m[2];
-          this.patch = +m[3];
+          this.major = +m3[1];
+          this.minor = +m3[2];
+          this.patch = +m3[3];
           if (this.major > MAX_SAFE_INTEGER || this.major < 0) {
             throw new TypeError("Invalid major version");
           }
@@ -399,10 +399,10 @@
           if (this.patch > MAX_SAFE_INTEGER || this.patch < 0) {
             throw new TypeError("Invalid patch version");
           }
-          if (!m[4]) {
+          if (!m3[4]) {
             this.prerelease = [];
           } else {
-            this.prerelease = m[4].split(".").map((id) => {
+            this.prerelease = m3[4].split(".").map((id) => {
               if (/^[0-9]+$/.test(id)) {
                 const num = +id;
                 if (num >= 0 && num < MAX_SAFE_INTEGER) {
@@ -412,7 +412,7 @@
               return id;
             });
           }
-          this.build = m[5] ? m[5].split(".") : [];
+          this.build = m3[5] ? m3[5].split(".") : [];
           this.format();
         }
         format() {
@@ -473,45 +473,45 @@
           } else if (!this.prerelease.length && !other.prerelease.length) {
             return 0;
           }
-          let i = 0;
+          let i3 = 0;
           do {
-            const a = this.prerelease[i];
-            const b = other.prerelease[i];
-            debug("prerelease compare", i, a, b);
-            if (a === void 0 && b === void 0) {
+            const a4 = this.prerelease[i3];
+            const b = other.prerelease[i3];
+            debug("prerelease compare", i3, a4, b);
+            if (a4 === void 0 && b === void 0) {
               return 0;
             } else if (b === void 0) {
               return 1;
-            } else if (a === void 0) {
+            } else if (a4 === void 0) {
               return -1;
-            } else if (a === b) {
+            } else if (a4 === b) {
               continue;
             } else {
-              return compareIdentifiers(a, b);
+              return compareIdentifiers(a4, b);
             }
-          } while (++i);
+          } while (++i3);
         }
         compareBuild(other) {
           if (!(other instanceof _SemVer)) {
             other = new _SemVer(other, this.options);
           }
-          let i = 0;
+          let i3 = 0;
           do {
-            const a = this.build[i];
-            const b = other.build[i];
-            debug("build compare", i, a, b);
-            if (a === void 0 && b === void 0) {
+            const a4 = this.build[i3];
+            const b = other.build[i3];
+            debug("build compare", i3, a4, b);
+            if (a4 === void 0 && b === void 0) {
               return 0;
             } else if (b === void 0) {
               return 1;
-            } else if (a === void 0) {
+            } else if (a4 === void 0) {
               return -1;
-            } else if (a === b) {
+            } else if (a4 === b) {
               continue;
             } else {
-              return compareIdentifiers(a, b);
+              return compareIdentifiers(a4, b);
             }
-          } while (++i);
+          } while (++i3);
         }
         // preminor will bump the version up to the next minor release, and immediately
         // down to pre-release. premajor and prepatch work the same way.
@@ -521,7 +521,7 @@
               throw new Error("invalid increment argument: identifier is empty");
             }
             if (identifier) {
-              const match = `-${identifier}`.match(this.options.loose ? re[t.PRERELEASELOOSE] : re[t.PRERELEASE]);
+              const match = `-${identifier}`.match(this.options.loose ? re[t3.PRERELEASELOOSE] : re[t3.PRERELEASE]);
               if (!match || match[1] !== identifier) {
                 throw new Error(`invalid identifier: ${identifier}`);
               }
@@ -588,14 +588,14 @@
               if (this.prerelease.length === 0) {
                 this.prerelease = [base];
               } else {
-                let i = this.prerelease.length;
-                while (--i >= 0) {
-                  if (typeof this.prerelease[i] === "number") {
-                    this.prerelease[i]++;
-                    i = -2;
+                let i3 = this.prerelease.length;
+                while (--i3 >= 0) {
+                  if (typeof this.prerelease[i3] === "number") {
+                    this.prerelease[i3]++;
+                    i3 = -2;
                   }
                 }
-                if (i === -1) {
+                if (i3 === -1) {
                   if (identifier === this.prerelease.join(".") && identifierBase === false) {
                     throw new Error("invalid increment argument: identifier already exists");
                   }
@@ -603,16 +603,16 @@
                 }
               }
               if (identifier) {
-                let prerelease = [identifier, base];
+                let prerelease2 = [identifier, base];
                 if (identifierBase === false) {
-                  prerelease = [identifier];
+                  prerelease2 = [identifier];
                 }
                 if (compareIdentifiers(this.prerelease[0], identifier) === 0) {
                   if (isNaN(this.prerelease[1])) {
-                    this.prerelease = prerelease;
+                    this.prerelease = prerelease2;
                   }
                 } else {
-                  this.prerelease = prerelease;
+                  this.prerelease = prerelease2;
                 }
               }
               break;
@@ -637,7 +637,7 @@
       "use strict";
       init_define_COMPANION_RELEASE();
       var SemVer = require_semver();
-      var compare = (a, b, loose) => new SemVer(a, loose).compare(new SemVer(b, loose));
+      var compare = (a4, b, loose) => new SemVer(a4, loose).compare(new SemVer(b, loose));
       module.exports = compare;
     }
   });
@@ -648,7 +648,7 @@
       "use strict";
       init_define_COMPANION_RELEASE();
       var compare = require_compare();
-      var gt3 = (a, b, loose) => compare(a, b, loose) > 0;
+      var gt3 = (a4, b, loose) => compare(a4, b, loose) > 0;
       module.exports = gt3;
     }
   });
@@ -676,6 +676,20 @@
     }
   });
 
+  // node_modules/semver/functions/prerelease.js
+  var require_prerelease = __commonJS({
+    "node_modules/semver/functions/prerelease.js"(exports, module) {
+      "use strict";
+      init_define_COMPANION_RELEASE();
+      var parse = require_parse();
+      var prerelease2 = (version, options) => {
+        const parsed = parse(version, options);
+        return parsed && parsed.prerelease.length ? parsed.prerelease : null;
+      };
+      module.exports = prerelease2;
+    }
+  });
+
   // node_modules/semver/functions/valid.js
   var require_valid = __commonJS({
     "node_modules/semver/functions/valid.js"(exports, module) {
@@ -683,8 +697,8 @@
       init_define_COMPANION_RELEASE();
       var parse = require_parse();
       var valid3 = (version, options) => {
-        const v = parse(version, options);
-        return v ? v.version : null;
+        const v3 = parse(version, options);
+        return v3 ? v3.version : null;
       };
       module.exports = valid3;
     }
@@ -759,13 +773,13 @@ ${performance.timeOrigin}
         routes = installed;
       } else {
         let read2 = function() {
-          const pending = waiting.get(this.url);
-          return pending ? pending() : previous.call(this);
+          const pending2 = waiting.get(this.url);
+          return pending2 ? pending2() : previous2.call(this);
         };
         var read = read2;
-        const previous = response.json;
+        const previous2 = response.json;
         const waiting = /* @__PURE__ */ new Map();
-        routes = { previous, read: read2, waiting };
+        routes = { previous: previous2, read: read2, waiting };
         Object.defineProperty(response, registry, { value: routes, configurable: true });
         response.json = read2;
       }
@@ -783,18 +797,39 @@ ${performance.timeOrigin}
         return askCompanion();
       });
       const urlPrototype = URL.prototype;
-      const previousURL = urlPrototype.toString;
-      const restoreURL = () => {
-        if (urlPrototype.toString === toLocalURL) urlPrototype.toString = previousURL;
-      };
-      function toLocalURL() {
-        const value = previousURL.call(this);
-        if (value !== url) return value;
-        restoreURL();
-        return localUrl;
+      const urlRegistry = /* @__PURE__ */ Symbol.for(prefix + ":urls");
+      let urlRoutes = Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value;
+      if (!urlRoutes || urlPrototype.toString !== urlRoutes.stringify) {
+        let stringify2 = function() {
+          const value = previous2.call(this);
+          for (let i3 = pending2.length - 1; i3 >= 0; i3--) {
+            const lease2 = pending2[i3];
+            if (lease2.url === value) {
+              lease2.release();
+              return lease2.localUrl;
+            }
+          }
+          return value;
+        };
+        const previous2 = urlPrototype.toString;
+        const pending2 = [];
+        urlRoutes = { previous: previous2, stringify: stringify2, pending: pending2 };
+        Object.defineProperty(urlPrototype, urlRegistry, { value: urlRoutes, configurable: true });
+        urlPrototype.toString = stringify2;
       }
-      urlPrototype.toString = toLocalURL;
-      queueMicrotask(restoreURL);
+      const { pending, previous, stringify } = urlRoutes;
+      const urlLease = { url, localUrl, release: releaseURL };
+      function releaseURL() {
+        const index = pending.indexOf(urlLease);
+        if (index === -1) return;
+        pending.splice(index, 1);
+        if (pending.length) return;
+        if (urlPrototype.toString === stringify) urlPrototype.toString = previous;
+        if (Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value === urlRoutes)
+          Reflect.deleteProperty(urlPrototype, urlRegistry);
+      }
+      pending.push(urlLease);
+      queueMicrotask(releaseURL);
       async function askCompanion() {
         const wire = transport(secret, prefix);
         const {
@@ -954,13 +989,13 @@ ${performance.timeOrigin}
     }
   }
   function readAIUsage(value) {
-    const count = (n) => typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : void 0;
+    const count = (n2) => typeof n2 === "number" && Number.isFinite(n2) && n2 >= 0 ? n2 : void 0;
     const usage = {
       input: count(value?.prompt_tokens),
       output: count(value?.completion_tokens),
       total: count(value?.total_tokens)
     };
-    return Object.values(usage).some((n) => n !== void 0) ? usage : void 0;
+    return Object.values(usage).some((n2) => n2 !== void 0) ? usage : void 0;
   }
 
   // packages/core/src/core/worker/resolvers/judgement.ts
@@ -978,20 +1013,20 @@ ${performance.timeOrigin}
   }
   function normalizeStringKeepSign(str) {
     return clearStringKeepSign(
-      str.replace(/[−–—]/g, "-").replace(/[，。！？；：""''、（）【】《》\s]/g, "").replace(/[,.\-!?;:'"()[\]<>]/g, (m) => m === "-" ? m : "").replace(/[ａ-ｚＡ-Ｚ０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/％/g, "%")
+      str.replace(/[−–—]/g, "-").replace(/[，。！？；：""''、（）【】《》\s]/g, "").replace(/[,.\-!?;:'"()[\]<>]/g, (m3) => m3 === "-" ? m3 : "").replace(/[ａ-ｚＡ-Ｚ０-９]/g, (c3) => String.fromCharCode(c3.charCodeAt(0) - 65248)).replace(/％/g, "%")
     );
   }
   function linearizeLatex(str) {
     if (!str.includes("\\")) {
       return str;
     }
-    let s = str;
+    let s3 = str;
     let prev = "";
-    while (prev !== s) {
-      prev = s;
-      s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)");
+    while (prev !== s3) {
+      prev = s3;
+      s3 = s3.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1)/($2)");
     }
-    return s.replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, "√[$1]($2)").replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)").replace(/\\times|\\cdot/g, "*").replace(/\\div/g, "/").replace(/\\(left|right|displaystyle|limits)\b ?/g, "").replace(/\\[,;!\s]/g, "").replace(/\\(?:mathrm|mathbf|mathit|mathbb|mathcal|boldsymbol|text|operatorname)\s*\{([^{}]*)\}/g, "$1").replace(/\\([A-Za-z]+)/g, "$1").replace(/[{}]/g, "");
+    return s3.replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, "√[$1]($2)").replace(/\\sqrt\s*\{([^{}]*)\}/g, "√($1)").replace(/\\times|\\cdot/g, "*").replace(/\\div/g, "/").replace(/\\(left|right|displaystyle|limits)\b ?/g, "").replace(/\\[,;!\s]/g, "").replace(/\\(?:mathrm|mathbf|mathit|mathbb|mathcal|boldsymbol|text|operatorname)\s*\{([^{}]*)\}/g, "$1").replace(/\\([A-Za-z]+)/g, "$1").replace(/[{}]/g, "");
   }
   function removeRedundant(str) {
     return linearizeLatex(str?.trim() || "").replace(/^[A-Z]{1}[^A-Za-z0-9⺀-鿿]+([A-Za-z0-9⺀-鿿]+)/, "$1").replace(/^[A-Z]{1}[.、)）:：\s]+(?=[^A-Za-z0-9⺀-鿿])/, "").replace(/^[A-Z]{1}([⺀-鿿][A-Za-z0-9⺀-鿿]*)/, "$1") || "";
@@ -1020,8 +1055,8 @@ ${performance.timeOrigin}
   ];
   function resolveJudgement(answerGroups, options) {
     for (const answers of answerGroups) {
-      const answerShowCorrect = answers.find((a) => matches(a, CORRECT_WORDS));
-      const answerShowIncorrect = answers.find((a) => matches(a, INCORRECT_WORDS));
+      const answerShowCorrect = answers.find((a4) => matches(a4, CORRECT_WORDS));
+      const answerShowIncorrect = answers.find((a4) => matches(a4, INCORRECT_WORDS));
       if (answerShowCorrect || answerShowIncorrect) {
         for (const option of options) {
           const textShowCorrect = matches(option, CORRECT_WORDS);
@@ -1764,7 +1799,7 @@ ${performance.timeOrigin}
         group.count++;
         groups.set(key2, group);
       }
-    const ranked = [...groups.values()].sort((a, b) => b.count - a.count);
+    const ranked = [...groups.values()].sort((a4, b) => b.count - a4.count);
     const winner = ranked[0];
     const objective = Boolean(question.choice_groups) || ["single", "multiple", "judgement"].includes(type);
     const unique = winner && (!ranked[1] || winner.count > ranked[1].count);
@@ -1864,8 +1899,8 @@ ${performance.timeOrigin}
       if (!Number.isInteger(assignment.threads) || assignment.threads < 1 || assignment.threads > 8) {
         error = "每个模型的同题并发数须为 1–8 的整数。";
       } else if (ai)
-        for (let i = 0; i < assignment.threads; i++) {
-          if (assignment.key === options.subjectiveSelection && i === 0) subjectiveModelIndex = models.length;
+        for (let i3 = 0; i3 < assignment.threads; i3++) {
+          if (assignment.key === options.subjectiveSelection && i3 === 0) subjectiveModelIndex = models.length;
           models.push({ ...ai });
         }
     }
@@ -2054,14 +2089,14 @@ ${performance.timeOrigin}
   }
   var PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
   function dataUrlToBytes(dataUrl) {
-    const m = dataUrl.match(/^data:[^;,]+.*?;base64,(.+)$/);
-    if (!m) return void 0;
+    const m3 = dataUrl.match(/^data:[^;,]+.*?;base64,(.+)$/);
+    if (!m3) return void 0;
     if (typeof Buffer !== "undefined") {
-      return new Uint8Array(Buffer.from(m[1], "base64"));
+      return new Uint8Array(Buffer.from(m3[1], "base64"));
     }
-    const bin = atob(m[1]);
+    const bin = atob(m3[1]);
     const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    for (let i3 = 0; i3 < bin.length; i3++) bytes[i3] = bin.charCodeAt(i3);
     return bytes;
   }
   function bytesToDataUrl(bytes) {
@@ -2071,8 +2106,8 @@ ${performance.timeOrigin}
     } else {
       let bin = "";
       const chunk = 32768;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)));
+      for (let i3 = 0; i3 < bytes.length; i3 += chunk) {
+        bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i3, i3 + chunk)));
       }
       b64 = btoa(bin);
     }
@@ -2083,39 +2118,39 @@ ${performance.timeOrigin}
   }
   function concatUint8(arrs) {
     let len = 0;
-    for (const a of arrs) len += a.length;
+    for (const a4 of arrs) len += a4.length;
     const out = new Uint8Array(len);
-    let o = 0;
-    for (const a of arrs) {
-      out.set(a, o);
-      o += a.length;
+    let o4 = 0;
+    for (const a4 of arrs) {
+      out.set(a4, o4);
+      o4 += a4.length;
     }
     return out;
   }
   var CRC_TABLE = (() => {
     const table = new Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) {
-        c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    for (let n2 = 0; n2 < 256; n2++) {
+      let c3 = n2;
+      for (let k2 = 0; k2 < 8; k2++) {
+        c3 = c3 & 1 ? 3988292384 ^ c3 >>> 1 : c3 >>> 1;
       }
-      table[n] = c >>> 0;
+      table[n2] = c3 >>> 0;
     }
     return table;
   })();
   function crc32(bytes) {
     let crc = 4294967295;
-    for (let i = 0; i < bytes.length; i++) {
-      crc = CRC_TABLE[(crc ^ bytes[i]) & 255] ^ crc >>> 8;
+    for (let i3 = 0; i3 < bytes.length; i3++) {
+      crc = CRC_TABLE[(crc ^ bytes[i3]) & 255] ^ crc >>> 8;
     }
     return (crc ^ 4294967295) >>> 0;
   }
   function getZlib() {
     try {
-      const r = typeof __require !== "undefined" ? __require : null;
-      if (!r) return null;
+      const r3 = typeof __require !== "undefined" ? __require : null;
+      if (!r3) return null;
       const name = "zlib";
-      return r(name);
+      return r3(name);
     } catch {
       return null;
     }
@@ -2135,7 +2170,7 @@ ${performance.timeOrigin}
   function getImageSize(dataUrl) {
     const bytes = dataUrlToBytes(dataUrl);
     if (!bytes || bytes.length < 26) return void 0;
-    for (let i = 0; i < 8; i++) if (bytes[i] !== PNG_SIG[i]) return void 0;
+    for (let i3 = 0; i3 < 8; i3++) if (bytes[i3] !== PNG_SIG[i3]) return void 0;
     const width = readUint32BE(bytes, 16);
     const height = readUint32BE(bytes, 20);
     const bitDepth = bytes[24];
@@ -2145,39 +2180,39 @@ ${performance.timeOrigin}
     if (bitDepth !== 8) return void 0;
     return { width, height, bitDepth, colorType, channels };
   }
-  function paeth(a, b, c) {
-    const p = a + b - c;
-    const pa = Math.abs(p - a);
-    const pb = Math.abs(p - b);
-    const pc = Math.abs(p - c);
-    if (pa <= pb && pa <= pc) return a;
+  function paeth(a4, b, c3) {
+    const p3 = a4 + b - c3;
+    const pa = Math.abs(p3 - a4);
+    const pb = Math.abs(p3 - b);
+    const pc = Math.abs(p3 - c3);
+    if (pa <= pb && pa <= pc) return a4;
     if (pb <= pc) return b;
-    return c;
+    return c3;
   }
   function unfilterRow(filter, cur, prev, bpp) {
-    const n = cur.length;
+    const n2 = cur.length;
     switch (filter) {
       case 0:
         return;
       case 1:
-        for (let x = bpp; x < n; x++) cur[x] = cur[x] + cur[x - bpp] & 255;
+        for (let x3 = bpp; x3 < n2; x3++) cur[x3] = cur[x3] + cur[x3 - bpp] & 255;
         return;
       case 2:
-        for (let x = 0; x < n; x++) cur[x] = cur[x] + prev[x] & 255;
+        for (let x3 = 0; x3 < n2; x3++) cur[x3] = cur[x3] + prev[x3] & 255;
         return;
       case 3:
-        for (let x = 0; x < n; x++) {
-          const a = x >= bpp ? cur[x - bpp] : 0;
-          const b = prev[x];
-          cur[x] = cur[x] + Math.floor((a + b) / 2) & 255;
+        for (let x3 = 0; x3 < n2; x3++) {
+          const a4 = x3 >= bpp ? cur[x3 - bpp] : 0;
+          const b = prev[x3];
+          cur[x3] = cur[x3] + Math.floor((a4 + b) / 2) & 255;
         }
         return;
       case 4:
-        for (let x = 0; x < n; x++) {
-          const a = x >= bpp ? cur[x - bpp] : 0;
-          const b = prev[x];
-          const c = x >= bpp ? prev[x - bpp] : 0;
-          cur[x] = cur[x] + paeth(a, b, c) & 255;
+        for (let x3 = 0; x3 < n2; x3++) {
+          const a4 = x3 >= bpp ? cur[x3 - bpp] : 0;
+          const b = prev[x3];
+          const c3 = x3 >= bpp ? prev[x3 - bpp] : 0;
+          cur[x3] = cur[x3] + paeth(a4, b, c3) & 255;
         }
     }
   }
@@ -2206,11 +2241,11 @@ ${performance.timeOrigin}
     const out = new Uint8Array(height * stride);
     let prev = new Uint8Array(stride);
     let src = 0;
-    for (let y = 0; y < height; y++) {
+    for (let y3 = 0; y3 < height; y3++) {
       if (src + 1 + stride > inflated.length) break;
       const filter = inflated[src++];
-      const cur = out.subarray(y * stride, (y + 1) * stride);
-      for (let x = 0; x < stride; x++) cur[x] = inflated[src + x];
+      const cur = out.subarray(y3 * stride, (y3 + 1) * stride);
+      for (let x3 = 0; x3 < stride; x3++) cur[x3] = inflated[src + x3];
       src += stride;
       unfilterRow(filter, cur, prev, bpp);
       prev = cur;
@@ -2223,13 +2258,13 @@ ${performance.timeOrigin}
     const out = new Uint8Array(newH * newW * channels);
     const inStride = width * channels;
     const outStride = newW * channels;
-    for (let y = 0; y < newH; y++) {
-      const sy = Math.floor(y / scale);
-      for (let x = 0; x < newW; x++) {
-        const sx = Math.floor(x / scale);
+    for (let y3 = 0; y3 < newH; y3++) {
+      const sy = Math.floor(y3 / scale);
+      for (let x3 = 0; x3 < newW; x3++) {
+        const sx = Math.floor(x3 / scale);
         const inOff = sy * inStride + sx * channels;
-        const outOff = y * outStride + x * channels;
-        for (let c = 0; c < channels; c++) out[outOff + c] = pixels[inOff + c];
+        const outOff = y3 * outStride + x3 * channels;
+        for (let c3 = 0; c3 < channels; c3++) out[outOff + c3] = pixels[inOff + c3];
       }
     }
     return { pixels: out, width: newW, height: newH };
@@ -2238,7 +2273,7 @@ ${performance.timeOrigin}
     const chunk = new Uint8Array(4 + 4 + data.length + 4);
     const dv = new DataView(chunk.buffer);
     dv.setUint32(0, data.length);
-    for (let i = 0; i < 4; i++) chunk[4 + i] = type.charCodeAt(i);
+    for (let i3 = 0; i3 < 4; i3++) chunk[4 + i3] = type.charCodeAt(i3);
     chunk.set(data, 8);
     const crc = crc32(chunk.subarray(4, 8 + data.length));
     dv.setUint32(8 + data.length, crc);
@@ -2248,10 +2283,10 @@ ${performance.timeOrigin}
     const bpp = channels;
     const stride = width * bpp;
     const raw = new Uint8Array(height * (1 + stride));
-    let o = 0;
-    for (let y = 0; y < height; y++) {
-      raw[o++] = 0;
-      for (let x = 0; x < stride; x++) raw[o++] = pixels[y * stride + x];
+    let o4 = 0;
+    for (let y3 = 0; y3 < height; y3++) {
+      raw[o4++] = 0;
+      for (let x3 = 0; x3 < stride; x3++) raw[o4++] = pixels[y3 * stride + x3];
     }
     let compressed;
     try {
@@ -2296,16 +2331,16 @@ ${performance.timeOrigin}
       img.onerror = () => reject(new Error("图片加载失败"));
       img.src = dataUrl;
     });
-    const w = img.naturalWidth || img.width;
-    const h = img.naturalHeight || img.height;
-    if (w >= minDim && h >= minDim) return dataUrl;
-    const scale = Math.ceil(minDim / Math.min(w, h));
+    const w2 = img.naturalWidth || img.width;
+    const h3 = img.naturalHeight || img.height;
+    if (w2 >= minDim && h3 >= minDim) return dataUrl;
+    const scale = Math.ceil(minDim / Math.min(w2, h3));
     const canvas = document.createElement("canvas");
-    canvas.width = w * scale;
-    canvas.height = h * scale;
+    canvas.width = w2 * scale;
+    canvas.height = h3 * scale;
     const ctx = canvas.getContext("2d");
     if (!ctx) return dataUrl;
-    ctx.drawImage(img, 0, 0, w * scale, h * scale);
+    ctx.drawImage(img, 0, 0, w2 * scale, h3 * scale);
     return canvas.toDataURL("image/png");
   }
   async function upscalePngDataUrl(dataUrl, minDim) {
@@ -2556,8 +2591,8 @@ ${performance.timeOrigin}
       if (size && (size.width < MIN_IMAGE_DIMENSION || size.height < MIN_IMAGE_DIMENSION)) {
         try {
           normalized = await upscalePngDataUrl(normalized, MIN_IMAGE_DIMENSION);
-        } catch (e) {
-          console.warn(`[imageOptimize] 图片 ${size.width}x${size.height} 放大失败，已跳过：${url}（${e?.message}）`);
+        } catch (e3) {
+          console.warn(`[imageOptimize] 图片 ${size.width}x${size.height} 放大失败，已跳过：${url}（${e3?.message}）`);
           continue;
         }
       }
@@ -2667,8 +2702,8 @@ ${performance.timeOrigin}
     let groups;
     if (question.type === "common_options") {
       groups = Array.from(root.querySelectorAll(".commonTm .B-answerCon")).map(
-        (box) => Array.from(box.querySelectorAll("label .num_option")).map((option, i) => {
-          const letter = String.fromCharCode(65 + i);
+        (box) => Array.from(box.querySelectorAll("label .num_option")).map((option, i3) => {
+          const letter = String.fromCharCode(65 + i3);
           return option.textContent?.trim().replace(/[.．、]$/, "").toUpperCase() === letter ? letter : "";
         })
       );
@@ -2689,6 +2724,7 @@ ${performance.timeOrigin}
   // packages/companion/src/settings.ts
   init_define_COMPANION_RELEASE();
   var settingsKey = "companion.settings";
+  var themeKey = "companion.theme";
   var secretKey = "companion.pairing";
   var defaults = {
     enabled: true,
@@ -2739,11 +2775,40 @@ ${performance.timeOrigin}
   function pairingSecret() {
     const existing = readSecret();
     if (/^[\da-f]{64}$/.test(existing)) return existing;
-    const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, "0")).join(
+    return rotatePairingSecret();
+  }
+  function rotatePairingSecret() {
+    const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n2) => n2.toString(16).padStart(2, "0")).join(
       ""
     );
     GM_setValue(secretKey, secret);
     return secret;
+  }
+  function safeHttpUrl(input2) {
+    try {
+      const url = new URL(input2);
+      if (url.protocol === "http:" || url.protocol === "https:") return url.href;
+    } catch {
+      return void 0;
+    }
+  }
+  function safeHost(input2) {
+    try {
+      return new URL(input2).host || input2;
+    } catch {
+      return input2;
+    }
+  }
+  function normalizeTheme(theme) {
+    return theme === "light" || theme === "dark" ? theme : "system";
+  }
+  function readTheme() {
+    return normalizeTheme(GM_getValue(themeKey, "system"));
+  }
+  function saveTheme(theme) {
+    const normalized = normalizeTheme(theme);
+    GM_setValue(themeKey, normalized);
+    return normalized;
   }
   function checkEndpoint(input2) {
     const url = new URL(input2.trim());
@@ -2756,11 +2821,21 @@ ${performance.timeOrigin}
   function bankKey(bank) {
     return `companion.bank-key:${bank.id}:${bank.endpoint}`;
   }
+  function cleanupChangedBankKey(previous, next) {
+    if (previous && previous.endpoint !== next.endpoint) GM_deleteValue(bankKey(previous));
+  }
 
   // packages/companion/src/answers.ts
   var imageLimit = 8;
   var imageBytesLimit = 12e6;
   var supportedType = ["single", "multiple", "judgement", "completion", "unknown", "common_options", "line"];
+  function rejectSvgDataImages(images) {
+    for (const image of images) {
+      if (typeof image === "string" && /^\s*data:image\/svg\+xml[;,]/i.test(image)) {
+        throw new Error("搭档不支持内嵌 SVG 图片，请将图片转为 PNG 或 JPEG 后再搜题。");
+      }
+    }
+  }
   function inlineOptionItems(question) {
     if (question.option_items !== void 0 || question.options?.trim()) return;
     if (!["single", "multiple", "judgement"].includes(resolveAIQuestionType(question))) return;
@@ -2783,6 +2858,7 @@ ${performance.timeOrigin}
       throw new Error("题干或选项长度超过 20,000 字符。");
     }
     const images = raw.images || [];
+    if (Array.isArray(images)) rejectSvgDataImages(images);
     if (!Array.isArray(images) || images.length > imageLimit || images.some(
       (image) => typeof image !== "string" || !/^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z\d+/]+=*$/i.test(image)
     ) || images.reduce((size, image) => size + image.length, 0) > imageBytesLimit) {
@@ -2813,6 +2889,7 @@ ${performance.timeOrigin}
     const find = (text) => [...text.matchAll(/\[图片\d+\]/g)].flatMap(([label]) => used.get(label) || []);
     const found = /* @__PURE__ */ new Set([...find(selection.text), ...find(options)]);
     if (found.size > imageLimit) throw new Error("每题最多 8 张图片，请先移除多余图片。");
+    rejectSvgDataImages(found);
     const { env } = await buildAnswererEnv({
       type,
       title: expand(selection.text),
@@ -2889,7 +2966,7 @@ ${performance.timeOrigin}
     const key2 = GM_getValue(bankKey(bank), "").trim();
     const data = { [bank.queryField]: question.title };
     if (bank.optionsField) data[bank.optionsField] = question.options || "";
-    if (bank.method === "GET") Object.entries(data).forEach(([field2, value]) => url.searchParams.set(field2, value));
+    if (bank.method === "GET") Object.entries(data).forEach(([field, value]) => url.searchParams.set(field, value));
     return new Promise((resolve, reject) => {
       const signal = question.signal;
       if (signal?.aborted) return reject(new Error("已停止搜题。"));
@@ -3075,12 +3152,21 @@ ${performance.timeOrigin}
   var logChanged = "companion.records.changed";
   var recordPrefix = "companion.record:";
   var actionKey = "companion.record-action";
+  var adoptionKey = "companion.record-adopted";
+  var MAX_RECORDS_PER_SESSION = 100;
+  var MAX_TOTAL_RECORDS = 250;
+  var actionBufferSize = 32;
+  var adoptionWaitMs = 600;
   var lastBridgeKey = "companion.last-bridge";
+  function actionsIn(message) {
+    if (!message) return [];
+    return message.recent ?? [{ nonce: message.nonce, action: message.action }];
+  }
   function canAdopt(record) {
     return record.status === "review" && Number(record.reviewUntil) > Date.now() && record.deadline > Date.now();
   }
   function readRecords() {
-    return GM_listValues().filter((key2) => key2.startsWith(recordPrefix)).map((key2) => GM_getValue(key2, void 0)).filter((record) => Boolean(record)).sort((a, b) => b.started - a.started).map((record) => {
+    return GM_listValues().filter((key2) => key2.startsWith(recordPrefix)).map((key2) => GM_getValue(key2, void 0)).filter((record) => Boolean(record)).sort((a4, b) => b.started - a4.started).map((record) => {
       if (record.status === "running" && record.deadline <= Date.now())
         return { ...record, status: "error", message: "等待已结束，请重新搜题。" };
       return record.reviewUntil && !canAdopt(record) ? { ...record, reviewUntil: void 0 } : record;
@@ -3135,6 +3221,7 @@ ${performance.timeOrigin}
   function createJobs() {
     const active = /* @__PURE__ */ new Map();
     const images = createImageCache();
+    const seenActions = /* @__PURE__ */ new Set();
     const onAction = (action) => {
       if (action.kind === "retry-image") {
         const question = images.get(action.id);
@@ -3147,30 +3234,57 @@ ${performance.timeOrigin}
       if (action.kind === "skip") job?.stop.abort("skip");
       else job?.adopt?.(action.candidate);
     };
+    function acceptAction({ nonce, action }) {
+      if (!action || seenActions.has(nonce)) return;
+      seenActions.add(nonce);
+      if (seenActions.size > 4 * actionBufferSize) {
+        const oldest = seenActions.values().next();
+        if (!oldest.done) seenActions.delete(oldest.value);
+      }
+      onAction(action);
+    }
     GM_addValueChangeListener(actionKey, (_key, _previous, request, remote) => {
-      if (remote && request?.action) onAction(request.action);
+      if (remote) actionsIn(request).forEach(acceptAction);
     });
-    const save = (record) => {
+    const save = (record, pruneHistory = false) => {
       GM_setValue(recordPrefix + record.id, record);
+      if (pruneHistory) trimHistory();
       notify(record);
     };
     function act(action) {
-      onAction(action);
-      GM_setValue(actionKey, { nonce: crypto.randomUUID(), action });
+      const envelope = { nonce: crypto.randomUUID(), action };
+      acceptAction(envelope);
+      const previous = GM_getValue(actionKey, void 0);
+      const recent = [...actionsIn(previous).slice(1 - actionBufferSize), envelope];
+      GM_setValue(actionKey, { ...envelope, recent });
     }
-    let lastSession = "";
-    function trimHistory(session) {
-      if (lastSession === session.id) return;
-      lastSession = session.id;
+    function trimHistory() {
       const records2 = readRecords();
       const group = (record) => record.session?.id || "legacy";
-      const keep = new Set([...new Set(records2.map(group))].slice(0, 5));
-      for (const record of records2) if (record.status === "running" || canAdopt(record)) keep.add(group(record));
-      for (const record of records2)
-        if (!keep.has(group(record))) {
+      const sessions = new Set([...new Set(records2.map(group))].slice(0, 5));
+      const protectedIds = /* @__PURE__ */ new Set();
+      const counts = /* @__PURE__ */ new Map();
+      for (const record of records2) {
+        if (record.status === "running" || canAdopt(record)) {
+          const session = group(record);
+          sessions.add(session);
+          protectedIds.add(record.id);
+          counts.set(session, (counts.get(session) ?? 0) + 1);
+        }
+      }
+      let total = protectedIds.size;
+      for (const record of records2) {
+        if (protectedIds.has(record.id)) continue;
+        const session = group(record);
+        const count = counts.get(session) ?? 0;
+        if (sessions.has(session) && count < MAX_RECORDS_PER_SESSION && total < MAX_TOTAL_RECORDS) {
+          counts.set(session, count + 1);
+          total++;
+        } else {
           GM_deleteValue(recordPrefix + record.id);
           images.remove(record.id);
         }
+      }
     }
     async function run(via, id, deadline, raw, session = currentSession()) {
       const settings = readSettings();
@@ -3204,14 +3318,13 @@ ${performance.timeOrigin}
       if (active.size >= 16) {
         record.status = "error";
         record.message = "同时查询的题目过多，请降低原版 OCS 的答题线程数。";
-        save(record);
+        save(record, true);
         return { error: record.message };
       }
       active.set(id, job);
       const timeout = setTimeout(() => stop.abort("timeout"), Math.max(0, deadline - started));
       try {
-        save(record);
-        trimHistory(session);
+        save(record, true);
         const info = await lookup(
           settings,
           {
@@ -3257,7 +3370,6 @@ ${performance.timeOrigin}
         const holdUntil = Math.min(Date.now() + settings.reviewSeconds * 1e3, deadline - 500);
         if (via === "ocs" && holdUntil > Date.now() && record.candidates.some((entry) => entry.handoff)) {
           record.reviewUntil = holdUntil;
-          save(record);
           const adopted = await new Promise((resolve) => {
             const finish = (answer) => {
               clearTimeout(timer);
@@ -3272,12 +3384,17 @@ ${performance.timeOrigin}
               const answer = record.candidates[choice]?.handoff;
               if (answer && holdUntil > Date.now()) finish(answer);
             };
+            save(record);
           });
           if (stop.signal.aborted) throw new Error("已停止搜题。");
           if (adopted) {
             record.status = "done";
             record.message = "已将你选择的答案回传给原版 OCS";
-            return deliver(adopted);
+            const result = deliver(adopted);
+            const now = Date.now();
+            const receipts = GM_getValue(adoptionKey, []).filter(({ expires }) => expires > now).slice(1 - actionBufferSize);
+            GM_setValue(adoptionKey, [...receipts, { id, expires: now + 2 * adoptionWaitMs }]);
+            return result;
           }
         }
         return { error: record.message };
@@ -3289,7 +3406,7 @@ ${performance.timeOrigin}
         record.reviewUntil = void 0;
         clearTimeout(timeout);
         active.delete(id);
-        save(record);
+        save(record, true);
       }
     }
     return {
@@ -3303,10 +3420,28 @@ ${performance.timeOrigin}
       canRetryImage(record) {
         return record.imagePage === pageId() && Number(record.imageRetryUntil) > Date.now();
       },
+      async adopt(id, candidate2) {
+        const key2 = recordPrefix + id;
+        const record = GM_getValue(key2, void 0);
+        if (!record || !canAdopt(record)) return "expired";
+        const until = Date.now() + adoptionWaitMs;
+        act({ id, kind: "adopt", candidate: candidate2 });
+        for (; ; ) {
+          const current = GM_getValue(key2, void 0);
+          if (current?.status === "done") return "sent";
+          if (!current && GM_getValue(adoptionKey, []).some(
+            (receipt) => receipt.id === id && receipt.expires > Date.now()
+          ))
+            return "sent";
+          const remaining = until - Date.now();
+          if (current?.status !== "review" || !current.reviewUntil || remaining <= 0) return "expired";
+          await new Promise((resolve) => setTimeout(resolve, Math.min(30, remaining)));
+        }
+      },
       async retryImage(id) {
         const next = crypto.randomUUID();
         act({ id, kind: "retry-image", next, expires: Date.now() + 1200 });
-        for (let i = 0; i < 12; i++) {
+        for (let i3 = 0; i3 < 12; i3++) {
           if (GM_getValue(recordPrefix + next)) return next;
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
@@ -3315,7 +3450,3297 @@ ${performance.timeOrigin}
     };
   }
 
-  // packages/companion/src/panel.ts
+  // packages/companion/src/panel.tsx
+  init_define_COMPANION_RELEASE();
+
+  // node_modules/preact/dist/preact.mjs
+  init_define_COMPANION_RELEASE();
+  var n;
+  var t;
+  var r;
+  var i;
+  var f;
+  var u;
+  var o;
+  var e;
+  var l;
+  var c;
+  var a;
+  var s;
+  var h = /* @__PURE__ */ Symbol.for("pv");
+  var p = {};
+  var y = [];
+  var v = /^m(i|n|o|s|text|space)$/;
+  var w = Array.isArray;
+  var d = y.slice;
+  var _ = Object.assign;
+  function g(n2) {
+    n2 && n2.parentNode && n2.remove();
+  }
+  function m(r3, i3, f4, u3, o4) {
+    var e3 = { type: r3, props: i3, key: f4, ref: u3, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: h, __v: o4 || ++t, __i: -1, __u: 0 };
+    return !o4 && n.vnode && n.vnode(e3), e3;
+  }
+  function $(n2) {
+    return n2.children;
+  }
+  function x(n2, t3) {
+    this.props = n2, this.context = t3, this.__g = 0;
+  }
+  function S(n2, t3) {
+    if (null != t3) {
+      for (var r3; t3 < n2.__k.length; t3++) if ((r3 = n2.__k[t3]) && r3.__e) return r3.__e;
+      if ("function" != typeof n2.type || n2.props.__P) return null;
+    }
+    return n2.__ && S(n2.__, n2.__i + 1);
+  }
+  function C(t3) {
+    (8 & t3.__g || (t3.__g |= 8, i.push(t3), u++)) && f == n.debounceRendering || ((f = n.debounceRendering) || queueMicrotask)(j);
+  }
+  function j() {
+    try {
+      for (var t3, r3, e3, l3, c3, a4, s3, p3 = 1; i.length; ) if (n.__k && n.__k(), i.length > p3 && i.sort(o), t3 = i.shift(), p3 = i.length, t3 && 8 & t3.__g && (c3 = t3.__P) && (l3 = (r3 = t3.__v).__e, a4 = [], s3 = [], (e3 = _({ constructor: h }, r3)).__v = r3.__v + 1, n.vnode && n.vnode(e3), N(c3, e3, r3, t3.__n, c3.namespaceURI, 32 & r3.__u ? [l3] : null, a4, l3 || S(r3), 32 & r3.__u, s3), e3.__v = r3.__v, e3.__.__k[e3.__i] = e3, B(a4, e3, s3), r3.__ = r3.__e = null, e3.__e != l3)) for (; (e3 = e3.__) && e3.__c && !e3.props.__P; ) e3.__e = null, e3.__k.some(function(n2) {
+        return n2 && (e3.__e = n2.__e);
+      });
+    } finally {
+      (u = i.length) && (f || queueMicrotask)(j);
+    }
+  }
+  function L(n2, t3, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
+    var s3, h3, v3, d2, _3, g3, k2, b = i3.__k || y;
+    for (w(t3) || (t3 = [t3]), l3 = H(r3, t3, b, l3, g3 = t3.length), s3 = 0; s3 < g3; s3++) null != (v3 = r3.__k[s3]) && (h3 = ~v3.__i && b[v3.__i] || p, v3.__i = s3, k2 = N(n2, v3, h3, f4, u3, o4, e3, l3, c3, a4), d2 = v3.__e, (h3.ref != v3.ref || 8 & h3.__u) && (h3.ref && E(h3.ref, null, v3, h3), v3.ref && a4.push(v3.ref, v3.__c || d2, v3)), _3 = _3 || d2, !(4 & v3.__u) || v3.__v && l3 && l3 == h3.__e && "function" == typeof v3.type ? "function" == typeof v3.type && void 0 !== k2 ? l3 = k2 : d2 && (l3 = d2.nextSibling) : l3 = I(v3, l3, n2, !h3.__v), h3.__ && (h3.__ = h3.__e = null), v3.__u &= -21);
+    return r3.__e = _3, l3;
+  }
+  function H(n2, t3, r3, i3, f4) {
+    var u3, o4, e3, l3, c3, a4, s3, p3, y3, v3 = r3.length, d2 = v3, _3 = 0, g3 = 0, k2 = n2.__k = Array(f4);
+    for (u3 = 0; u3 < f4; u3++) null != (o4 = t3[u3]) && "boolean" != typeof o4 && "function" != typeof o4 ? ("object" != typeof o4 || o4.constructor === String ? o4 = k2[u3] = m(null, o4) : w(o4) ? o4 = k2[u3] = m($, { children: o4 }) : o4.constructor === h && o4.__b ? o4 = k2[u3] = m(o4.type, o4.props, o4.key, o4.ref, o4.__v) : k2[u3] = o4, l3 = u3 + _3, o4.__ = n2, o4.__b = n2.__b + 1, e3 = null, ~(c3 = o4.__i = A(o4, r3, l3, d2)) && (d2--, (e3 = r3[c3]) && (e3.__u |= 2)), e3 && e3.__v ? (o4.__u |= 16, c3 == l3 - 1 ? _3-- : c3 == l3 + 1 ? _3++ : c3 != l3 && (c3 > l3 ? _3-- : _3++, g3 = 1)) : (~c3 || (f4 > v3 ? _3-- : f4 < v3 && _3++), "function" != typeof o4.type && (o4.__u |= 4))) : k2[u3] = null;
+    if (g3) {
+      for (a4 = [], s3 = [], u3 = 0; u3 < f4; u3++) if ((o4 = k2[u3]) && 16 & o4.__u) {
+        for (_3 = 0, p3 = a4.length; _3 < p3; ) a4[y3 = _3 + p3 >> 1] < o4.__i ? _3 = y3 + 1 : p3 = y3;
+        a4[_3] = o4.__i, s3[u3] = _3 + 1;
+      }
+      for (_3 = a4.length; u3--; ) s3[u3] && (s3[u3] == _3 ? _3-- : k2[u3].__u |= 4);
+    }
+    if (d2) for (u3 = 0; u3 < v3; u3++) !(e3 = r3[u3]) || 2 & e3.__u || (e3.__e == i3 && (i3 = S(e3)), F(e3, e3));
+    return i3;
+  }
+  function I(n2, t3, r3, i3) {
+    var f4, u3, o4, e3, l3;
+    if ("function" == typeof n2.type) {
+      if (n2.props.__P) return t3;
+      if (f4 = n2.__k) for (u3 = 0; u3 < f4.length; u3++) (o4 = f4[u3]) && (o4.__ = n2, t3 = I(o4, t3, r3, false));
+      return t3;
+    }
+    for (t3 && !t3.parentNode && (t3 = S(n2)) && !t3.parentNode && (t3 = null), e3 = n2.__e, l3 = t3; l3 && 8 == l3.nodeType; ) l3 = l3.nextSibling;
+    for (e3 != l3 && (!i3 && r3.moveBefore && e3.parentNode ? r3.moveBefore(e3, t3) : r3.insertBefore(e3, t3 || null)), t3 = e3; (t3 = t3 && t3.nextSibling) && 8 == t3.nodeType && !t3.data.startsWith("$s"); ) ;
+    return t3;
+  }
+  function A(n2, t3, r3, i3) {
+    var f4, u3 = n2.key, o4 = n2.type, e3 = t3[r3], l3 = e3 && !(2 & e3.__u);
+    if (null === e3 && null == u3 || l3 && u3 == e3.key && o4 == e3.type) return r3;
+    if (i3 > (l3 ? 1 : 0)) {
+      for (f4 = r3 - 1; f4 >= 0; f4--) if ((e3 = t3[f4]) && !(2 & e3.__u) && u3 == e3.key && o4 == e3.type) return f4;
+      for (f4 = r3 + 1; f4 < t3.length; f4++) if ((e3 = t3[f4]) && !(2 & e3.__u) && u3 == e3.key && o4 == e3.type) return f4;
+    }
+    return -1;
+  }
+  function O(n2, t3, r3) {
+    null == r3 && (r3 = ""), "-" == t3[0] ? n2.setProperty(t3, r3) : n2[t3] = r3;
+  }
+  function P(n2, t3, r3, i3, f4) {
+    var u3, o4;
+    if ("style" == t3) if ("string" == typeof r3) n2.style.cssText = r3;
+    else {
+      if ("string" == typeof i3 && (n2.style.cssText = i3 = ""), i3) for (t3 in i3) r3 && t3 in r3 || O(n2.style, t3);
+      if (r3) for (t3 in r3) i3 && r3[t3] === i3[t3] || O(n2.style, t3, r3[t3]);
+    }
+    else if ("o" == t3[0] && "n" == t3[1]) "function" != typeof r3 && (r3 = null), (n2.__e || (n2.__e = {}))[t3] = r3, r3 && "function" == typeof i3 || (o4 = a[t3] || (a[t3] = T(t3)), (n2.__a || (n2.__a = {}))[t3] = c, u3 = t3 != (t3 = t3.replace(l, "$1")), (t3 = t3.slice(2))[0] < "a" && (t3 = t3.toLowerCase()), r3 ? n2.addEventListener(t3, o4, u3) : n2.removeEventListener(t3, o4, u3));
+    else {
+      if ("http://www.w3.org/2000/svg" == f4) t3 = t3.replace(/xlink(H|:h)/, "h").replace(/sName$/, "s");
+      else if ("width" != t3 && "height" != t3 && "href" != t3 && "list" != t3 && "form" != t3 && "tabIndex" != t3 && "download" != t3 && "rowSpan" != t3 && "colSpan" != t3 && "role" != t3 && "popover" != t3 && t3 in n2) try {
+        return void (n2[t3] = null == r3 ? "" : r3);
+      } catch (n3) {
+      }
+      if ("function" == typeof r3) return;
+      null == r3 || false === r3 && "-" != t3[4] ? n2.removeAttribute(t3) : n2.setAttribute(t3, "popover" == t3 && 1 == r3 ? "" : r3);
+    }
+  }
+  function T(t3) {
+    return function(r3) {
+      var i3 = this.__e;
+      if (i3) {
+        if (i3 = i3[t3], null == r3[e]) r3[e] = c++;
+        else if (r3[e] < this.__a[t3]) return;
+        return i3(n.event ? n.event(r3) : r3);
+      }
+    };
+  }
+  function N(t3, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
+    var s3, p3, v3, w2, d2, k2, b, m3, M, C3, j2, H2, I2, q, A3, O3, P3, T2, N2 = r3.type;
+    if (r3.constructor !== h) return null;
+    128 & i3.__u && (c3 = 32 & i3.__u, s3 = i3.__c.__z) && (r3.__u |= c3, p3 = o4 = [], 8 == s3.nodeType ? l3 = V(s3, o4) : o4.push(s3), l3 = o4[0] || l3), (s3 = n.__b) && s3(r3);
+    n: if ("function" == typeof N2) {
+      v3 = e3.length;
+      try {
+        if (m3 = r3.props, M = (s3 = N2.prototype) && s3.render, C3 = (s3 = N2.contextType) && f4[s3.__c], j2 = s3 ? C3 ? C3.props.value : s3.__ : f4, (w2 = i3.__c) ? (r3.__c = w2, 2 & w2.__g && (w2.__g |= 1)) : (M ? r3.__c = w2 = new N2(m3, j2) : (r3.__c = w2 = new x(m3, j2), w2.constructor = N2, w2.render = G), C3 && C3.sub(w2), w2.state || (w2.state = {}), w2.__n = f4, w2.__g |= 8, w2.__h = [], w2.__k = []), M && (w2.__s || (w2.__s = w2.state), N2.getDerivedStateFromProps && (w2.__s == w2.state && (w2.__s = _({}, w2.__s)), _(w2.__s, N2.getDerivedStateFromProps(m3, w2.__s)))), d2 = w2.props, k2 = w2.state, w2.__v = r3, i3.__c) {
+          if (m3 !== d2 && M && !N2.getDerivedStateFromProps && w2.componentWillReceiveProps && w2.componentWillReceiveProps(m3, j2), r3.__v == i3.__v && !(8 & w2.__g) || !(4 & w2.__g) && w2.shouldComponentUpdate && false === w2.shouldComponentUpdate(m3, w2.__s, j2)) {
+            r3.__v != i3.__v && (w2.props = m3, w2.state = w2.__s, w2.__g &= -9), r3.__e = i3.__e, r3.__k = i3.__k, r3.__k.some(function(n2) {
+              n2 && (n2.__ = r3);
+            }), y.push.apply(w2.__h, w2.__k), w2.__k = [], w2.__h.length && e3.push(w2), l3 = S(i3);
+            break n;
+          }
+          w2.componentWillUpdate && w2.componentWillUpdate(m3, w2.__s, j2), M && w2.componentDidUpdate && w2.__h.push(function() {
+            w2.componentDidUpdate(d2, k2, b);
+          });
+        } else M && !N2.getDerivedStateFromProps && w2.componentWillMount && w2.componentWillMount(), M && w2.componentDidMount && w2.__h.push(w2.componentDidMount);
+        w2.context = j2, w2.props = m3, w2.__P = t3, w2.__g &= -5, H2 = n.__r, I2 = M ? 1 : 25;
+        do {
+          w2.__g &= -9, H2 && H2(r3), s3 = w2.render(w2.props, w2.state = w2.__s, w2.context);
+        } while (8 & w2.__g && --I2);
+        M && (y.push.apply(w2.__h, w2.__k), w2.__k = []), w2.state = w2.__s, w2.getChildContext && (f4 = _({}, f4, w2.getChildContext())), M && i3.__c && w2.getSnapshotBeforeUpdate && (b = w2.getSnapshotBeforeUpdate(d2, k2)), q = s3 && s3.type === $ && null == s3.key ? s3.props.children : s3, m3.__P && (s3 = l3, u3 = (t3 = m3.__P).namespaceURI, c3 = o4 = null, i3.props && i3.props.__P != t3 && (i3.__k.some(function(n2) {
+          n2 && F(n2, n2);
+        }), i3.__k = null), l3 = i3.__k && S(i3, 0)), l3 = L(t3, q, r3, i3, f4, u3, o4, e3, l3, c3, a4), m3.__P && (r3.__e = null, l3 = s3), r3.__u &= -161, p3 && p3.some(g), w2.__h.length && e3.push(w2), 1 & w2.__g && (w2.__g &= -4);
+      } catch (t4) {
+        if (e3.length = v3, r3.__v = null, c3 || o4) if (t4 && t4.then) {
+          if (r3.__u |= 128 | c3, o4) {
+            for (~(P3 = o4.indexOf(l3 || void 0)) || (P3 = o4.length); (T2 = o4[P3 - 1]) && 8 == T2.nodeType; ) P3--;
+            for (; P3 < o4.length; P3++) if (T2 = o4[P3]) if (o4[P3] = null, A3) {
+              if (T2 == O3) break;
+            } else {
+              if (8 != T2.nodeType) break;
+              T2.data.startsWith("$s") && (O3 = V(A3 = T2));
+            }
+          }
+          if (!A3) {
+            for (; l3 && 8 == l3.nodeType && l3.nextSibling; ) l3 = l3.nextSibling;
+            A3 = l3;
+          }
+          (s3 = V(A3 = r3.__c.__z || (r3.__c.__z = A3))) ? (r3.__e = A3, l3 = s3) : r3.__e = l3, l3 = l3 && l3.nextSibling;
+        } else o4 && o4.some(g);
+        else r3.__e = i3.__e;
+        r3.__k || (r3.__k = i3.__k || []), r3.__k.some(function(n2) {
+          n2 && (n2.__ = r3);
+        }), t4 && t4.then || z(r3), (s3 = i3.__c) && s3.__v != r3 && ((r3.__c = s3).__v = r3), n.__e(t4, r3, i3);
+      }
+    } else l3 = r3.__e = D(i3.__e, r3, i3, f4, u3, o4, e3, c3, a4, t3);
+    return (s3 = n.diffed) && s3(r3), l3;
+  }
+  function V(n2, t3) {
+    if (n2 && 8 == n2.nodeType && n2.data.startsWith("$s")) for (var r3 = 1; n2 = n2.nextSibling; ) {
+      if (8 == n2.nodeType) {
+        if (n2.data.startsWith("$s")) r3++;
+        else if (n2.data.startsWith("/$s") && !--r3) return n2;
+      }
+      t3 && t3.push(n2);
+    }
+  }
+  function z(n2) {
+    n2 && (n2.__c && (n2.__c.__g |= 4), n2.__k && n2.__k.some(z));
+  }
+  function B(t3, r3, i3) {
+    for (var f4 = 0; f4 < i3.length; ) E(i3[f4++], i3[f4++], i3[f4++]);
+    n.__c && n.__c(r3, t3), t3.some(function(r4) {
+      try {
+        t3 = r4.__h, r4.__h = [], t3.some(function(n2) {
+          n2.call(r4);
+        });
+      } catch (t4) {
+        n.__e(t4, r4.__v);
+      }
+    });
+  }
+  function D(t3, r3, i3, f4, u3, o4, e3, l3, c3, a4) {
+    var s3, h3, y3, w2, _3, k2, b, m3, M = i3.props || p, $2 = r3.props, x3 = r3.type;
+    if ("svg" == x3 ? u3 = "http://www.w3.org/2000/svg" : "math" == x3 ? u3 = "http://www.w3.org/1998/Math/MathML" : u3 || (u3 = "http://www.w3.org/1999/xhtml"), o4) {
+      for (s3 = 0; s3 < o4.length; s3++) if ((_3 = o4[s3]) && (x3 ? _3.localName == x3 : 3 == _3.nodeType)) {
+        t3 = _3, o4[s3] = null;
+        break;
+      }
+    }
+    if (!t3) {
+      if (m3 = a4.ownerDocument || document, !x3) return m3.createTextNode($2);
+      t3 = m3.createElementNS(u3, x3, $2.is ? $2 : a4), l3 && (n.__m && n.__m(r3, o4), l3 = false), o4 = null;
+    }
+    if (x3) {
+      if (a4 = "template" == x3 && t3.content || t3, o4 = "textarea" == x3 && null != $2.defaultValue ? null : o4 && d.call(a4.childNodes), !l3 && o4) for (M = {}, s3 = 0; s3 < t3.attributes.length; s3++) M[(_3 = t3.attributes[s3]).name] = _3.value;
+      for (s3 in M) _3 = M[s3], "dangerouslySetInnerHTML" == s3 ? y3 = _3 : "children" == s3 || s3 in $2 || "value" == s3 && "defaultValue" in $2 || "checked" == s3 && "defaultChecked" in $2 || P(t3, s3, null, _3, u3);
+      for (s3 in $2) _3 = $2[s3], "children" == s3 ? w2 = _3 : "dangerouslySetInnerHTML" == s3 ? h3 = _3 : "value" == s3 ? k2 = _3 : "checked" == s3 ? b = _3 : l3 && "function" != typeof _3 || M[s3] === _3 || P(t3, s3, _3, M[s3], u3);
+      h3 ? (l3 || y3 && (h3.__html == y3.__html || h3.__html == t3.innerHTML) || (t3.innerHTML = h3.__html), r3.__k = []) : (y3 && (t3.textContent = ""), ("foreignObject" == x3 || "http://www.w3.org/1998/Math/MathML" == u3 && v.test(x3)) && (u3 = "http://www.w3.org/1999/xhtml"), L(a4, w2, r3, i3, f4, u3, o4, e3, o4 ? o4[0] : i3.__k && S(i3, 0), l3, c3), o4 && o4.some(g)), l3 && "textarea" != x3 || (s3 = "value", "progress" == x3 && null == k2 ? t3.removeAttribute(s3) : null == k2 || k2 === t3[s3] && ("progress" != x3 || k2) || P(t3, s3, k2, M[s3], u3), s3 = "checked", null != b && b != t3[s3] && P(t3, s3, b, M[s3], u3));
+    } else M === $2 || l3 && t3.data == $2 || (t3.data = $2);
+    return t3;
+  }
+  function E(t3, r3, i3, f4) {
+    try {
+      "function" == typeof t3 ? r3 ? r3.__x = t3(r3) || 1 : f4 && (f4 = f4.__c || f4.__e) && (r3 = f4.__x) && (f4.__x = null, "function" == typeof r3 ? r3() : t3(null)) : t3.current = r3;
+    } catch (t4) {
+      n.__e(t4, i3);
+    }
+  }
+  function F(t3, r3, i3) {
+    var f4, u3, o4, e3;
+    if (n.unmount && n.unmount(t3), !(f4 = t3.ref) || f4.current && f4.current != t3.__e || E(f4, null, r3, t3), f4 = t3.__c) {
+      if (f4.componentWillUnmount) try {
+        f4.componentWillUnmount();
+      } catch (t4) {
+        n.__e(t4, r3);
+      }
+      f4.__P = f4.__n = null;
+    }
+    if (f4 = t3.__k) for (e3 = 0; e3 < f4.length; e3++) f4[e3] && F(f4[e3], r3, "function" != typeof t3.type || i3 && !t3.props.__P);
+    i3 || ((f4 = t3.__c) && (f4 = f4.__z) && (u3 = V(f4, o4 = [])) && (f4 == t3.__e && o4.some(g), g(u3), g(f4)), g(t3.__e)), t3.__e = t3.__c = t3.__ = null;
+  }
+  function G(n2, t3, r3) {
+    return this.constructor(n2, r3);
+  }
+  function J(t3, r3) {
+    var i3, f4, u3, o4;
+    n.__ && n.__(t3, r3), 9 == r3.nodeType && (r3 = r3.documentElement), f4 = (i3 = t3 && 32 & t3.__u) ? null : r3.__k, r3.__k = m($, { children: [t3] }), u3 = [], o4 = [], N(r3, r3.__k, f4 || p, p, r3.namespaceURI, f4 ? null : r3.firstChild ? d.call(r3.childNodes) : null, u3, f4 ? f4.__e : r3.firstChild, i3, o4), B(u3, r3.__k, o4), r3.__k.props.children = null;
+  }
+  n = { __e: function(n2, t3, r3, i3) {
+    for (var f4, o4, e3; t3 = t3.__; ) if ((f4 = t3.__c) && (t3 = f4.__v) && !(1 & f4.__g)) {
+      f4.__g |= 4;
+      try {
+        if ((e3 = (o4 = f4.constructor) && o4.getDerivedStateFromError) && f4.setState(o4.getDerivedStateFromError(n2)), f4.componentDidCatch && (f4.componentDidCatch(n2, i3 || {}), e3 = 1), e3 && 8 & f4.__g) return void (f4.__g |= 2);
+      } catch (t4) {
+        n2 = t4;
+      }
+    }
+    throw u = 0, n2;
+  } }, t = 0, r = function(n2) {
+    return null != n2 && n2.constructor === h;
+  }, x.prototype.setState = function(n2, t3) {
+    var r3 = this.__s;
+    r3 && r3 != this.state || (r3 = this.__s = _({}, this.state)), "function" == typeof n2 && (n2 = n2(_({}, r3), this.props)), n2 && (_(r3, n2), this.__v && (t3 && this.__k.push(t3), C(this)));
+  }, x.prototype.forceUpdate = function(n2) {
+    this.__v && (this.__g |= 4, n2 && this.__h.push(n2), C(this));
+  }, x.prototype.render = $, i = [], u = 0, o = function(n2, t3) {
+    return n2.__v.__b - t3.__v.__b;
+  }, e = /* @__PURE__ */ Symbol(), l = /(PointerCapture)$|Capture$/i, c = 0, a = {}, s = 0;
+
+  // node_modules/preact/hooks/dist/hooks.mjs
+  init_define_COMPANION_RELEASE();
+  var t2;
+  var r2;
+  var u2;
+  var o2 = Object.is;
+  var i2 = 0;
+  var f2 = [];
+  var c2 = [];
+  var e2 = n;
+  var a2 = e2.__r;
+  var v2 = e2.diffed;
+  var l2 = e2.__c;
+  var h2 = e2.unmount;
+  function m2(n2) {
+    var u3 = t2++;
+    e2.__h && e2.__h(r2, u3, i2 || n2), i2 = 0;
+    var o4 = r2.__H || (r2.__H = { __: [], __h: [] });
+    return o4.__[u3] || (o4.__[u3] = {});
+  }
+  function s2(n2) {
+    return i2 = 1, p2(D2, n2);
+  }
+  function p2(n2, t3, u3) {
+    var i3, f4 = m2(2);
+    return f4.t = n2, f4.__c || (f4.__ = [u3 ? u3(t3) : D2(void 0, t3), function(n3) {
+      var t4 = (f4.__N || f4.__)[0], r3 = f4.t(t4, n3);
+      o2(t4, r3) || (f4.__N = [r3, f4.__[1]], f4.__c.setState({}));
+    }], f4.__c = r2, r2.__f || (r2.__f = true, r2.shouldComponentUpdate = (i3 = r2.shouldComponentUpdate, function(n3, t4, r3) {
+      var u4 = this.__H;
+      if (!u4) return true;
+      var f5 = false, c3 = this.props != n3;
+      if (u4.__.some(function(n4) {
+        n4.__N && (f5 = true, o2(n4.__[0], n4.__N[0]) || (c3 = true));
+      }), i3) {
+        var e3 = i3.call(this, n3, t4, r3);
+        return f5 ? e3 || c3 : e3;
+      }
+      return !f5 || c3;
+    }))), f4.__;
+  }
+  function y2(n2, t3) {
+    var u3 = m2(3);
+    !e2.__s && C2(u3.__H, t3) && (u3.__P = true, u3.__ = n2, u3.u = t3, r2.__H.__h.push(u3));
+  }
+  function _2(n2) {
+    return i2 = 5, A2(function() {
+      return { current: n2 };
+    }, []);
+  }
+  function A2(n2, t3) {
+    var r3 = m2(7);
+    return C2(r3.__H, t3) && (r3.__ = n2(), r3.__H = t3), r3.__;
+  }
+  function F2(n2, t3) {
+    return i2 = 8, A2(function() {
+      return n2;
+    }, t3);
+  }
+  function x2(n2) {
+    for (var t3, r3 = [], u3 = function() {
+      try {
+        z2(t3);
+      } catch (u4) {
+        n2 ? e2.__e(u4, { __: (t3 = t3.__P) && t3.__v }) : (t3.__c = function() {
+          throw u4;
+        }, r3.push(t3));
+      }
+    }; t3 = c2.shift(); ) u3();
+    c2 = r3;
+  }
+  function O2() {
+    var n2;
+    do {
+      for (x2(1); n2 = f2.shift(); ) {
+        var t3 = n2.__H;
+        if (n2.__P && t3) try {
+          t3.__h.some(z2), t3.__h.some(B2), t3.__h = [];
+        } catch (r3) {
+          t3.__h = [], e2.__e(r3, n2.__v);
+        }
+      }
+    } while (c2.length);
+  }
+  e2.__k = x2, e2.__r = function(n2) {
+    a2 && a2(n2);
+    var u3 = n2.__c, o4 = u3.__H;
+    o4 && (r2 == u3 ? u3.__h = [] : (o4.__h.some(z2), o4.__h.some(B2)), o4.__h = [], o4.__.some(function(n3) {
+      n3.__N && (n3.__ = n3.__N), n3.u = n3.__N = void 0;
+    })), r2 = u3, t2 = 0;
+  }, e2.diffed = function(n2) {
+    v2 && v2(n2);
+    var t3 = n2.__c;
+    t3 && t3.__H && (t3.__H.__h.length && k(f2.push(t3)), t3.__H.__.some(function(n3) {
+      n3.u && (n3.__H = n3.u);
+    })), r2 = null;
+  }, e2.__c = function(n2, t3) {
+    t3.some(function(n3) {
+      try {
+        n3.__h.some(z2), n3.__h = n3.__h.filter(function(n4) {
+          return !n4.__ || B2(n4);
+        });
+      } catch (t4) {
+        n3.__h = [function() {
+          throw t4;
+        }];
+      }
+    }), l2 && l2(n2, t3);
+  }, e2.unmount = function(n2) {
+    h2 && h2(n2);
+    var t3, r3, u3 = n2.__c;
+    u3 && u3.__H && (u3.__H.__.some(function(u4) {
+      try {
+        if (u4.__P && u4.__c) {
+          if (void 0 === r3) {
+            for (r3 = n2.__; r3 && (!r3.__c || !r3.__c.__P); ) r3 = r3.__;
+            r3 = r3 && r3.__c;
+          }
+          u4.__P = r3, k(c2.push(u4));
+        } else z2(u4);
+      } catch (n3) {
+        t3 = n3;
+      }
+    }), u3.__H = void 0, t3 && e2.__e(t3, u3.__v));
+  };
+  var P2 = "function" == typeof requestAnimationFrame;
+  function g2(n2) {
+    var t3 = function() {
+      clearTimeout(r3), P2 && cancelAnimationFrame(u3), setTimeout(n2);
+    }, r3 = setTimeout(t3, 35), u3 = P2 && requestAnimationFrame(t3);
+  }
+  function k(n2) {
+    1 != n2 && u2 == e2.requestAnimationFrame || ((u2 = e2.requestAnimationFrame) || g2)(O2);
+  }
+  function z2(n2) {
+    var t3 = n2.__c;
+    "function" == typeof t3 && (n2.__c = void 0, t3());
+  }
+  function B2(n2) {
+    n2.__c = n2.__();
+  }
+  function C2(n2, t3) {
+    return !n2 || n2.length != t3.length || t3.some(function(t4, r3) {
+      return !o2(t4, n2[r3]);
+    });
+  }
+  function D2(n2, t3) {
+    return "function" == typeof t3 ? t3(n2) : t3;
+  }
+
+  // packages/companion/src/updates.ts
+  init_define_COMPANION_RELEASE();
+  var import_gt2 = __toESM(require_gt());
+  var import_prerelease = __toESM(require_prerelease());
+  var import_valid2 = __toESM(require_valid());
+
+  // packages/scripts/src/utils/plus-update.ts
+  init_define_COMPANION_RELEASE();
+  var import_valid = __toESM(require_valid());
+  var import_gt = __toESM(require_gt());
+
+  // packages/scripts/src/config/plus-repository.json
+  var plus_repository_default = {
+    repository: "broken-star1999/ocsjs-plus"
+  };
+
+  // packages/scripts/src/utils/plus-update.ts
+  var PLUS_REPOSITORY = plus_repository_default.repository;
+  var PLUS_REPO_URL = "https://github.com/" + PLUS_REPOSITORY;
+  var PLUS_RELEASES_URL = PLUS_REPO_URL + "/releases";
+  var PLUS_VERSION_URL = PLUS_RELEASES_URL + "/latest/download/ocs.meta.js";
+  var PLUS_RELEASE_API = "https://api.github.com/repos/" + PLUS_REPOSITORY + "/releases/latest";
+  function stableVersion(value) {
+    const version = (0, import_valid.default)(value);
+    if (!version || version.includes("-")) throw new Error("发布文件中的正式版本号无效。");
+    return version;
+  }
+  function readPlusVersion(source, expectedNamespace) {
+    const header = /^\s*\/\/[ \t]+==UserScript==[ \t]*\r?\n([\s\S]*?)\r?\n\/\/[ \t]+==\/UserScript==[ \t]*(?:\r?\n|$)/.exec(
+      source
+    )?.[1];
+    if (!header) throw new Error("OCS Plus 版本文件格式错误。");
+    const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
+    if (namespace !== expectedNamespace) throw new Error("版本文件的更新来源与当前脚本不符。");
+    const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
+    if (versions.length !== 1) throw new Error("OCS Plus 版本文件缺少唯一的版本号。");
+    return stableVersion(versions[0][1].trim());
+  }
+  function requestRelease(url, method, headers) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest === "undefined") {
+        reject(new Error("检查更新需要脚本猫或 Tampermonkey"));
+        return;
+      }
+      GM_xmlhttpRequest({
+        url,
+        method,
+        anonymous: true,
+        timeout: 2e4,
+        headers,
+        onload: resolve,
+        onerror: () => reject(new Error("无法连接 GitHub，请检查网络或直接查看发布页。")),
+        ontimeout: () => reject(new Error("读取发布文件超时，请重试。")),
+        onabort: () => reject(new Error("发布文件请求已取消。"))
+      });
+    });
+  }
+  async function getStableUserscriptVersion(url, namespace) {
+    const metadata = await requestRelease(url, "GET");
+    if (metadata.status === 404) return;
+    if (metadata.status !== 200) throw new Error("读取版本文件失败：GitHub HTTP " + metadata.status);
+    return readPlusVersion(metadata.responseText, namespace);
+  }
+
+  // packages/companion/src/ui.ts
+  init_define_COMPANION_RELEASE();
+  function el(tag, className = "", ...children) {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    for (const child of children) if (child !== void 0 && child !== false) element.append(child);
+    return element;
+  }
+  function icon(name) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "glyph glyph-" + name);
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    if (name === "window") {
+      const rect = document.createElementNS(ns, "rect");
+      rect.setAttribute("x", "3");
+      rect.setAttribute("y", "4.5");
+      rect.setAttribute("width", "18");
+      rect.setAttribute("height", "15");
+      rect.setAttribute("rx", "2.5");
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", "3");
+      line.setAttribute("y1", "9.5");
+      line.setAttribute("x2", "21");
+      line.setAttribute("y2", "9.5");
+      svg.append(rect, line);
+    }
+    return svg;
+  }
+  function button(text, className = "", action, symbol) {
+    const element = el("button", className, text);
+    element.type = "button";
+    if (symbol) element.prepend(icon(symbol));
+    if (action) element.addEventListener("click", action);
+    return element;
+  }
+  function input(value = "", placeholder = "", type = "text") {
+    const element = el("input");
+    element.type = type;
+    element.value = value;
+    element.placeholder = placeholder;
+    return element;
+  }
+  async function copyText(value) {
+    if (typeof GM_setClipboard === "function") GM_setClipboard(value, "text");
+    else await globalThis.navigator.clipboard.writeText(value);
+  }
+  function errorMessage(error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+
+  // packages/companion/src/updates.ts
+  var companionRelease = define_COMPANION_RELEASE_default;
+  var autoKey = "companion.update.auto";
+  var cacheKey = "companion.update.check";
+  var hour = 36e5;
+  function createUpdateController(onChange) {
+    const { current, meta, namespace, installer } = companionRelease;
+    const isPrerelease = (0, import_prerelease.default)(current) !== null;
+    let busy = false;
+    let error = "";
+    let disposed = false;
+    const cached = () => GM_getValue(cacheKey, {});
+    function getState() {
+      const latest = (0, import_valid2.default)(cached().version) ?? void 0;
+      const newer = latest && (0, import_gt2.default)(latest, current) ? latest : void 0;
+      const statusText = busy ? "正在检查…" : error || (newer ? "发现新版本 v" + newer : latest === current ? "已是最新版本" : latest ? "公开版本为 v" + latest : "尚未检查");
+      return {
+        current,
+        latest,
+        newer,
+        busy,
+        error,
+        auto: GM_getValue(autoKey, true),
+        installer,
+        isPrerelease,
+        statusText
+      };
+    }
+    function publish() {
+      if (!disposed) onChange(getState());
+    }
+    async function checkVersion(manualCheck = false) {
+      const now = Date.now();
+      const previous = cached();
+      const recent = (stamp, span) => stamp !== void 0 && stamp <= now && now - stamp < span;
+      if (disposed || busy || !manualCheck && (!GM_getValue(autoKey, true) || recent(previous.checked, 24 * hour) || recent(previous.attempted, hour)))
+        return;
+      busy = true;
+      error = "";
+      GM_setValue(cacheKey, { ...previous, attempted: now });
+      publish();
+      try {
+        const version = await getStableUserscriptVersion(meta, namespace);
+        if (!version) throw new Error("暂时找不到搭档版本文件，请稍后再试。");
+        if (cached().attempted === now) GM_setValue(cacheKey, { attempted: now, checked: Date.now(), version });
+      } catch (failure) {
+        error = errorMessage(failure);
+      } finally {
+        busy = false;
+        publish();
+      }
+    }
+    function setAuto(enabled) {
+      if (disposed) return;
+      GM_setValue(autoKey, enabled);
+      publish();
+      if (enabled) checkVersion();
+    }
+    const cacheListener = GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
+      if (remote) {
+        error = "";
+        publish();
+      }
+    });
+    const autoListener = GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
+      if (remote) publish();
+    });
+    const onVisible = () => {
+      if (document.visibilityState === "visible") checkVersion();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    publish();
+    onVisible();
+    return {
+      getState,
+      checkVersion,
+      setAuto,
+      dispose() {
+        if (disposed) return;
+        disposed = true;
+        if (typeof GM_removeValueChangeListener === "function") {
+          GM_removeValueChangeListener(cacheListener);
+          GM_removeValueChangeListener(autoListener);
+        }
+        document.removeEventListener("visibilitychange", onVisible);
+        window.removeEventListener("pageshow", onVisible);
+      }
+    };
+  }
+
+  // packages/companion/src/window-layout.ts
+  init_define_COMPANION_RELEASE();
+  var key = "companion.windowLayout";
+  var clamp = (n2, low, high) => Math.max(low, Math.min(n2, high));
+  function point(value) {
+    return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : void 0;
+  }
+  function hasSize(value) {
+    return Number.isFinite(value.width) && Number.isFinite(value.height);
+  }
+  function centeredOn(anchor, size) {
+    return { x: anchor.x + (anchor.width - size.width) / 2, y: anchor.y + (anchor.height - size.height) / 2 };
+  }
+  function viewport() {
+    const view = window.visualViewport;
+    const x3 = (view?.offsetLeft || 0) + 6;
+    const y3 = (view?.offsetTop || 0) + 6;
+    return {
+      x: x3,
+      y: y3,
+      width: Math.max(1, (view?.width ?? document.documentElement.clientWidth) - 12),
+      height: Math.max(1, (view?.height ?? window.innerHeight) - 12)
+    };
+  }
+  function fit(rect, minWidth, minHeight) {
+    const view = viewport();
+    const width = clamp(rect.width, Math.min(minWidth, view.width), view.width);
+    const height = clamp(rect.height, Math.min(minHeight, view.height), view.height);
+    return {
+      width,
+      height,
+      x: clamp(rect.x, view.x, view.x + view.width - width),
+      y: clamp(rect.y, view.y, view.y + view.height - height)
+    };
+  }
+  function resize(rect, edge, dx, dy) {
+    const view = viewport();
+    const minWidth = Math.min(308, view.width);
+    const minHeight = Math.min(220, view.height);
+    let { x: x3, y: y3, width, height } = rect;
+    if (edge.includes("w")) {
+      x3 = clamp(x3 + dx, view.x, rect.x + width - minWidth);
+      width += rect.x - x3;
+    } else if (edge.includes("e")) width = clamp(width + dx, minWidth, view.x + view.width - x3);
+    if (edge.includes("n")) {
+      y3 = clamp(y3 + dy, view.y, rect.y + height - minHeight);
+      height += rect.y - y3;
+    } else if (edge.includes("s")) height = clamp(height + dy, minHeight, view.y + view.height - y3);
+    return { x: x3, y: y3, width, height };
+  }
+  function attachWindowLayout(panel, head, launcher, updateLauncher, options) {
+    const read = () => GM_getValue(key, {}) || {};
+    const layout = read();
+    let panelRect = point(layout.panel) ? layout.panel : void 0;
+    let launcherPoint = point(layout.launcher);
+    let mini = layout.minimized && point(layout.icon) ? layout.icon : void 0;
+    let zoom = typeof layout.zoom === "number" && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
+    const toggle = button(
+      "",
+      "window-toggle",
+      () => {
+        tools.hidden = !tools.hidden;
+        toggle.setAttribute("aria-expanded", String(!tools.hidden));
+      },
+      "window"
+    );
+    toggle.setAttribute("aria-label", "窗口设置");
+    toggle.append(el("span", "window-label", "窗口"));
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.title = "窗口设置 · 外观、缩放与布局";
+    head.insertBefore(toggle, head.querySelector(".minimize") || head.lastElementChild);
+    head.tabIndex = 0;
+    head.setAttribute("aria-description", "拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。");
+    const slider = input(String(zoom), "", "range");
+    slider.min = "70";
+    slider.max = "160";
+    slider.setAttribute("aria-label", "内容缩放");
+    const percent = el("output");
+    const resetButton = button("恢复默认", "quiet compact", reset);
+    const zoomRow = el("div", "window-tools-row", el("label", "", "内容缩放", slider, percent), resetButton);
+    const themeButtons = /* @__PURE__ */ new Map();
+    let themeRow;
+    if (options) {
+      const group = el("div", "theme-segment");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", "外观主题");
+      const entries = [
+        ["system", "跟随系统"],
+        ["light", "浅色"],
+        ["dark", "深色"]
+      ];
+      for (const [value, label] of entries) {
+        const item = button(label, "theme-option", () => {
+          syncTheme(value);
+          options.onThemeChange(value);
+        });
+        item.setAttribute("aria-pressed", String(options.theme === value));
+        themeButtons.set(value, item);
+        group.append(item);
+      }
+      themeRow = el("div", "window-tools-row theme-row", el("span", "tools-label", "外观"), group);
+    }
+    function syncTheme(next) {
+      for (const [value, item] of themeButtons) {
+        item.setAttribute("aria-pressed", String(value === next));
+      }
+    }
+    const tools = el("div", "window-tools", zoomRow, themeRow);
+    tools.hidden = true;
+    head.after(tools);
+    function save(change) {
+      GM_setValue(key, { ...read(), ...change });
+    }
+    function applyZoom() {
+      panel.style.setProperty("--companion-content-zoom", String(zoom / 100));
+      slider.value = String(zoom);
+      percent.textContent = zoom + "%";
+      slider.setAttribute("aria-valuetext", percent.textContent);
+    }
+    slider.addEventListener("input", () => {
+      zoom = slider.valueAsNumber;
+      applyZoom();
+    });
+    slider.addEventListener("change", () => save({ zoom }));
+    function position(element, p3) {
+      element.style.left = p3.x + "px";
+      element.style.top = p3.y + "px";
+      element.style.bottom = "auto";
+    }
+    function reflow() {
+      if (panelRect && hasSize(panelRect)) {
+        const rect = fit(panelRect, 308, 220);
+        position(panel, rect);
+        panel.style.width = rect.width + "px";
+        panel.style.height = rect.height + "px";
+        panel.dataset.positioned = "true";
+      } else if (panelRect && !panel.hidden) {
+        const { width, height } = panel.getBoundingClientRect();
+        position(panel, fit({ ...panelRect, width, height }, 0, 0));
+      }
+      launcher.classList.toggle("minimized", Boolean(mini));
+      updateLauncher();
+      const p3 = mini || launcherPoint;
+      if (p3 && !launcher.hidden) {
+        const { width, height } = launcher.getBoundingClientRect();
+        const view = viewport();
+        const x3 = mini?.side === "left" ? view.x : mini?.side === "right" ? view.x + view.width - width : p3.x;
+        position(launcher, fit({ x: x3, y: p3.y, width, height }, 0, 0));
+      } else if (!p3) {
+        for (const property of ["left", "top", "bottom"]) launcher.style.removeProperty(property);
+      }
+    }
+    function dock(x3, y3) {
+      const view = viewport();
+      const threshold = Math.min(100, view.width / 4);
+      const side = x3 < view.x + threshold ? "left" : x3 > view.x + view.width - threshold ? "right" : void 0;
+      return side ? { x: x3, y: y3, side } : { x: x3, y: y3 };
+    }
+    function minimize(headerLogo) {
+      const logo = headerLogo.getBoundingClientRect();
+      launcher.classList.add("minimized");
+      launcher.hidden = false;
+      mini = centeredOn(logo, launcher.getBoundingClientRect());
+      save({ icon: mini, minimized: true });
+    }
+    function restore(headerLogo) {
+      if (!mini) return false;
+      const logo = headerLogo.getBoundingClientRect();
+      const target = centeredOn(launcher.getBoundingClientRect(), logo);
+      const rect = panel.getBoundingClientRect();
+      const { x: x3, y: y3 } = fit(
+        { x: rect.x + target.x - logo.x, y: rect.y + target.y - logo.y, width: rect.width, height: rect.height },
+        0,
+        0
+      );
+      const change = { minimized: false };
+      if (panelRect || x3 !== rect.x || y3 !== rect.y) {
+        panelRect = { ...panelRect, x: x3, y: y3 };
+        change.panel = panelRect;
+      }
+      mini = void 0;
+      save(change);
+      return true;
+    }
+    function reset() {
+      panelRect = void 0;
+      launcherPoint = void 0;
+      mini = void 0;
+      zoom = 100;
+      delete panel.dataset.positioned;
+      for (const property of ["left", "top", "bottom", "width", "height"]) {
+        panel.style.removeProperty(property);
+        launcher.style.removeProperty(property);
+      }
+      GM_setValue(key, {});
+      applyZoom();
+      reflow();
+    }
+    let suppressLauncherClick = false;
+    const onLauncherClick = (event) => {
+      if (suppressLauncherClick && event.detail) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      suppressLauncherClick = false;
+    };
+    launcher.addEventListener("click", onLauncherClick, true);
+    let active = false;
+    const cleanups = [];
+    function enableDrag(handle, edge) {
+      const onPointerDown = (event) => {
+        if (active || !event.isPrimary || event.button !== 0) return;
+        if (handle === head && event.target.closest("button")) return;
+        const isLauncher = handle === launcher;
+        const element = isLauncher ? launcher : panel;
+        const initial = element.getBoundingClientRect();
+        const { x: x3, y: y3, width, height } = initial;
+        const start = { x: x3, y: y3, width, height };
+        const pressX = event.clientX;
+        const pressY = event.clientY;
+        const id = event.pointerId;
+        let moved = false;
+        let captured = false;
+        if (isLauncher) suppressLauncherClick = false;
+        active = true;
+        const move = (e3) => {
+          if (e3.pointerId !== id) return;
+          const dx = e3.clientX - pressX;
+          const dy = e3.clientY - pressY;
+          if (!moved && Math.hypot(dx, dy) < 4) return;
+          moved = true;
+          if (isLauncher && mini) mini = { x: x3 + dx, y: y3 + dy };
+          else if (isLauncher) launcherPoint = fit({ ...start, x: x3 + dx, y: y3 + dy }, 0, 0);
+          else if (edge) panelRect = resize(start, edge, dx, dy);
+          else panelRect = fit({ ...start, x: x3 + dx, y: y3 + dy }, 308, 220);
+          reflow();
+        };
+        const finish = (e3) => {
+          if (e3.pointerId !== id) return;
+          window.removeEventListener("pointermove", move);
+          window.removeEventListener("pointerup", finish);
+          window.removeEventListener("pointercancel", finish);
+          if (captured) handle.removeEventListener("lostpointercapture", finish);
+          active = false;
+          if (!moved) {
+            if (isLauncher && e3.pointerType === "touch" && e3.type === "pointerup") {
+              e3.preventDefault();
+              launcher.click();
+              suppressLauncherClick = true;
+            }
+            return;
+          }
+          suppressLauncherClick = isLauncher;
+          if (isLauncher && mini) {
+            const box = launcher.getBoundingClientRect();
+            mini = dock(box.x + box.width / 2, box.y);
+            if (!mini.side) mini.x = box.x;
+            reflow();
+            save({ icon: mini, minimized: true });
+          } else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
+        };
+        window.addEventListener("pointermove", move);
+        window.addEventListener("pointerup", finish);
+        window.addEventListener("pointercancel", finish);
+        if (event.pointerType === "mouse") {
+          try {
+            handle.setPointerCapture(id);
+            captured = true;
+            handle.addEventListener("lostpointercapture", finish);
+          } catch {
+          }
+        }
+      };
+      handle.addEventListener("pointerdown", onPointerDown);
+      cleanups.push(() => handle.removeEventListener("pointerdown", onPointerDown));
+    }
+    enableDrag(head, "");
+    enableDrag(launcher, "");
+    const handles = [];
+    for (const edge of ["n", "e", "s", "w", "ne", "nw", "se", "sw"]) {
+      const handle = el("span", "resize-handle");
+      handle.dataset.edge = edge;
+      handle.setAttribute("aria-hidden", "true");
+      panel.append(handle);
+      handles.push(handle);
+      enableDrag(handle, edge);
+    }
+    const onKeyDown = (event) => {
+      if (event.target !== head || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      event.preventDefault();
+      const rect = panel.getBoundingClientRect();
+      const dx = event.key === "ArrowLeft" ? -10 : event.key === "ArrowRight" ? 10 : 0;
+      const dy = event.key === "ArrowUp" ? -10 : event.key === "ArrowDown" ? 10 : 0;
+      panelRect = event.shiftKey ? resize(rect, "se", dx, dy) : fit({ x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height }, 308, 220);
+      reflow();
+      save({ panel: panelRect });
+    };
+    head.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", reflow);
+    window.visualViewport?.addEventListener("resize", reflow);
+    window.visualViewport?.addEventListener("scroll", reflow);
+    applyZoom();
+    reflow();
+    return {
+      reflow,
+      reset,
+      minimize,
+      restore,
+      syncTheme,
+      dispose() {
+        toggle.remove();
+        tools.remove();
+        for (const handle of handles) handle.remove();
+        for (const cleanup of cleanups) cleanup();
+        launcher.removeEventListener("click", onLauncherClick, true);
+        head.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("resize", reflow);
+        window.visualViewport?.removeEventListener("resize", reflow);
+        window.visualViewport?.removeEventListener("scroll", reflow);
+      }
+    };
+  }
+
+  // packages/companion/src/components/primitives.tsx
+  init_define_COMPANION_RELEASE();
+
+  // node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs
+  init_define_COMPANION_RELEASE();
+  var f3 = /* @__PURE__ */ Symbol.for("pv");
+  var o3 = 0;
+  function a3(t3, e3, n2, u3, a4, i3) {
+    e3 || (e3 = {});
+    var c3, l3, p3 = e3;
+    if ("ref" in p3 && "function" != typeof t3) for (l3 in p3 = {}, e3) "ref" == l3 ? c3 = e3[l3] : p3[l3] = e3[l3];
+    var s3 = { type: t3, props: p3, key: n2, ref: c3, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: f3, __v: --o3, __i: -1, __u: 0 };
+    return (a4 || i3) && (s3.__source = a4, s3.__self = i3), n.vnode && n.vnode(s3), s3;
+  }
+
+  // packages/companion/src/components/primitives.tsx
+  function Icon({ name }) {
+    return /* @__PURE__ */ a3(
+      "svg",
+      {
+        class: `glyph glyph-${name}`,
+        viewBox: "0 0 24 24",
+        "aria-hidden": "true",
+        children: [
+          name === "connect" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3("path", { d: "M10 13a5 5 0 0 0 7.54.54l2.92-2.92a5 5 0 0 0-7.07-7.07l-1.72 1.71" }),
+            /* @__PURE__ */ a3("path", { d: "M14 11a5 5 0 0 0-7.54-.54l-2.92 2.92a5 5 0 0 0 7.07 7.07l1.71-1.71" })
+          ] }),
+          name === "models" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "3.5",
+                y: "3.5",
+                width: "7",
+                height: "7",
+                rx: "1.8"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "13.5",
+                y: "3.5",
+                width: "7",
+                height: "7",
+                rx: "1.8"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "3.5",
+                y: "13.5",
+                width: "7",
+                height: "7",
+                rx: "1.8"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "13.5",
+                y: "13.5",
+                width: "7",
+                height: "7",
+                rx: "1.8"
+              }
+            )
+          ] }),
+          name === "strategy" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "4",
+                y1: "7",
+                x2: "20",
+                y2: "7"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "4",
+                y1: "17",
+                x2: "20",
+                y2: "17"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "9",
+                cy: "7",
+                r: "2.5",
+                fill: "var(--surface, #fff)"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "15",
+                cy: "17",
+                r: "2.5",
+                fill: "var(--surface, #fff)"
+              }
+            )
+          ] }),
+          name === "search" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "11",
+                cy: "11",
+                r: "6.5"
+              }
+            ),
+            /* @__PURE__ */ a3("path", { d: "M20 20l-4.2-4.2" })
+          ] }),
+          name === "log" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "5",
+                y: "3.5",
+                width: "14",
+                height: "17",
+                rx: "2.5"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "9",
+                y1: "9",
+                x2: "15",
+                y2: "9"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "9",
+                y1: "13",
+                x2: "15",
+                y2: "13"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "9",
+                y1: "17",
+                x2: "12.5",
+                y2: "17"
+              }
+            )
+          ] }),
+          name === "copy" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "9",
+                y: "9",
+                width: "11",
+                height: "11",
+                rx: "2"
+              }
+            ),
+            /* @__PURE__ */ a3("path", { d: "M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" })
+          ] }),
+          name === "window" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "3",
+                y: "4.5",
+                width: "18",
+                height: "15",
+                rx: "2.5"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "3",
+                y1: "9.5",
+                x2: "21",
+                y2: "9.5"
+              }
+            )
+          ] }),
+          name === "image" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "3",
+                y: "4.5",
+                width: "18",
+                height: "15",
+                rx: "2.5"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "9",
+                cy: "10",
+                r: "1.6"
+              }
+            ),
+            /* @__PURE__ */ a3("path", { d: "M21 16.5l-4.8-4.8a1.2 1.2 0 0 0-1.7 0L7 19.5" })
+          ] }),
+          name === "selection" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3("path", { d: "M5 3H3v2M19 3h2v2M5 21H3v-2M10 3h4M3 10v4" }),
+            /* @__PURE__ */ a3("path", { d: "M13 13l7 2.8-3.1 1.1-1.1 3.1L13 13z" })
+          ] }),
+          name === "plus" && /* @__PURE__ */ a3("path", { d: "M12 5v14M5 12h14" }),
+          name === "sun" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "12",
+                cy: "12",
+                r: "4"
+              }
+            ),
+            /* @__PURE__ */ a3("path", { d: "M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" })
+          ] }),
+          name === "moon" && /* @__PURE__ */ a3("path", { d: "M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z" }),
+          name === "monitor" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "rect",
+              {
+                x: "3",
+                y: "4.5",
+                width: "18",
+                height: "12",
+                rx: "2"
+              }
+            ),
+            /* @__PURE__ */ a3("path", { d: "M8.5 20h7M12 16.5V20" })
+          ] }),
+          name === "bolt" && /* @__PURE__ */ a3("path", { d: "M13 2.5L4.5 13.5H12L11 21.5L19.5 10.5H12L13 2.5z" }),
+          name === "alert" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "12",
+                cy: "12",
+                r: "9"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "line",
+              {
+                x1: "12",
+                y1: "8",
+                x2: "12",
+                y2: "12.5"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "circle",
+              {
+                cx: "12",
+                cy: "16",
+                r: "0.8",
+                fill: "currentColor"
+              }
+            )
+          ] }),
+          name === "check" && /* @__PURE__ */ a3("path", { d: "M5 12.5l4.5 4.5 9.5-10" })
+        ]
+      }
+    );
+  }
+  function LogoMark() {
+    return /* @__PURE__ */ a3(
+      "svg",
+      {
+        class: "logo-svg",
+        viewBox: "0 0 32 32",
+        "aria-hidden": "true",
+        children: [
+          /* @__PURE__ */ a3(
+            "circle",
+            {
+              cx: "12.6",
+              cy: "16",
+              r: "5.4"
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "circle",
+            {
+              cx: "19.4",
+              cy: "16",
+              r: "5.4",
+              opacity: "0.82"
+            }
+          )
+        ]
+      }
+    );
+  }
+  function Badge({ text, state = "" }) {
+    return /* @__PURE__ */ a3("span", { class: state ? `badge ${state}` : "badge", children: text });
+  }
+  function PageHeading({ title, info, action }) {
+    return /* @__PURE__ */ a3("div", { class: "page-heading", children: [
+      /* @__PURE__ */ a3("div", { class: "grow", children: [
+        /* @__PURE__ */ a3("h2", { children: title }),
+        info && /* @__PURE__ */ a3("p", { class: "muted", children: info })
+      ] }),
+      action
+    ] });
+  }
+  function Field({ label, hint, children }) {
+    return /* @__PURE__ */ a3("label", { class: "field", children: [
+      /* @__PURE__ */ a3("span", { class: "field-name", children: label }),
+      children,
+      hint && /* @__PURE__ */ a3("small", { class: "muted", children: hint })
+    ] });
+  }
+  function CheckField({
+    label,
+    checked,
+    onChange,
+    hint,
+    disabled = false
+  }) {
+    return /* @__PURE__ */ a3("label", { class: "check", children: [
+      /* @__PURE__ */ a3(
+        "input",
+        {
+          type: "checkbox",
+          checked,
+          disabled,
+          onChange: (event) => onChange(event.currentTarget.checked)
+        }
+      ),
+      /* @__PURE__ */ a3("span", { children: [
+        /* @__PURE__ */ a3("span", { children: label }),
+        hint && /* @__PURE__ */ a3("small", { class: "muted", children: hint })
+      ] })
+    ] });
+  }
+  function Disclosure({
+    label,
+    open,
+    onToggle,
+    className,
+    children
+  }) {
+    return /* @__PURE__ */ a3(
+      "details",
+      {
+        class: className,
+        open,
+        onToggle: (event) => {
+          const element = event.currentTarget;
+          if (element.isConnected) onToggle(element.open);
+        },
+        children: [
+          /* @__PURE__ */ a3("summary", { children: label }),
+          children
+        ]
+      }
+    );
+  }
+  function ConfirmDialog({ state, onClose }) {
+    const ref = _2(null);
+    y2(() => {
+      const dialog = ref.current;
+      if (!dialog) return;
+      if (state && !dialog.open) dialog.showModal();
+      else if (!state && dialog.open) dialog.close();
+    }, [state]);
+    if (!state) return null;
+    return /* @__PURE__ */ a3(
+      "dialog",
+      {
+        ref,
+        class: "image-dialog confirm-dialog",
+        "aria-label": state.title,
+        onCancel: (event) => {
+          event.preventDefault();
+          onClose();
+        },
+        onKeyDown: (event) => {
+          if (event.key === "Escape") event.stopPropagation();
+        },
+        children: [
+          /* @__PURE__ */ a3("h3", { children: state.title }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: state.message }),
+          /* @__PURE__ */ a3("div", { class: "actions", children: [
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: state.danger ? "danger-solid" : "primary",
+                onClick: () => {
+                  const action = state.onConfirm;
+                  onClose();
+                  action();
+                },
+                children: state.confirmLabel
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: onClose,
+                children: "取消"
+              }
+            )
+          ] })
+        ]
+      }
+    );
+  }
+  function readFileImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("无法读取所选图片。"));
+      reader.readAsDataURL(file);
+    });
+  }
+  function ImageRetryDialog({ state, onClose }) {
+    const ref = _2(null);
+    const [files, setFiles] = s2([]);
+    const [message, setMessage] = s2("");
+    const [busy, setBusy] = s2(false);
+    y2(() => {
+      const dialog = ref.current;
+      if (!dialog) return;
+      if (state) {
+        setFiles(Array(state.count).fill(void 0));
+        setMessage("");
+        setBusy(false);
+        if (!dialog.open) dialog.showModal();
+      } else if (dialog.open) {
+        dialog.close();
+      }
+    }, [state]);
+    if (!state) return null;
+    const ready = files.length === state.count && files.every(Boolean) && !busy;
+    const handleSubmit = async () => {
+      if (!files.every((file) => Boolean(file))) return;
+      setBusy(true);
+      try {
+        const data = await Promise.all(files.map(readFileImage));
+        if (!ref.current?.open) return;
+        const callback = state.onRetry;
+        onClose();
+        callback(data);
+      } catch (error) {
+        setMessage(errorMessage(error));
+        setBusy(false);
+      }
+    };
+    const onFileChange = (index, event) => {
+      const input2 = event.currentTarget;
+      const file = input2.files?.[0];
+      const oversized = Boolean(file && file.size > 5e6);
+      if (oversized) input2.value = "";
+      setFiles((prev) => {
+        const next = [...prev];
+        next[index] = oversized ? void 0 : file;
+        return next;
+      });
+      setMessage(oversized ? "每张图片最多 5 MB，请重新选择。" : "");
+    };
+    return /* @__PURE__ */ a3(
+      "dialog",
+      {
+        ref,
+        class: "image-dialog",
+        "aria-label": "重新附图查题",
+        onCancel: (event) => {
+          event.preventDefault();
+          onClose();
+        },
+        onKeyDown: (event) => {
+          if (event.key === "Escape") event.stopPropagation();
+        },
+        children: [
+          /* @__PURE__ */ a3("h3", { children: "重新附图查题" }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "按原题图片编号选择文件。" }),
+          Array.from({ length: state.count }, (_3, index) => /* @__PURE__ */ a3(
+            Field,
+            {
+              label: `图片 ${index + 1}`,
+              children: /* @__PURE__ */ a3(
+                "input",
+                {
+                  type: "file",
+                  "aria-label": `图片 ${index + 1}`,
+                  accept: "image/png,image/jpeg,image/webp,image/gif",
+                  onChange: (event) => onFileChange(index, event)
+                }
+              )
+            },
+            index
+          )),
+          /* @__PURE__ */ a3(
+            "p",
+            {
+              class: "muted",
+              role: "status",
+              children: message
+            }
+          ),
+          /* @__PURE__ */ a3("div", { class: "actions", children: [
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "primary",
+                disabled: !ready,
+                onClick: handleSubmit,
+                children: "开始重查"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: onClose,
+                children: "取消"
+              }
+            )
+          ] })
+        ]
+      }
+    );
+  }
+
+  // packages/companion/src/views/ConnectView.tsx
+  init_define_COMPANION_RELEASE();
+
+  // packages/companion/src/views/ModelsView.tsx
+  init_define_COMPANION_RELEASE();
+  var effortLabels = { none: "关闭思考", low: "低", high: "高", max: "最高" };
+  var mimoSearchLabels = { auto: "按需搜索", force: "强制搜索" };
+  function safeUrl(input2) {
+    try {
+      return new URL(input2);
+    } catch {
+      return void 0;
+    }
+  }
+  function providerPreset(source) {
+    const host = safeUrl(source.endpoint)?.hostname;
+    return presets.find((preset) => preset.endpoint && host && safeUrl(preset.endpoint)?.hostname === host) || presets[3];
+  }
+  function modelChoices(providers) {
+    return providers.sources.flatMap(
+      (source) => source.models.filter((model) => model.enabled).map((model) => [aiModelKey(source.id, model.id), `${source.name} · ${model.name}`])
+    );
+  }
+  function applyProviderUpdate(current, change) {
+    const providers = change(current.providers);
+    const options = modelChoices(providers);
+    const keys = new Set(options.map(([key2]) => key2));
+    return {
+      ...current,
+      providers: {
+        ...providers,
+        selection: keys.has(providers.selection) ? providers.selection : options[0]?.[0] || ""
+      },
+      participants: current.participants.filter((entry) => keys.has(entry.key)),
+      summary: keys.has(current.summary) ? current.summary : "",
+      subjectiveModel: keys.has(current.subjectiveModel) ? current.subjectiveModel : ""
+    };
+  }
+  function ModelEditor({ source, current, onSave, onCancel, onDelete, onAnnounce }) {
+    const [modelId, setModelId] = s2(current?.id || "");
+    const [name, setName] = s2(current?.name || "");
+    const [vision, setVision] = s2(current?.vision || false);
+    const [effort, setEffort] = s2(current?.deepSeek?.effort || "");
+    const [webSearch, setWebSearch] = s2(current?.deepSeek?.webSearch === true);
+    const [mimoSearch, setMimoSearch] = s2(current?.mimoWebSearch || "");
+    const [extra, setExtra] = s2(
+      () => current && Object.keys(current.extraBody).length ? JSON.stringify(current.extraBody, null, 2) : ""
+    );
+    let endpointUrl;
+    try {
+      endpointUrl = new URL(normalizeAIEndpoint(source.endpoint));
+    } catch {
+      endpointUrl = safeUrl(source.endpoint);
+    }
+    const capabilities = endpointUrl ? deepSeekCapabilities(endpointUrl, modelId) : { thinking: false, webSearch: false };
+    const mimoCapable = endpointUrl ? supportsMiMoWebSearch(endpointUrl, modelId) : false;
+    const defaultEffort = current?.defaultEffort ? `接口默认（${effortLabels[current.defaultEffort]}）` : "接口默认";
+    const levels = current?.effortLevels ?? ["low", "high", "max"];
+    const handleSubmit = (event) => {
+      event.preventDefault();
+      try {
+        const trimmedId = modelId.trim();
+        if (!trimmedId) throw new Error("请填写模型 ID。");
+        if (!current && source.models.some((model) => model.id === trimmedId)) throw new Error("这个模型已经添加。");
+        const extraBody = validateAIExtraBody(extra.trim() ? JSON.parse(extra) : {});
+        const modes = !capabilities.thinking ? {} : {
+          ...effort ? { effort } : {},
+          ...capabilities.webSearch && webSearch ? { webSearch: true } : {}
+        };
+        onSave({
+          id: trimmedId,
+          name: name.trim() || trimmedId,
+          enabled: current?.enabled ?? true,
+          vision,
+          extraBody,
+          ...modes.effort || modes.webSearch ? { deepSeek: modes } : {},
+          ...mimoCapable && (mimoSearch === "auto" || mimoSearch === "force") ? { mimoWebSearch: mimoSearch } : {}
+        });
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      }
+    };
+    return /* @__PURE__ */ a3(
+      "form",
+      {
+        class: "editor",
+        onSubmit: handleSubmit,
+        children: [
+          /* @__PURE__ */ a3("h3", { children: current ? "编辑模型" : "手动添加模型" }),
+          /* @__PURE__ */ a3(Field, { label: "模型 ID", children: /* @__PURE__ */ a3(
+            "input",
+            {
+              type: "text",
+              "aria-label": "模型 ID",
+              required: true,
+              readOnly: Boolean(current),
+              placeholder: "例如 deepseek-flash",
+              value: modelId,
+              onInput: (event) => setModelId(event.currentTarget.value)
+            }
+          ) }),
+          /* @__PURE__ */ a3(Field, { label: "显示名称", children: /* @__PURE__ */ a3(
+            "input",
+            {
+              type: "text",
+              "aria-label": "显示名称",
+              placeholder: "留空时显示模型 ID",
+              value: name,
+              onInput: (event) => setName(event.currentTarget.value)
+            }
+          ) }),
+          /* @__PURE__ */ a3(
+            CheckField,
+            {
+              label: "允许图片输入",
+              checked: vision,
+              onChange: setVision
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "div",
+            {
+              class: "model-settings deepseek-settings",
+              hidden: !capabilities.thinking,
+              children: [
+                /* @__PURE__ */ a3("h3", { children: "DeepSeek 模型设置" }),
+                /* @__PURE__ */ a3(Field, { label: "思考强度", children: /* @__PURE__ */ a3(
+                  "select",
+                  {
+                    "aria-label": "思考强度",
+                    value: effort,
+                    onChange: (event) => setEffort(event.currentTarget.value),
+                    children: [
+                      /* @__PURE__ */ a3("option", { value: "", children: defaultEffort }),
+                      /* @__PURE__ */ a3("option", { value: "none", children: effortLabels.none }),
+                      levels.map((level) => /* @__PURE__ */ a3(
+                        "option",
+                        {
+                          value: level,
+                          children: effortLabels[level]
+                        },
+                        level
+                      ))
+                    ]
+                  }
+                ) }),
+                capabilities.webSearch && /* @__PURE__ */ a3($, { children: [
+                  /* @__PURE__ */ a3(
+                    CheckField,
+                    {
+                      label: "联网搜索",
+                      checked: webSearch,
+                      onChange: setWebSearch
+                    }
+                  ),
+                  webSearch && /* @__PURE__ */ a3("p", { class: "muted", children: effort === "none" ? "当前为普通联网搜索，由模型按题目决定是否搜索。" : "当前为深度思考搜索，模型可分多步搜索和阅读网页。" })
+                ] })
+              ]
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "div",
+            {
+              class: "model-settings mimo-settings",
+              hidden: !mimoCapable,
+              children: [
+                /* @__PURE__ */ a3("h3", { children: "MiMo 联网设置" }),
+                /* @__PURE__ */ a3(
+                  Field,
+                  {
+                    label: "联网搜索",
+                    hint: "需先在小米控制台开通联网服务插件。",
+                    children: /* @__PURE__ */ a3(
+                      "select",
+                      {
+                        "aria-label": "联网搜索",
+                        disabled: !mimoCapable,
+                        value: mimoSearch,
+                        onChange: (event) => setMimoSearch(event.currentTarget.value),
+                        children: [
+                          /* @__PURE__ */ a3("option", { value: "", children: "关闭" }),
+                          /* @__PURE__ */ a3("option", { value: "auto", children: mimoSearchLabels.auto }),
+                          /* @__PURE__ */ a3("option", { value: "force", children: mimoSearchLabels.force })
+                        ]
+                      }
+                    )
+                  }
+                )
+              ]
+            }
+          ),
+          /* @__PURE__ */ a3(
+            Field,
+            {
+              label: "额外请求参数",
+              hint: "使用 JSON 对象填写，可以留空。",
+              children: /* @__PURE__ */ a3(
+                "textarea",
+                {
+                  "aria-label": "额外请求参数",
+                  rows: 3,
+                  placeholder: '{ "temperature": 0.3 }',
+                  value: extra,
+                  onInput: (event) => setExtra(event.currentTarget.value)
+                }
+              )
+            }
+          ),
+          /* @__PURE__ */ a3("div", { class: "actions", children: [
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "submit",
+                class: "primary",
+                children: "保存模型"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: onCancel,
+                children: "取消"
+              }
+            )
+          ] }),
+          onDelete && /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "danger",
+              onClick: onDelete,
+              children: "删除模型"
+            }
+          )
+        ]
+      }
+    );
+  }
+  function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAnnounce }) {
+    const preset = draftPreset || (source ? providerPreset(source) : presets[3]);
+    const formRef = _2(null);
+    const [name, setName] = s2(source?.name || preset.label);
+    const [endpoint, setEndpoint] = s2(source?.endpoint || preset.endpoint);
+    const [timeout, setTimeoutVal] = s2(String(source?.timeoutSeconds ?? (preset.id === "deepseek" ? 60 : 30)));
+    const [apiKey, setApiKey] = s2("");
+    const [reveal, setReveal] = s2(false);
+    const [noAuth, setNoAuth] = s2(source?.authMode === "none");
+    const [pending, setPending] = s2(false);
+    const [fetching, setFetching] = s2(false);
+    const storedKey = Boolean(source && GM_getValue(getAIKeyStorage(source.endpoint, source.id), ""));
+    let normalizedPreview = "";
+    try {
+      normalizedPreview = endpoint.trim() ? normalizeAIEndpoint(endpoint.trim()) : "";
+    } catch {
+      normalizedPreview = "";
+    }
+    const endpointChanged = Boolean(source && normalizedPreview && normalizedPreview !== source.endpoint);
+    let mandatoryAuth = preset.id !== "custom";
+    try {
+      mandatoryAuth = getAIAuthMode({ endpoint, authMode: "none" }) === "api-key";
+    } catch {
+    }
+    const effectiveNoAuth = mandatoryAuth ? false : noAuth;
+    const persist = async (fetchCatalog) => {
+      if (pending) return;
+      setPending(true);
+      setFetching(fetchCatalog);
+      try {
+        const url = normalizeAIEndpoint(checkEndpoint(endpoint).href);
+        const authMode = getAIAuthMode({ endpoint: url, authMode: effectiveNoAuth ? "none" : "api-key" });
+        const trimmedName = name.trim();
+        const timeoutSeconds = Number(timeout);
+        if (!trimmedName || !Number.isInteger(timeoutSeconds) || timeoutSeconds < 10 || timeoutSeconds > 180) {
+          throw new Error("请填写名称与单次超时时间。");
+        }
+        const next = {
+          id: draftId,
+          name: trimmedName,
+          preset: preset.id === "custom" ? "openai" : preset.id,
+          endpoint: url,
+          authMode,
+          timeoutSeconds,
+          models: source?.models || [],
+          catalog: []
+        };
+        if (source && source.endpoint !== url) {
+          GM_deleteValue(getAIKeyStorage(source.endpoint, source.id));
+        }
+        const storage = getAIKeyStorage(url, next.id);
+        if (authMode === "none") GM_deleteValue(storage);
+        else if (apiKey.trim()) GM_setValue(storage, apiKey.trim());
+        if (fetchCatalog) {
+          const list = await listAIModels(url, next.id, authMode);
+          onPersist(next, list);
+          onAnnounce(`已读取 ${list.length} 个模型。`);
+        } else {
+          onPersist(next, void 0);
+          onAnnounce(
+            source && source.endpoint !== url && !apiKey.trim() && authMode === "api-key" ? "提供商已保存。接口地址已变更，请填写新地址对应的 API Key。" : "提供商已保存。"
+          );
+        }
+        setApiKey("");
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      } finally {
+        setPending(false);
+        setFetching(false);
+      }
+    };
+    const handleSubmit = (event) => {
+      event.preventDefault();
+      persist(false);
+    };
+    return /* @__PURE__ */ a3(
+      "form",
+      {
+        ref: formRef,
+        class: "editor",
+        onSubmit: handleSubmit,
+        children: [
+          /* @__PURE__ */ a3("h3", { children: source ? "接口设置" : `添加 ${preset.label}` }),
+          /* @__PURE__ */ a3(Field, { label: "提供商名称", children: /* @__PURE__ */ a3(
+            "input",
+            {
+              type: "text",
+              "aria-label": "提供商名称",
+              required: true,
+              placeholder: "显示名称",
+              value: name,
+              onInput: (event) => setName(event.currentTarget.value)
+            }
+          ) }),
+          /* @__PURE__ */ a3(
+            Field,
+            {
+              label: "API 地址",
+              hint: "可输入 Base URL 或完整的 Chat Completions 地址。",
+              children: /* @__PURE__ */ a3(
+                "input",
+                {
+                  type: "url",
+                  "aria-label": "API 地址",
+                  required: true,
+                  placeholder: "https://example.com/v1",
+                  value: endpoint,
+                  onInput: (event) => setEndpoint(event.currentTarget.value)
+                }
+              )
+            }
+          ),
+          /* @__PURE__ */ a3("div", { class: "with-action", children: [
+            /* @__PURE__ */ a3(
+              Field,
+              {
+                label: "API Key",
+                hint: endpointChanged && storedKey ? "接口地址已变更，保存后旧地址密钥会被清除，如需鉴权请填写新 API Key。" : void 0,
+                children: /* @__PURE__ */ a3(
+                  "input",
+                  {
+                    type: reveal ? "text" : "password",
+                    "aria-label": "API Key",
+                    autocomplete: "new-password",
+                    disabled: effectiveNoAuth,
+                    placeholder: storedKey && !endpointChanged ? "已保存密钥，留空保留" : "粘贴 API Key",
+                    value: apiKey,
+                    onInput: (event) => setApiKey(event.currentTarget.value)
+                  }
+                )
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                disabled: effectiveNoAuth,
+                onClick: () => setReveal((prev) => !prev),
+                children: reveal ? "隐藏" : "显示"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "settings-line", children: [
+            /* @__PURE__ */ a3(
+              CheckField,
+              {
+                label: "无需 API Key",
+                hint: "用于本机或无需鉴权的兼容接口。",
+                checked: effectiveNoAuth,
+                disabled: mandatoryAuth,
+                onChange: setNoAuth
+              }
+            ),
+            /* @__PURE__ */ a3(Field, { label: "单次超时（秒）", children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "number",
+                "aria-label": "单次超时（秒）",
+                min: 10,
+                max: 180,
+                value: timeout,
+                onInput: (event) => setTimeoutVal(event.currentTarget.value)
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "actions", children: [
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "primary",
+                disabled: pending,
+                onClick: () => {
+                  if (formRef.current?.reportValidity()) persist(true);
+                },
+                children: fetching ? "正在读取…" : "保存并读取模型"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "submit",
+                class: "secondary",
+                disabled: pending,
+                children: "保存"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: onClose,
+                children: source ? "收起" : "取消"
+              }
+            )
+          ] })
+        ]
+      }
+    );
+  }
+  function ModelCatalog({ available, onAdd }) {
+    const [query, setQuery] = s2("");
+    const normalized = query.trim().toLowerCase();
+    const matches2 = available.filter((model) => `${model.name} ${model.id}`.toLowerCase().includes(normalized));
+    return /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3(Field, { label: "可添加的模型", children: /* @__PURE__ */ a3(
+        "input",
+        {
+          type: "search",
+          "aria-label": "筛选模型",
+          placeholder: "按模型名称或 ID 筛选",
+          value: query,
+          onInput: (event) => setQuery(event.currentTarget.value)
+        }
+      ) }),
+      /* @__PURE__ */ a3("div", { class: "catalog", children: [
+        matches2.slice(0, 25).map((model) => /* @__PURE__ */ a3(
+          "div",
+          {
+            class: "model-row",
+            children: [
+              /* @__PURE__ */ a3("div", { class: "grow ellipsis", children: model.name }),
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "secondary",
+                  onClick: () => onAdd(model),
+                  children: "添加"
+                }
+              )
+            ]
+          },
+          model.id
+        )),
+        !matches2.length && /* @__PURE__ */ a3("p", { class: "muted", children: "没有找到匹配的模型。" }),
+        matches2.length > 25 && /* @__PURE__ */ a3("p", { class: "muted", children: "显示前 25 项，可通过模型 ID 缩小范围。" })
+      ] })
+    ] });
+  }
+  function ModelsView({ settings, onUpdateSettings, onAnnounce, onConfirm }) {
+    const [editor, setEditor] = s2(void 0);
+    const [editingModel, setEditingModel] = s2(void 0);
+    const [pickerOpen, setPickerOpen] = s2(false);
+    const [catalogs, setCatalogs] = s2({});
+    const [testing, setTesting] = s2(() => /* @__PURE__ */ new Set());
+    const updateProviders = (change) => {
+      onUpdateSettings((current) => applyProviderUpdate(current, change));
+    };
+    const openEditor = (next) => {
+      setEditor(next);
+      setEditingModel(void 0);
+      setPickerOpen(false);
+    };
+    const handleTest = async (source, model) => {
+      const key2 = aiModelKey(source.id, model.id);
+      const searchProvider = model.mimoWebSearch ? "MiMo" : model.deepSeek?.webSearch ? "DeepSeek" : "";
+      if (testing.has(key2)) return;
+      setTesting((prev) => new Set(prev).add(key2));
+      try {
+        const state = { sources: [{ ...source, models: [{ ...model, enabled: true }] }], selection: key2 };
+        const config = resolveAISelection(state);
+        const warning = getAIConfigurationError(config);
+        if (warning) throw new Error(warning);
+        const question = searchProvider ? { type: "unknown", title: `请联网查询 ${searchProvider} 官方 API 更新日志中最新一条的日期和标题。` } : { title: "1 + 1 = ?", options: "1\n2\n3", type: "single", option_count: 3 };
+        const result = await searchAIAnswer(config, question, 2e4);
+        const answer = answerParts(result)[0];
+        if (result.error) throw new Error(result.error);
+        if (searchProvider) {
+          const search = result.ai?.webSearch;
+          if (search?.status === "failed") throw new Error("模型联网搜索失败。");
+          if (search?.status !== "used") throw new Error("模型已回复，本次没有触发联网。");
+          onAnnounce(`${searchProvider} 联网成功，接口返回 ${search.sources.length} 个来源。`);
+          return;
+        }
+        if (answer !== "B") throw new Error(`接口可连通，测试题返回 ${answer || "空答案"}，预期 B。`);
+        onAnnounce(`${model.name} 连通，测试题答对了。`);
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      } finally {
+        setTesting((prev) => {
+          const next = new Set(prev);
+          next.delete(key2);
+          return next;
+        });
+      }
+    };
+    const sources = settings.providers.sources;
+    const adding = Boolean(editor?.preset && !sources.some((source) => source.id === editor?.id));
+    const enabledCount = modelChoices(settings.providers).length;
+    return /* @__PURE__ */ a3("div", { class: "stack", children: [
+      /* @__PURE__ */ a3(
+        PageHeading,
+        {
+          title: "模型提供商",
+          info: sources.length ? `${sources.length} 个提供商 · ${enabledCount} 个模型已启用` : "选择提供商，连接自己的模型接口。",
+          action: sources.length && !adding ? /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "secondary",
+              "aria-expanded": pickerOpen,
+              onClick: () => {
+                setPickerOpen((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setEditor(void 0);
+                    setEditingModel(void 0);
+                  }
+                  return next;
+                });
+              },
+              children: [
+                /* @__PURE__ */ a3(Icon, { name: "plus" }),
+                pickerOpen ? "收起选择" : "添加提供商"
+              ]
+            }
+          ) : void 0
+        }
+      ),
+      (!sources.length || pickerOpen) && !adding && /* @__PURE__ */ a3("div", { class: "presets", children: presets.map((preset) => /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          class: "preset",
+          "aria-label": `添加 ${preset.label} 提供商`,
+          onClick: () => openEditor({ id: crypto.randomUUID(), preset }),
+          children: [
+            /* @__PURE__ */ a3("span", { class: `provider-mark ${preset.id}`, children: preset.glyph }),
+            preset.label
+          ]
+        },
+        preset.id
+      )) }),
+      adding && editor && /* @__PURE__ */ a3(
+        ProviderEditor,
+        {
+          draftId: editor.id,
+          draftPreset: editor.preset,
+          onPersist: (next, list) => {
+            updateProviders((state) => saveAISource(state, next));
+            if (list) setCatalogs((prev) => ({ ...prev, [next.id]: list }));
+          },
+          onClose: () => openEditor(void 0),
+          onAnnounce
+        },
+        editor.id
+      ),
+      sources.map((source) => {
+        const preset = providerPreset(source);
+        const isOpen = editor?.id === source.id;
+        const enabled = source.models.filter((model) => model.enabled).length;
+        const available = (catalogs[source.id] || []).filter(
+          (model) => !source.models.some((existing) => existing.id === model.id)
+        );
+        return /* @__PURE__ */ a3(
+          "article",
+          {
+            class: "card provider-card",
+            children: [
+              /* @__PURE__ */ a3("div", { class: "provider-row", children: [
+                /* @__PURE__ */ a3("span", { class: `provider-mark ${preset.id}`, children: preset.glyph }),
+                /* @__PURE__ */ a3("div", { class: "grow", children: [
+                  /* @__PURE__ */ a3("h3", { children: source.name }),
+                  /* @__PURE__ */ a3("small", { class: "muted ellipsis", children: safeHost(source.endpoint) })
+                ] }),
+                /* @__PURE__ */ a3(
+                  Badge,
+                  {
+                    text: `已启用 ${enabled} 个`,
+                    state: enabled ? "positive" : ""
+                  }
+                ),
+                /* @__PURE__ */ a3(
+                  "button",
+                  {
+                    type: "button",
+                    class: "quiet",
+                    "aria-expanded": isOpen,
+                    onClick: () => openEditor(isOpen ? void 0 : { id: source.id }),
+                    children: isOpen ? "收起" : "设置"
+                  }
+                )
+              ] }),
+              source.models.map((model) => {
+                const details = [
+                  model.vision ? "图片输入" : "",
+                  model.deepSeek?.webSearch ? "联网搜索" : "",
+                  model.mimoWebSearch ? mimoSearchLabels[model.mimoWebSearch] : "",
+                  model.deepSeek?.effort ? `思考：${effortLabels[model.deepSeek.effort]}` : ""
+                ].filter(Boolean).join(" · ");
+                const key2 = aiModelKey(source.id, model.id);
+                const isTesting = testing.has(key2);
+                const testLabel = model.deepSeek?.webSearch || model.mimoWebSearch ? "测试联网" : "测试";
+                return /* @__PURE__ */ a3(
+                  "div",
+                  {
+                    class: "model-item",
+                    children: [
+                      /* @__PURE__ */ a3("div", { class: "model-row", children: [
+                        /* @__PURE__ */ a3(
+                          CheckField,
+                          {
+                            label: model.name,
+                            checked: model.enabled,
+                            hint: details || void 0,
+                            onChange: (checked) => updateProviders((state) => saveAIModel(state, source.id, { ...model, enabled: checked }))
+                          }
+                        ),
+                        /* @__PURE__ */ a3(
+                          "button",
+                          {
+                            type: "button",
+                            class: "quiet",
+                            disabled: isTesting,
+                            onClick: () => {
+                              handleTest(source, model);
+                            },
+                            children: isTesting ? "测试中…" : testLabel
+                          }
+                        ),
+                        /* @__PURE__ */ a3(
+                          "button",
+                          {
+                            type: "button",
+                            class: "quiet",
+                            onClick: () => {
+                              setEditor({ id: source.id });
+                              setEditingModel(model.id);
+                            },
+                            children: "编辑"
+                          }
+                        )
+                      ] }),
+                      isOpen && editingModel === model.id && /* @__PURE__ */ a3(
+                        ModelEditor,
+                        {
+                          source,
+                          current: model,
+                          onSave: (saved) => {
+                            updateProviders((state) => saveAIModel(state, source.id, saved));
+                            setEditingModel(void 0);
+                            onAnnounce("模型已保存。");
+                          },
+                          onCancel: () => setEditingModel(void 0),
+                          onDelete: () => {
+                            updateProviders((state) => deleteAIModel(state, source.id, model.id));
+                            setEditingModel(void 0);
+                          },
+                          onAnnounce
+                        },
+                        model.id
+                      )
+                    ]
+                  },
+                  model.id
+                );
+              }),
+              isOpen && /* @__PURE__ */ a3($, { children: [
+                editingModel === void 0 && /* @__PURE__ */ a3(
+                  ProviderEditor,
+                  {
+                    source,
+                    draftId: source.id,
+                    onPersist: (next, list) => {
+                      const changed = source.endpoint !== next.endpoint;
+                      updateProviders((state) => saveAISource(state, next));
+                      if (list) setCatalogs((prev) => ({ ...prev, [next.id]: list }));
+                      else if (changed) {
+                        setCatalogs((prev) => {
+                          const copy = { ...prev };
+                          delete copy[next.id];
+                          return copy;
+                        });
+                      }
+                    },
+                    onClose: () => openEditor(void 0),
+                    onAnnounce
+                  },
+                  source.id + ":" + source.endpoint
+                ),
+                /* @__PURE__ */ a3("div", { class: "actions", children: [
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "secondary",
+                      onClick: () => setEditingModel(""),
+                      children: "手动添加模型"
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "danger",
+                      onClick: () => onConfirm({
+                        title: "移除提供商",
+                        message: `移除 ${source.name} 及它的模型设置？已保存的本机 API Key 也会一并清除。`,
+                        confirmLabel: "确认移除",
+                        danger: true,
+                        onConfirm: () => {
+                          GM_deleteValue(getAIKeyStorage(source.endpoint, source.id));
+                          updateProviders((state) => deleteAISource(state, source.id));
+                          setCatalogs((prev) => {
+                            const copy = { ...prev };
+                            delete copy[source.id];
+                            return copy;
+                          });
+                          openEditor(void 0);
+                        }
+                      }),
+                      children: "移除提供商"
+                    }
+                  )
+                ] }),
+                editingModel === "" && /* @__PURE__ */ a3(
+                  ModelEditor,
+                  {
+                    source,
+                    onSave: (saved) => {
+                      updateProviders((state) => saveAIModel(state, source.id, saved));
+                      setEditingModel(void 0);
+                      onAnnounce("模型已保存。");
+                    },
+                    onCancel: () => setEditingModel(void 0),
+                    onAnnounce
+                  },
+                  "new-model"
+                ),
+                available.length > 0 && /* @__PURE__ */ a3(
+                  ModelCatalog,
+                  {
+                    available,
+                    onAdd: (model) => {
+                      updateProviders(
+                        (state) => saveAIModel(state, source.id, {
+                          ...model,
+                          enabled: true,
+                          vision: model.vision === true,
+                          extraBody: {}
+                        })
+                      );
+                      onAnnounce(`${model.name} 已添加。`);
+                    }
+                  }
+                )
+              ] })
+            ]
+          },
+          source.id
+        );
+      })
+    ] });
+  }
+
+  // packages/companion/src/views/ConnectView.tsx
+  var timeFormat = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  function ConnectView({
+    settings,
+    received,
+    recordCount,
+    showConfig,
+    onToggleConfig,
+    onUpdateSettings,
+    onGo,
+    onAnnounce,
+    onConfirm,
+    update,
+    onCheckUpdate,
+    onSetAutoUpdate,
+    updateCardRef
+  }) {
+    const [secret, setSecret] = s2(() => readSecret());
+    const [waitDraft, setWaitDraft] = s2(() => String(settings.bridgeWaitSeconds));
+    y2(() => {
+      setWaitDraft(String(settings.bridgeWaitSeconds));
+    }, [settings.bridgeWaitSeconds]);
+    const enabledModels = modelChoices(settings.providers).length;
+    const paired = Boolean(secret);
+    const connected = Boolean(received);
+    const title = !settings.enabled ? "已暂停接收题目" : connected ? "已收到原版 OCS 的题目" : paired ? "等待原版 OCS 发来题目" : "连接原版 OCS";
+    const ensureSecret = () => {
+      const value = pairingSecret();
+      setSecret(value);
+      return value;
+    };
+    const configJson = showConfig ? createOCSConfig(secret || ensureSecret(), settings.bridgeWaitSeconds) : "";
+    const handleCopyConfig = async () => {
+      try {
+        const data = createOCSConfig(ensureSecret(), readSettings().bridgeWaitSeconds);
+        await copyText(data);
+        onAnnounce("已复制，打开原版 OCS 的题库配置并粘贴。");
+      } catch {
+        onToggleConfig(true);
+        onAnnounce("剪贴板不可用，可以手动复制配置。", true);
+      }
+    };
+    const handleRotateSecret = () => {
+      onConfirm({
+        title: "重置配对密钥",
+        message: "重置后将生成新的本机配对密钥，之前粘贴到原版 OCS 的旧配置会立即失效，需要重新复制导入。",
+        confirmLabel: "确认重置",
+        danger: true,
+        onConfirm: () => {
+          const fresh = rotatePairingSecret();
+          setSecret(fresh);
+          onAnnounce("已重置配对密钥，请重新复制题库配置并粘贴到原版 OCS。");
+        }
+      });
+    };
+    const setupSteps = /* @__PURE__ */ a3("ol", { class: "steps", children: [
+      /* @__PURE__ */ a3("li", { class: enabledModels > 0 ? "complete" : "", children: [
+        /* @__PURE__ */ a3("div", { class: "grow", children: [
+          /* @__PURE__ */ a3("strong", { children: "设置模型" }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: enabledModels ? `已启用 ${enabledModels} 个模型。` : "添加提供商并启用至少一个模型。" })
+        ] }),
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "secondary compact",
+            onClick: () => onGo("models"),
+            children: enabledModels ? "管理模型" : "添加模型"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ a3("li", { class: connected ? "complete" : "", children: /* @__PURE__ */ a3("div", { class: "grow", children: [
+        /* @__PURE__ */ a3("strong", { children: "导入题库配置" }),
+        /* @__PURE__ */ a3("p", { class: "muted", children: "在原版「通用 → 全局设置 → 题库配置」粘贴并保存。" })
+      ] }) }),
+      /* @__PURE__ */ a3("li", { class: connected ? "complete" : "", children: [
+        /* @__PURE__ */ a3("div", { class: "grow", children: [
+          /* @__PURE__ */ a3("strong", { children: "从原版试查一道题" }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。" })
+        ] }),
+        connected && /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "quiet compact",
+            onClick: () => onGo("log"),
+            children: "查看记录"
+          }
+        )
+      ] })
+    ] });
+    return /* @__PURE__ */ a3("div", { class: "stack", children: [
+      /* @__PURE__ */ a3("section", { class: connected ? "hero hero-compact" : "hero", children: [
+        /* @__PURE__ */ a3(
+          "span",
+          {
+            class: "connection-art",
+            "aria-hidden": "true"
+          }
+        ),
+        /* @__PURE__ */ a3("h2", { children: title }),
+        /* @__PURE__ */ a3("p", { children: connected ? `上次接收题目于 ${timeFormat.format(received)}。` : "把搭档添加到原版题库，就能在课程页调用自己的模型。" }),
+        connected && /* @__PURE__ */ a3("div", { class: "hero-metrics", children: [
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "metric-chip",
+              onClick: () => onGo("models"),
+              children: [
+                "已启用 ",
+                enabledModels,
+                " 个模型"
+              ]
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "metric-chip",
+              onClick: () => onGo("log"),
+              children: [
+                "已记录 ",
+                recordCount,
+                " 条查题"
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ a3("div", { class: "actions", children: [
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "primary",
+              onClick: handleCopyConfig,
+              children: [
+                /* @__PURE__ */ a3(Icon, { name: "copy" }),
+                "复制题库配置"
+              ]
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "hero-link",
+              "aria-expanded": showConfig,
+              onClick: () => {
+                ensureSecret();
+                onToggleConfig(!showConfig);
+              },
+              children: showConfig ? "收起配置" : "查看配置"
+            }
+          )
+        ] }),
+        showConfig && /* @__PURE__ */ a3(
+          Field,
+          {
+            label: "本机题库配置",
+            hint: "配置含本机配对数据，请在自己的脚本里使用。",
+            children: [
+              /* @__PURE__ */ a3(
+                "textarea",
+                {
+                  class: "code",
+                  "aria-label": "本机题库配置",
+                  rows: 5,
+                  readOnly: true,
+                  spellcheck: false,
+                  value: configJson,
+                  onClick: (event) => event.currentTarget.select()
+                }
+              ),
+              /* @__PURE__ */ a3("div", { class: "actions config-actions", children: /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "danger compact",
+                  onClick: handleRotateSecret,
+                  children: "重置配对密钥"
+                }
+              ) })
+            ]
+          }
+        )
+      ] }),
+      connected ? /* @__PURE__ */ a3("details", { class: "card setup-card setup-collapsed", children: [
+        /* @__PURE__ */ a3("summary", { children: [
+          /* @__PURE__ */ a3(Icon, { name: "check" }),
+          /* @__PURE__ */ a3("span", { class: "grow", children: "已完成接入，展开查看接入步骤" })
+        ] }),
+        setupSteps
+      ] }) : /* @__PURE__ */ a3("section", { class: "card setup-card", children: [
+        /* @__PURE__ */ a3("h3", { children: "接入步骤" }),
+        setupSteps
+      ] }),
+      /* @__PURE__ */ a3("section", { class: "card receiver", children: [
+        /* @__PURE__ */ a3(
+          CheckField,
+          {
+            label: "接收原版 OCS 的题目",
+            checked: settings.enabled,
+            onChange: (enabled) => onUpdateSettings((current) => ({ ...current, enabled }))
+          }
+        ),
+        /* @__PURE__ */ a3(
+          Field,
+          {
+            label: "备用搜题时限（秒）",
+            hint: "脚本管理器隔离原版设定时使用。默认 120 秒。若改过原版「搜题最大耗时」，在此填相同的秒数后重新复制题库配置。",
+            children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "number",
+                "aria-label": "备用搜题时限（秒）",
+                min: 10,
+                max: 180,
+                required: true,
+                value: waitDraft,
+                onInput: (event) => {
+                  const control = event.currentTarget;
+                  setWaitDraft(control.value);
+                  if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+                    onUpdateSettings((current) => ({ ...current, bridgeWaitSeconds: control.valueAsNumber }));
+                  }
+                },
+                onChange: (event) => {
+                  const control = event.currentTarget;
+                  if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
+                  onUpdateSettings((current) => ({ ...current, bridgeWaitSeconds: control.valueAsNumber }));
+                }
+              }
+            )
+          }
+        ),
+        /* @__PURE__ */ a3("details", { class: "help", children: [
+          /* @__PURE__ */ a3("summary", { children: "为什么原版显示“连接失败”？" }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "原版会用 HTTP 探测题库。搭档通过浏览器接收题目，请以实际搜题记录为准。" })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3(
+        "section",
+        {
+          ref: updateCardRef,
+          class: "card update-card",
+          "aria-label": "搭档版本更新",
+          children: [
+            /* @__PURE__ */ a3("div", { class: "spread", children: [
+              /* @__PURE__ */ a3("h3", { children: "版本更新" }),
+              /* @__PURE__ */ a3(Badge, { text: "v" + update.current })
+            ] }),
+            update.isPrerelease && /* @__PURE__ */ a3("small", { class: "muted", children: "当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。" }),
+            /* @__PURE__ */ a3(
+              "p",
+              {
+                class: "muted",
+                role: "status",
+                children: update.statusText
+              }
+            ),
+            /* @__PURE__ */ a3("div", { class: "actions", children: [
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "secondary compact",
+                  disabled: update.busy,
+                  onClick: onCheckUpdate,
+                  children: "检查更新"
+                }
+              ),
+              update.newer && /* @__PURE__ */ a3(
+                "a",
+                {
+                  class: "update-install",
+                  href: update.installer,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  children: [
+                    "更新到 v",
+                    update.newer
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ a3(
+              CheckField,
+              {
+                label: "自动检查新版本",
+                checked: update.auto,
+                hint: "进入或返回课程页时检查，成功后 24 小时内复用结果。",
+                onChange: onSetAutoUpdate
+              }
+            )
+          ]
+        }
+      )
+    ] });
+  }
+
+  // packages/companion/src/views/RecordsView.tsx
+  init_define_COMPANION_RELEASE();
+  var statuses = { running: "查询中", done: "已完成", review: "待核对", error: "未完成", skipped: "已跳过" };
+  var filterNames = {
+    all: "全部",
+    live: "可回传",
+    review: "待核对",
+    error: "未完成"
+  };
+  var timeFormat2 = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  var sessionTime = new Intl.DateTimeFormat("zh-CN", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+  function CountdownBar({
+    until,
+    started,
+    label,
+    onExpire
+  }) {
+    const totalRef = _2(Math.max(1e3, until - Math.max(started, Date.now() - 6e4)));
+    const [remainingMs, setRemainingMs] = s2(() => Math.max(0, until - Date.now()));
+    y2(() => {
+      totalRef.current = Math.max(1e3, until - Date.now());
+      const update = () => {
+        const next = Math.max(0, until - Date.now());
+        setRemainingMs(next);
+        if (next <= 0) onExpire();
+      };
+      update();
+      const id = setInterval(update, 500);
+      return () => clearInterval(id);
+    }, [until, onExpire]);
+    const seconds = Math.max(0, Math.ceil(remainingMs / 1e3));
+    const percent = Math.max(0, Math.min(100, remainingMs / totalRef.current * 100));
+    return /* @__PURE__ */ a3("div", { class: "review-note", children: [
+      /* @__PURE__ */ a3("div", { class: "spread", children: /* @__PURE__ */ a3("span", { children: [
+        label,
+        /* @__PURE__ */ a3("strong", { "data-until": String(until), children: [
+          seconds,
+          " 秒"
+        ] })
+      ] }) }),
+      /* @__PURE__ */ a3(
+        "div",
+        {
+          class: "countdown-track",
+          "aria-hidden": "true",
+          children: /* @__PURE__ */ a3(
+            "span",
+            {
+              class: "countdown-fill",
+              style: { width: `${percent.toFixed(1)}%` }
+            }
+          )
+        }
+      )
+    ] });
+  }
+  function groupVotes(candidates) {
+    const map = /* @__PURE__ */ new Map();
+    candidates.forEach((entry, index) => {
+      if (!entry.answer || entry.name.startsWith("总结 · ")) return;
+      const key2 = (entry.handoff || entry.answer).trim();
+      const existing = map.get(key2);
+      if (existing) {
+        existing.count += 1;
+        if (!existing.handoff && entry.handoff) {
+          existing.handoff = entry.handoff;
+          existing.candidateIndex = index;
+        }
+        if (!existing.models.includes(entry.name)) existing.models.push(entry.name);
+      } else {
+        map.set(key2, {
+          key: key2,
+          answer: entry.answer,
+          count: 1,
+          candidateIndex: index,
+          handoff: entry.handoff,
+          models: [entry.name]
+        });
+      }
+    });
+    return [...map.values()].sort((a4, b) => b.count - a4.count);
+  }
+  function CandidateCard({
+    record,
+    entry,
+    index,
+    expanded,
+    onToggleExpand,
+    onCopy,
+    onAdopt,
+    adopting
+  }) {
+    const stats = [
+      entry.duration !== void 0 ? `${(entry.duration / 1e3).toFixed(1)} 秒` : "",
+      entry.tokens !== void 0 ? `${entry.tokens} token` : ""
+    ].filter(Boolean).join(" · ");
+    const web = entry.webSearch;
+    const webStatus = web ? web.status === "used" ? "已联网" : web.status === "failed" ? "联网失败" : "本次未联网" : "";
+    const webCounts = web ? [
+      web.searches ? `搜索 ${web.searches} 次` : "",
+      web.pages ? `阅读 ${web.pages} 页` : "",
+      web.imageSearches ? `搜图 ${web.imageSearches} 次` : ""
+    ].filter(Boolean).join(" · ") : "";
+    const safeSources = web ? web.sources.map((source) => ({ ...source, href: safeHttpUrl(source.url) })).filter((source) => Boolean(source.href)) : [];
+    const sourcesKey = `sources:${record.id}:${index}`;
+    const reasoningKey = `reasoning:${record.id}:${index}`;
+    return /* @__PURE__ */ a3("div", { class: "candidate", children: [
+      /* @__PURE__ */ a3("div", { class: "spread", children: [
+        /* @__PURE__ */ a3("strong", { class: "grow", children: entry.name }),
+        entry.answer && /* @__PURE__ */ a3(
+          Badge,
+          {
+            text: entry.answer.length <= 22 ? entry.answer : "已作答",
+            state: "violet"
+          }
+        )
+      ] }),
+      entry.answer && entry.answer.length > 22 && /* @__PURE__ */ a3("p", { class: "answer-text", children: entry.answer }),
+      entry.error && /* @__PURE__ */ a3("p", { class: "muted", children: entry.error }),
+      stats && /* @__PURE__ */ a3("small", { class: "muted", children: stats }),
+      web && /* @__PURE__ */ a3($, { children: [
+        /* @__PURE__ */ a3("div", { class: "web-status", children: [
+          /* @__PURE__ */ a3(
+            Badge,
+            {
+              text: webStatus,
+              state: web.status === "used" ? "positive" : web.status === "failed" ? "error" : ""
+            }
+          ),
+          webCounts && /* @__PURE__ */ a3("small", { class: "muted", children: webCounts })
+        ] }),
+        safeSources.length > 0 && /* @__PURE__ */ a3(
+          Disclosure,
+          {
+            label: `查看 ${safeSources.length} 个来源`,
+            open: expanded.has(sourcesKey),
+            onToggle: (open) => onToggleExpand(sourcesKey, open),
+            children: /* @__PURE__ */ a3("ul", { class: "web-sources", children: safeSources.map((source, i3) => /* @__PURE__ */ a3("li", { children: [
+              /* @__PURE__ */ a3(
+                "a",
+                {
+                  href: source.href,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  children: source.title
+                }
+              ),
+              /* @__PURE__ */ a3("small", { class: "muted", children: [
+                safeHost(source.href),
+                " · ",
+                source.cited ? "模型引用" : "检索到"
+              ] })
+            ] }, `${source.href}-${i3}`)) })
+          }
+        )
+      ] }),
+      entry.reasoning && /* @__PURE__ */ a3(
+        Disclosure,
+        {
+          label: "模型思考",
+          open: expanded.has(reasoningKey),
+          onToggle: (open) => onToggleExpand(reasoningKey, open),
+          children: /* @__PURE__ */ a3("p", { class: "answer-text", children: entry.reasoning })
+        }
+      ),
+      entry.answer && /* @__PURE__ */ a3("div", { class: "actions", children: [
+        /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "quiet",
+            onClick: () => onCopy(entry.answer, "已复制候选答案。"),
+            children: "复制候选"
+          }
+        ),
+        canAdopt(record) && Boolean(entry.handoff) && /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: "secondary",
+            disabled: adopting,
+            onClick: () => onAdopt(record, index),
+            children: "采用并回传"
+          }
+        )
+      ] })
+    ] });
+  }
+  function RecordsView({
+    records: records2,
+    waitingIds,
+    activeRecord,
+    recordFilter,
+    sessionFilter,
+    expanded,
+    jobs: jobs2,
+    onSelectRecord,
+    onFilterChange,
+    onSessionChange,
+    onToggleExpand,
+    onClearExpanded,
+    onOpenReview,
+    onRefreshRecords,
+    onGoSearch,
+    onAnnounce,
+    onConfirm,
+    onAttachRetryImages
+  }) {
+    const historyRef = _2(null);
+    const [unavailableImages, setUnavailableImages] = s2(() => /* @__PURE__ */ new Set());
+    const [retryingImageId, setRetryingImageId] = s2("");
+    const [adoptingKey, setAdoptingKey] = s2("");
+    const copy = async (value, success) => {
+      try {
+        await copyText(value);
+        onAnnounce(success);
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      }
+    };
+    const sessions = /* @__PURE__ */ new Map();
+    for (const record of records2) {
+      const id = record.session?.id || "legacy";
+      sessions.set(id, { label: record.session?.label || "较早版本的记录", started: record.started });
+    }
+    const activeSession = sessionFilter && sessions.has(sessionFilter) ? sessionFilter : "";
+    const group = activeSession ? records2.filter((record) => (record.session?.id || "legacy") === activeSession) : records2;
+    const subsets = {
+      all: group,
+      live: group.filter(canAdopt).sort((a4, b) => a4.reviewUntil - b.reviewUntil),
+      review: group.filter((record) => record.status === "review"),
+      error: group.filter((record) => record.status === "error")
+    };
+    const visible = subsets[recordFilter];
+    const current = visible.find((record) => record.id === activeRecord) || visible[0];
+    const handleAdopt = F2(
+      async (record, index) => {
+        const key2 = `${record.id}:${index}`;
+        if (adoptingKey) return;
+        setAdoptingKey(key2);
+        try {
+          const outcome = await jobs2.adopt(record.id, index);
+          onRefreshRecords();
+          if (outcome === "expired") {
+            onAnnounce("该题等待已超时，未能回传。", true);
+            return;
+          }
+          const next = waitingIds.find((id) => id !== record.id) || "";
+          onSelectRecord(next);
+          if (!next && recordFilter === "live") onFilterChange("all");
+        } finally {
+          setAdoptingKey("");
+        }
+      },
+      [adoptingKey, jobs2, onAnnounce, onFilterChange, onRefreshRecords, onSelectRecord, recordFilter, waitingIds]
+    );
+    const answeredCount = current ? current.candidates.filter((entry) => entry.answer && !entry.name.startsWith("总结 · ")).length : 0;
+    const voteGroups = A2(
+      () => current && answeredCount >= 2 ? groupVotes(current.candidates) : [],
+      [current, answeredCount]
+    );
+    const adoptable = Boolean(current && canAdopt(current));
+    y2(() => {
+      if (!current || !adoptable || !voteGroups.length) return;
+      const onKeyDown = (event) => {
+        if (event.metaKey || event.ctrlKey || event.altKey) return;
+        const target = event.composedPath()[0];
+        if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+        const index = Number(event.key) - 1;
+        if (!Number.isInteger(index) || index < 0 || index >= voteGroups.length) return;
+        const picked = voteGroups[index];
+        if (!picked?.handoff) return;
+        event.preventDefault();
+        handleAdopt(current, picked.candidateIndex);
+      };
+      window.addEventListener("keydown", onKeyDown);
+      return () => window.removeEventListener("keydown", onKeyDown);
+    }, [adoptable, current, handleAdopt, voteGroups]);
+    const handleClear = () => {
+      onConfirm({
+        title: "清除搜题记录",
+        message: "清除搭档中已结束的搜题记录？仍在查询中或等待人工回传的题目会保留。",
+        confirmLabel: "确认清除",
+        danger: true,
+        onConfirm: () => {
+          clearRecords();
+          onSelectRecord("");
+          onFilterChange("all");
+          onSessionChange("");
+          onClearExpanded();
+          onRefreshRecords();
+        }
+      });
+    };
+    if (!records2.length) {
+      return /* @__PURE__ */ a3("div", { class: "stack", children: [
+        /* @__PURE__ */ a3(PageHeading, { title: "搜题记录" }),
+        /* @__PURE__ */ a3("div", { class: "empty", children: [
+          /* @__PURE__ */ a3(Icon, { name: "log" }),
+          /* @__PURE__ */ a3("h3", { children: "还没有搜题记录" }),
+          /* @__PURE__ */ a3("p", { class: "muted", children: "从原版 OCS 查题，或在搭档中发起第一次搜题。" }),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "secondary",
+              onClick: onGoSearch,
+              children: "去搜题"
+            }
+          )
+        ] })
+      ] });
+    }
+    const tokens = group.flatMap(
+      (record) => record.candidates.flatMap((entry) => entry.tokens === void 0 ? [] : [entry.tokens])
+    );
+    const tokenTotal = tokens.reduce((sum, n2) => sum + n2, 0);
+    const live = current ? current.status === "running" || Boolean(current.reviewUntil && current.reviewUntil > Date.now()) : false;
+    const meta = current ? [current.via === "ocs" ? "原版 OCS" : "手动查询", current.site, timeFormat2.format(current.started)].join(" · ") : "";
+    const firstLine = current ? current.title.split("\n", 1)[0] : "";
+    const shortTitle = firstLine.length > 100 ? firstLine.slice(0, 99) + "…" : firstLine;
+    const nextWaiting = current ? waitingIds.find((id) => id !== current.id) : void 0;
+    const startRetry = (record, images) => {
+      onSelectRecord("");
+      onFilterChange("all");
+      jobs2.manual({ ...record.retry, images }, record.session).catch((error) => onAnnounce(errorMessage(error), true));
+      onRefreshRecords();
+    };
+    const handleCachedImageRetry = async (record) => {
+      setRetryingImageId(record.id);
+      try {
+        const id = await jobs2.retryImage(record.id);
+        if (id) {
+          onFilterChange("all");
+          onSelectRecord(id);
+          onRefreshRecords();
+        } else {
+          setUnavailableImages((prev) => new Set(prev).add(record.id));
+          onAnnounce("原图缓存已释放，请按原顺序重新附图。", true);
+        }
+      } finally {
+        setRetryingImageId("");
+      }
+    };
+    return /* @__PURE__ */ a3("div", { class: "stack", children: [
+      /* @__PURE__ */ a3(
+        PageHeading,
+        {
+          title: "搜题记录",
+          action: /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "quiet",
+              onClick: handleClear,
+              children: "清除记录"
+            }
+          )
+        }
+      ),
+      /* @__PURE__ */ a3("div", { class: "records-toolbar", children: [
+        /* @__PURE__ */ a3(
+          "select",
+          {
+            class: "session-select",
+            "aria-label": "作业与页面",
+            value: activeSession,
+            onChange: (event) => {
+              onSessionChange(event.currentTarget.value);
+              onSelectRecord("");
+            },
+            children: [
+              /* @__PURE__ */ a3("option", { value: "", children: "所有作业与页面" }),
+              Array.from(sessions, ([id, entry]) => /* @__PURE__ */ a3(
+                "option",
+                {
+                  value: id,
+                  children: [
+                    entry.label,
+                    " · ",
+                    sessionTime.format(entry.started)
+                  ]
+                },
+                id
+              ))
+            ]
+          }
+        ),
+        /* @__PURE__ */ a3("small", { class: "muted session-stats", children: [
+          group.length,
+          " 条查询",
+          tokens.length > 0 ? ` · 模型已报告 ${tokenTotal.toLocaleString("zh-CN")} token` : ""
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "record-filters", children: Object.keys(filterNames).map((id) => /* @__PURE__ */ a3(
+        "button",
+        {
+          type: "button",
+          class: id === "live" && subsets.live.length ? "filter filter-live" : "filter",
+          "aria-pressed": id === recordFilter,
+          onClick: () => {
+            onFilterChange(id);
+            historyRef.current?.scrollTo(0, 0);
+          },
+          children: [
+            filterNames[id],
+            /* @__PURE__ */ a3("span", { class: "count", children: subsets[id].length })
+          ]
+        },
+        id
+      )) }),
+      !current ? /* @__PURE__ */ a3("div", { class: "empty", children: [
+        /* @__PURE__ */ a3(Icon, { name: "log" }),
+        /* @__PURE__ */ a3("h3", { children: [
+          "当前没有",
+          filterNames[recordFilter],
+          "的题目"
+        ] })
+      ] }) : /* @__PURE__ */ a3("div", { class: "records-layout", children: [
+        /* @__PURE__ */ a3(
+          "div",
+          {
+            ref: historyRef,
+            class: "history",
+            role: "group",
+            "aria-label": "历史题目",
+            children: visible.map((record) => {
+              const selected = current.id === record.id;
+              return /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: selected ? "history-row selected" : "history-row",
+                  "aria-pressed": selected,
+                  onClick: () => onSelectRecord(record.id),
+                  children: [
+                    /* @__PURE__ */ a3("span", { class: "row-dot" }),
+                    /* @__PURE__ */ a3("span", { class: "ellipsis grow", children: record.title }),
+                    /* @__PURE__ */ a3(
+                      Badge,
+                      {
+                        text: statuses[record.status],
+                        state: record.status
+                      }
+                    )
+                  ]
+                },
+                record.id
+              );
+            })
+          }
+        ),
+        /* @__PURE__ */ a3("article", { class: "card result", children: [
+          /* @__PURE__ */ a3("div", { class: "spread", children: [
+            /* @__PURE__ */ a3("small", { class: "muted", children: meta }),
+            /* @__PURE__ */ a3(
+              Badge,
+              {
+                text: statuses[current.status],
+                state: current.status
+              }
+            )
+          ] }),
+          /* @__PURE__ */ a3("h3", { class: "answer-text", children: shortTitle }),
+          shortTitle !== current.title && /* @__PURE__ */ a3(
+            Disclosure,
+            {
+              label: "查看完整题目",
+              className: "full-question",
+              open: expanded.has("question:" + current.id),
+              onToggle: (open) => onToggleExpand("question:" + current.id, open),
+              children: /* @__PURE__ */ a3("p", { class: "answer-text", children: current.title })
+            }
+          ),
+          /* @__PURE__ */ a3("p", { class: "muted", children: current.message }),
+          current.imageCount > 0 && /* @__PURE__ */ a3("small", { class: "muted", children: [
+            current.imageCount,
+            " 张题目图片"
+          ] }),
+          current.progress && current.status === "running" && /* @__PURE__ */ a3($, { children: [
+            /* @__PURE__ */ a3(
+              "progress",
+              {
+                max: current.progress.total || 1,
+                value: current.progress.completed,
+                "aria-label": "模型答题进度"
+              }
+            ),
+            /* @__PURE__ */ a3("small", { class: "muted", children: [
+              "已返回 ",
+              current.progress.completed,
+              " / ",
+              current.progress.total || 1
+            ] })
+          ] }),
+          current.answer && /* @__PURE__ */ a3("div", { class: "answer-box", children: [
+            /* @__PURE__ */ a3("strong", { children: "采用的答案" }),
+            /* @__PURE__ */ a3("div", { class: "answer-text", children: current.answer }),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "answer-copy",
+                onClick: () => {
+                  copy(current.answer, "答案已复制。");
+                },
+                children: [
+                  /* @__PURE__ */ a3(Icon, { name: "copy" }),
+                  "复制答案"
+                ]
+              }
+            )
+          ] }),
+          current.vote && /* @__PURE__ */ a3(
+            Badge,
+            {
+              text: `一致 ${current.vote.count} / ${current.vote.total} · 阈值 ${current.vote.threshold}%`,
+              state: "violet"
+            }
+          ),
+          current.decision && current.decision !== current.message && /* @__PURE__ */ a3("p", { class: "muted", children: [
+            "模型采用依据 · ",
+            current.decision
+          ] }),
+          live ? /* @__PURE__ */ a3(
+            CountdownBar,
+            {
+              until: current.reviewUntil || current.deadline,
+              started: current.started,
+              label: current.reviewUntil ? "原版仍在等待，可回传 " : "整题剩余 ",
+              onExpire: onRefreshRecords
+            }
+          ) : current.status === "review" ? /* @__PURE__ */ a3("p", { class: "review-note", children: "本次查询已结束，可查看或复制候选。" }) : null,
+          voteGroups.length > 0 && /* @__PURE__ */ a3(
+            "div",
+            {
+              class: "vote-summary",
+              "aria-label": "候选票型汇总",
+              children: [
+                /* @__PURE__ */ a3("div", { class: "spread", children: [
+                  /* @__PURE__ */ a3("span", { class: "vote-heading", children: "票型汇总" }),
+                  adoptable && /* @__PURE__ */ a3("small", { class: "muted", children: [
+                    "按数字键 1–",
+                    Math.min(9, voteGroups.length),
+                    " 可快捷回传"
+                  ] })
+                ] }),
+                voteGroups.map((entry, idx) => {
+                  const share = Math.round(entry.count / answeredCount * 100);
+                  const displayAnswer = entry.answer.length > 48 ? entry.answer.slice(0, 47) + "…" : entry.answer;
+                  return /* @__PURE__ */ a3(
+                    "div",
+                    {
+                      class: "vote-option",
+                      children: [
+                        /* @__PURE__ */ a3(
+                          "div",
+                          {
+                            class: "vote-option-bar",
+                            style: { width: `${share}%` },
+                            "aria-hidden": "true"
+                          }
+                        ),
+                        /* @__PURE__ */ a3("div", { class: "vote-option-row", children: [
+                          /* @__PURE__ */ a3("div", { class: "grow", children: [
+                            /* @__PURE__ */ a3("div", { class: "vote-option-head", children: [
+                              adoptable && idx < 9 && /* @__PURE__ */ a3("kbd", { class: "shortcut", children: idx + 1 }),
+                              /* @__PURE__ */ a3("strong", { class: "answer-text", children: displayAnswer })
+                            ] }),
+                            /* @__PURE__ */ a3("small", { class: "muted", children: [
+                              entry.count,
+                              " / ",
+                              answeredCount,
+                              " 票（",
+                              share,
+                              "%） · ",
+                              entry.models.join("、")
+                            ] })
+                          ] }),
+                          adoptable && Boolean(entry.handoff) && /* @__PURE__ */ a3(
+                            "button",
+                            {
+                              type: "button",
+                              class: "primary compact",
+                              disabled: Boolean(adoptingKey),
+                              onClick: () => {
+                                handleAdopt(current, entry.candidateIndex);
+                              },
+                              children: "快速采用"
+                            }
+                          )
+                        ] })
+                      ]
+                    },
+                    entry.key
+                  );
+                })
+              ]
+            }
+          ),
+          (nextWaiting || live || !live && current.retry) && /* @__PURE__ */ a3("div", { class: "actions", children: [
+            nextWaiting && /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "secondary",
+                onClick: () => onOpenReview(nextWaiting),
+                children: "下一道可回传"
+              }
+            ),
+            live && /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: () => jobs2.act({ id: current.id, kind: "skip" }),
+                children: "跳过本题"
+              }
+            ),
+            !live && current.retry && !current.imageCount && /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: () => startRetry(current),
+                children: "重新查题"
+              }
+            ),
+            !live && current.retry && current.imageCount > 0 && /* @__PURE__ */ a3($, { children: [
+              !unavailableImages.has(current.id) && jobs2.canRetryImage(current) && /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "secondary",
+                  disabled: retryingImageId === current.id,
+                  onClick: () => {
+                    handleCachedImageRetry(current);
+                  },
+                  children: "用原图重查"
+                }
+              ),
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "quiet",
+                  onClick: () => onAttachRetryImages({
+                    count: current.imageCount,
+                    onRetry: (images) => startRetry(current, images)
+                  }),
+                  children: "重新附图查题"
+                }
+              )
+            ] })
+          ] }),
+          current.banks.length > 0 && /* @__PURE__ */ a3("div", { class: "diagnostics", children: [
+            /* @__PURE__ */ a3("h3", { children: "题库" }),
+            current.banks.map((bank) => /* @__PURE__ */ a3(
+              "div",
+              {
+                class: "spread",
+                children: [
+                  /* @__PURE__ */ a3("span", { children: bank.name }),
+                  /* @__PURE__ */ a3("span", { class: "muted", children: bank.status })
+                ]
+              },
+              bank.name
+            ))
+          ] }),
+          current.candidates.length > 0 && /* @__PURE__ */ a3("div", { class: "diagnostics", children: [
+            /* @__PURE__ */ a3("h3", { children: "模型与候选" }),
+            current.candidates.map((entry, index) => /* @__PURE__ */ a3(
+              CandidateCard,
+              {
+                record: current,
+                entry,
+                index,
+                expanded,
+                onToggleExpand,
+                onCopy: (val, ok) => {
+                  copy(val, ok);
+                },
+                onAdopt: (rec, idx) => {
+                  handleAdopt(rec, idx);
+                },
+                adopting: adoptingKey === `${current.id}:${index}`
+              },
+              `${current.id}:${index}`
+            ))
+          ] })
+        ] })
+      ] })
+    ] });
+  }
+
+  // packages/companion/src/views/SearchView.tsx
   init_define_COMPANION_RELEASE();
 
   // packages/scripts/src/utils/online-search-selection.ts
@@ -3424,8 +6849,8 @@ ${performance.timeOrigin}
     if (!selection || selection.isCollapsed || !selection.rangeCount) return;
     const images = [];
     const parts = [];
-    for (let i = 0; i < selection.rangeCount; i++) {
-      const sourceRange = selection.getRangeAt(i);
+    for (let i3 = 0; i3 < selection.rangeCount; i3++) {
+      const sourceRange = selection.getRangeAt(i3);
       const range = sourceRange.cloneRange ? sourceRange.cloneRange() : sourceRange;
       if (range.commonAncestorContainer.getRootNode().nodeType !== 9) continue;
       const formulaAt = (node) => (node.nodeType === 1 ? node : node.parentElement)?.closest("mjx-container, .MathJax, svg");
@@ -3483,1265 +6908,15 @@ ${performance.timeOrigin}
     return text ? { text, images } : void 0;
   }
 
-  // packages/companion/src/models-view.ts
-  init_define_COMPANION_RELEASE();
-
-  // packages/companion/src/ui.ts
-  init_define_COMPANION_RELEASE();
-  function el(tag, className = "", ...children) {
-    const element = document.createElement(tag);
-    if (className) element.className = className;
-    for (const child of children) if (child !== void 0 && child !== false) element.append(child);
-    return element;
-  }
-  function icon(name) {
-    const mark = el("span", "glyph glyph-" + name);
-    mark.setAttribute("aria-hidden", "true");
-    return mark;
-  }
-  function button(text, className = "", action, symbol) {
-    const element = el("button", className, text);
-    element.type = "button";
-    if (symbol) element.prepend(icon(symbol));
-    if (action) element.addEventListener("click", action);
-    return element;
-  }
-  function input(value = "", placeholder = "", type = "text") {
-    const element = el("input");
-    element.type = type;
-    element.value = value;
-    element.placeholder = placeholder;
-    return element;
-  }
-  function area(value, placeholder, rows = 3) {
-    const element = el("textarea");
-    element.value = value;
-    element.placeholder = placeholder;
-    element.rows = rows;
-    return element;
-  }
-  function select(choices, value) {
-    const element = el("select");
-    for (const [id, name] of choices) {
-      const option = el("option", "", name);
-      option.value = id;
-      element.append(option);
-    }
-    element.value = value;
-    return element;
-  }
-  function field(label, control, hint) {
-    control.setAttribute("aria-label", label);
-    return el("label", "field", el("span", "field-name", label), control, hint && el("small", "muted", hint));
-  }
-  function check(label, value, hint) {
-    const control = input("", "", "checkbox");
-    control.checked = value;
-    return {
-      control,
-      view: el("label", "check", control, el("span", "", el("span", "", label), hint && el("small", "muted", hint)))
-    };
-  }
-  function numberInput(value, min, max) {
-    const control = input(String(value), "", "number");
-    control.min = String(min);
-    control.max = String(max);
-    return control;
-  }
-  function pageHeading(title, info, action) {
-    return el("div", "page-heading", el("div", "grow", el("h2", "", title), info && el("p", "muted", info)), action);
-  }
-  function badge(text, state = "") {
-    return el("span", `badge ${state}`, text);
-  }
-  async function copyText(value) {
-    if (typeof GM_setClipboard === "function") GM_setClipboard(value, "text");
-    else await globalThis.navigator.clipboard.writeText(value);
-  }
-  function errorMessage(error) {
-    return error instanceof Error ? error.message : String(error);
-  }
-
-  // packages/companion/src/models-view.ts
-  var effortLabels = { none: "关闭思考", low: "低", high: "高", max: "最高" };
-  var mimoSearchLabels = { auto: "按需搜索", force: "强制搜索" };
-  function providerPreset(source) {
-    return presets.find((preset) => {
-      return preset.endpoint && new URL(preset.endpoint).hostname === new URL(source.endpoint).hostname;
-    }) || presets[3];
-  }
-  function modelChoices(providers) {
-    return providers.sources.flatMap(
-      (source) => source.models.filter((model) => model.enabled).map((model) => [aiModelKey(source.id, model.id), `${source.name} · ${model.name}`])
-    );
-  }
-  function updateProviders(change) {
-    updateSettings((current) => {
-      const providers = change(current.providers);
-      const options = modelChoices(providers);
-      const keys = new Set(options.map(([key2]) => key2));
-      return {
-        ...current,
-        providers: {
-          ...providers,
-          selection: keys.has(providers.selection) ? providers.selection : options[0]?.[0] || ""
-        },
-        participants: current.participants.filter((entry) => keys.has(entry.key)),
-        summary: keys.has(current.summary) ? current.summary : "",
-        subjectiveModel: keys.has(current.subjectiveModel) ? current.subjectiveModel : ""
-      };
-    });
-  }
-  function createModelsView(ctx) {
-    let editor;
-    let editingModel;
-    let pickerOpen = false;
-    const catalogs = {};
-    let pending = false;
-    const testing = /* @__PURE__ */ new Set();
-    const go = (next) => {
-      editor = next;
-      editingModel = void 0;
-      pickerOpen = false;
-      ctx.refresh();
-    };
-    async function test(source, model, trigger) {
-      const key2 = aiModelKey(source.id, model.id);
-      const searchProvider = model.mimoWebSearch ? "MiMo" : model.deepSeek?.webSearch ? "DeepSeek" : "";
-      if (testing.has(key2)) return;
-      testing.add(key2);
-      trigger.disabled = true;
-      trigger.textContent = "测试中…";
-      try {
-        const state = { sources: [{ ...source, models: [{ ...model, enabled: true }] }], selection: key2 };
-        const config = resolveAISelection(state);
-        const warning = getAIConfigurationError(config);
-        if (warning) throw new Error(warning);
-        const question = searchProvider ? { type: "unknown", title: `请联网查询 ${searchProvider} 官方 API 更新日志中最新一条的日期和标题。` } : { title: "1 + 1 = ?", options: "1\n2\n3", type: "single", option_count: 3 };
-        const result = await searchAIAnswer(config, question, 2e4);
-        const answer = answerParts(result)[0];
-        if (result.error) throw new Error(result.error);
-        if (searchProvider) {
-          const search = result.ai?.webSearch;
-          if (search?.status === "failed") throw new Error("模型联网搜索失败。");
-          if (search?.status !== "used") throw new Error("模型已回复，本次没有触发联网。");
-          ctx.announce(`${searchProvider} 联网成功，接口返回 ${search.sources.length} 个来源。`);
-          return;
-        }
-        if (answer !== "B") throw new Error(`接口可连通，测试题返回 ${answer || "空答案"}，预期 B。`);
-        ctx.announce(`${model.name} 连通，测试题答对了。`);
-      } catch (error) {
-        ctx.announce(errorMessage(error), true);
-      } finally {
-        testing.delete(key2);
-        trigger.disabled = false;
-        trigger.textContent = searchProvider ? "测试联网" : "测试";
-      }
-    }
-    function modelEditor(source, current) {
-      const id = input(current?.id || "", "例如 deepseek-flash");
-      id.required = true;
-      id.readOnly = Boolean(current);
-      const name = input(current?.name || "", "留空时显示模型 ID");
-      const vision = check("允许图片输入", current?.vision || false);
-      const defaultEffort = current?.defaultEffort ? `接口默认（${effortLabels[current.defaultEffort]}）` : "接口默认";
-      const levels = current?.effortLevels ?? ["low", "high", "max"];
-      const effort = select(
-        [
-          ["", defaultEffort],
-          ["none", effortLabels.none],
-          ...levels.map((level) => [level, effortLabels[level]])
-        ],
-        current?.deepSeek?.effort || ""
-      );
-      const web = check("联网搜索", current?.deepSeek?.webSearch === true);
-      const webMode = el("p", "muted");
-      const deepSeek = el(
-        "div",
-        "model-settings deepseek-settings",
-        el("h3", "", "DeepSeek 模型设置"),
-        field("思考强度", effort),
-        web.view,
-        webMode
-      );
-      const mimoSearch = select(
-        [
-          ["", "关闭"],
-          ["auto", mimoSearchLabels.auto],
-          ["force", mimoSearchLabels.force]
-        ],
-        current?.mimoWebSearch || ""
-      );
-      const mimo = el(
-        "div",
-        "model-settings mimo-settings",
-        el("h3", "", "MiMo 联网设置"),
-        field("联网搜索", mimoSearch, "需先在小米控制台开通联网服务插件。")
-      );
-      const endpoint = new URL(normalizeAIEndpoint(source.endpoint));
-      function updateCapabilities() {
-        const capabilities = deepSeekCapabilities(endpoint, id.value);
-        deepSeek.hidden = !capabilities.thinking;
-        web.view.hidden = !capabilities.webSearch;
-        web.control.disabled = !capabilities.webSearch;
-        webMode.hidden = !capabilities.webSearch || !web.control.checked;
-        webMode.textContent = effort.value === "none" ? "当前为普通联网搜索，由模型按题目决定是否搜索。" : "当前为深度思考搜索，模型可分多步搜索和阅读网页。";
-        mimoSearch.disabled = mimo.hidden = !supportsMiMoWebSearch(endpoint, id.value);
-      }
-      id.oninput = effort.onchange = web.control.onchange = updateCapabilities;
-      updateCapabilities();
-      const extra = area(
-        current && Object.keys(current.extraBody).length ? JSON.stringify(current.extraBody, null, 2) : "",
-        '{ "temperature": 0.3 }'
-      );
-      const editor2 = el(
-        "form",
-        "editor",
-        el("h3", "", current ? "编辑模型" : "手动添加模型"),
-        field("模型 ID", id),
-        field("显示名称", name),
-        vision.view,
-        deepSeek,
-        mimo,
-        field("额外请求参数", extra, "使用 JSON 对象填写，可以留空。")
-      );
-      const save = button("保存模型", "primary");
-      save.type = "submit";
-      editor2.append(
-        el(
-          "div",
-          "actions",
-          save,
-          button("取消", "quiet", () => {
-            editingModel = void 0;
-            ctx.refresh();
-          })
-        )
-      );
-      editor2.onsubmit = (event) => {
-        event.preventDefault();
-        try {
-          const modelId = id.value.trim();
-          if (!modelId) throw new Error("请填写模型 ID。");
-          if (!current && source.models.some((model) => model.id === modelId)) throw new Error("这个模型已经添加。");
-          const extraBody = validateAIExtraBody(extra.value.trim() ? JSON.parse(extra.value) : {});
-          const modes = deepSeek.hidden ? {} : {
-            ...effort.value ? { effort: effort.value } : {},
-            ...!web.control.disabled && web.control.checked ? { webSearch: true } : {}
-          };
-          const searchMode = mimoSearch.value;
-          updateProviders(
-            (state) => saveAIModel(state, source.id, {
-              id: modelId,
-              name: name.value.trim() || modelId,
-              enabled: current?.enabled ?? true,
-              vision: vision.control.checked,
-              extraBody,
-              ...modes.effort || modes.webSearch ? { deepSeek: modes } : {},
-              ...!mimoSearch.disabled && (searchMode === "auto" || searchMode === "force") ? { mimoWebSearch: searchMode } : {}
-            })
-          );
-          editingModel = void 0;
-          ctx.refresh();
-          ctx.announce("模型已保存。");
-        } catch (error) {
-          ctx.announce(errorMessage(error), true);
-        }
-      };
-      return editor2;
-    }
-    function providerEditor(source, draft) {
-      const preset = draft.preset || (source ? providerPreset(source) : presets[3]);
-      const name = input(source?.name || preset.label, "显示名称");
-      name.required = true;
-      const endpoint = input(source?.endpoint || preset.endpoint, "https://example.com/v1", "url");
-      endpoint.required = true;
-      const timeout = numberInput(source?.timeoutSeconds ?? (preset.id === "deepseek" ? 60 : 30), 10, 180);
-      const stored = source && GM_getValue(getAIKeyStorage(source.endpoint, source.id), "");
-      const key2 = input("", stored ? "已保存密钥，留空保留" : "粘贴 API Key", "password");
-      key2.autocomplete = "new-password";
-      const noAuth = check("无需 API Key", source?.authMode === "none", "用于本机或无需鉴权的兼容接口。");
-      const reveal = button("显示", "quiet", () => {
-        key2.type = key2.type === "password" ? "text" : "password";
-        reveal.textContent = key2.type === "password" ? "显示" : "隐藏";
-      });
-      function syncAuth() {
-        let mandatory = preset.id !== "custom";
-        try {
-          mandatory = getAIAuthMode({ endpoint: endpoint.value, authMode: "none" }) === "api-key";
-        } catch {
-        }
-        if (mandatory) noAuth.control.checked = false;
-        noAuth.control.disabled = mandatory;
-        key2.disabled = reveal.disabled = noAuth.control.checked;
-      }
-      endpoint.oninput = noAuth.control.onchange = syncAuth;
-      syncAuth();
-      const form = el(
-        "form",
-        "editor",
-        el("h3", "", source ? "接口设置" : `添加 ${preset.label}`),
-        field("提供商名称", name),
-        field("API 地址", endpoint, "可输入 Base URL 或完整的 Chat Completions 地址。"),
-        el("div", "with-action", field("API Key", key2), reveal),
-        el("div", "settings-line", noAuth.view, field("单次超时（秒）", timeout))
-      );
-      const save = button("保存", "secondary");
-      save.type = "submit";
-      const discover = button("保存并读取模型", "primary", () => {
-        if (form.reportValidity()) persist(true);
-      });
-      form.append(
-        el(
-          "div",
-          "actions",
-          discover,
-          save,
-          button(source ? "收起" : "取消", "quiet", () => go())
-        )
-      );
-      form.onsubmit = (event) => {
-        event.preventDefault();
-        persist(false);
-      };
-      async function persist(fetchCatalog) {
-        if (pending) return;
-        pending = save.disabled = discover.disabled = true;
-        try {
-          const url = normalizeAIEndpoint(checkEndpoint(endpoint.value).href);
-          const authMode = getAIAuthMode({ endpoint: url, authMode: noAuth.control.checked ? "none" : "api-key" });
-          const value = name.value.trim();
-          if (!value || !Number.isInteger(timeout.valueAsNumber)) throw new Error("请填写名称与单次超时时间。");
-          const next = {
-            id: draft.id,
-            name: value,
-            preset: preset.id === "custom" ? "openai" : preset.id,
-            endpoint: url,
-            authMode,
-            timeoutSeconds: timeout.valueAsNumber,
-            models: source?.models || [],
-            catalog: []
-          };
-          const storage = getAIKeyStorage(url, next.id);
-          if (authMode === "none") GM_deleteValue(storage);
-          else if (key2.value.trim()) GM_setValue(storage, key2.value.trim());
-          updateProviders((state) => saveAISource(state, next));
-          if (fetchCatalog) {
-            discover.textContent = "正在读取…";
-            catalogs[next.id] = await listAIModels(url, next.id, authMode);
-            ctx.announce(`已读取 ${catalogs[next.id].length} 个模型。`);
-          } else {
-            ctx.announce("提供商已保存。");
-            if (source?.endpoint !== url) delete catalogs[next.id];
-          }
-        } catch (error) {
-          ctx.announce(errorMessage(error), true);
-        } finally {
-          pending = false;
-          ctx.refresh();
-        }
-      }
-      return form;
-    }
-    function providerCard(source) {
-      const preset = providerPreset(source);
-      const isOpen = editor?.id === source.id;
-      const enabled = source.models.filter((m) => m.enabled).length;
-      const open = button(isOpen ? "收起" : "设置", "quiet", () => go(isOpen ? void 0 : { id: source.id }));
-      open.setAttribute("aria-expanded", String(isOpen));
-      const card = el(
-        "article",
-        "card provider-card",
-        el(
-          "div",
-          "provider-row",
-          el("span", `provider-mark ${preset.id}`, preset.glyph),
-          el("div", "grow", el("h3", "", source.name), el("small", "muted ellipsis", new URL(source.endpoint).host)),
-          badge(`已启用 ${enabled} 个`, enabled ? "positive" : ""),
-          open
-        )
-      );
-      for (const model of source.models) {
-        const details = [
-          model.vision ? "图片输入" : "",
-          model.deepSeek?.webSearch ? "联网搜索" : "",
-          model.mimoWebSearch ? mimoSearchLabels[model.mimoWebSearch] : "",
-          model.deepSeek?.effort ? `思考：${effortLabels[model.deepSeek.effort]}` : ""
-        ].filter(Boolean).join(" · ");
-        const toggle = check(model.name, model.enabled, details || void 0);
-        toggle.control.onchange = () => {
-          updateProviders((state) => saveAIModel(state, source.id, { ...model, enabled: toggle.control.checked }));
-          ctx.refresh();
-        };
-        const key2 = aiModelKey(source.id, model.id);
-        const testLabel = model.deepSeek?.webSearch || model.mimoWebSearch ? "测试联网" : "测试";
-        const testBtn = button(
-          testing.has(key2) ? "测试中…" : testLabel,
-          "quiet",
-          (event) => test(source, model, event.currentTarget)
-        );
-        testBtn.disabled = testing.has(key2);
-        card.append(
-          el(
-            "div",
-            "model-row",
-            toggle.view,
-            testBtn,
-            button("编辑", "quiet", () => {
-              editor = { id: source.id };
-              editingModel = model.id;
-              ctx.refresh();
-            })
-          )
-        );
-        if (isOpen && editingModel === model.id) {
-          const edit = modelEditor(source, model);
-          edit.append(
-            button("删除模型", "danger", () => {
-              updateProviders((state) => deleteAIModel(state, source.id, model.id));
-              editingModel = void 0;
-              ctx.refresh();
-            })
-          );
-          card.append(edit);
-        }
-      }
-      if (!isOpen) return card;
-      if (editingModel === void 0) card.append(providerEditor(source, editor));
-      card.append(
-        el(
-          "div",
-          "actions",
-          button("手动添加模型", "secondary", () => {
-            editingModel = "";
-            ctx.refresh();
-          }),
-          button("移除提供商", "danger", () => {
-            if (!confirm(`移除 ${source.name} 及它的模型设置？`)) return;
-            GM_deleteValue(getAIKeyStorage(source.endpoint, source.id));
-            updateProviders((state) => deleteAISource(state, source.id));
-            delete catalogs[source.id];
-            go();
-          })
-        )
-      );
-      if (editingModel === "") card.append(modelEditor(source));
-      const available = (catalogs[source.id] || []).filter(
-        (model) => !source.models.some((existing) => existing.id === model.id)
-      );
-      if (available.length) {
-        const results = el("div", "catalog");
-        const filter = input("", "按模型名称或 ID 筛选", "search");
-        filter.setAttribute("aria-label", "筛选模型");
-        const render = () => {
-          results.replaceChildren();
-          const query = filter.value.trim().toLowerCase();
-          const matches2 = available.filter((model) => `${model.name} ${model.id}`.toLowerCase().includes(query));
-          for (const model of matches2.slice(0, 25)) {
-            results.append(
-              el(
-                "div",
-                "model-row",
-                el("div", "grow ellipsis", model.name),
-                button("添加", "secondary", () => {
-                  updateProviders(
-                    (state) => saveAIModel(state, source.id, {
-                      ...model,
-                      enabled: true,
-                      vision: model.vision === true,
-                      extraBody: {}
-                    })
-                  );
-                  ctx.refresh();
-                  ctx.announce(`${model.name} 已添加。`);
-                })
-              )
-            );
-          }
-          if (!matches2.length) results.append(el("p", "muted", "没有找到匹配的模型。"));
-          if (matches2.length > 25) results.append(el("p", "muted", "显示前 25 项，可通过模型 ID 缩小范围。"));
-        };
-        filter.oninput = render;
-        render();
-        card.append(field("可添加的模型", filter), results);
-      }
-      return card;
-    }
-    return (settings) => {
-      const sources = settings.providers.sources;
-      const adding = Boolean(editor?.preset && !sources.some((source) => source.id === editor?.id));
-      const add = button(
-        pickerOpen ? "收起选择" : "添加提供商",
-        "secondary",
-        () => {
-          pickerOpen = !pickerOpen;
-          if (pickerOpen) {
-            editor = void 0;
-            editingModel = void 0;
-          }
-          ctx.refresh();
-        },
-        "plus"
-      );
-      add.setAttribute("aria-expanded", String(pickerOpen));
-      const list = el(
-        "div",
-        "stack",
-        pageHeading(
-          "模型提供商",
-          sources.length ? `${sources.length} 个提供商 · ${modelChoices(settings.providers).length} 个模型已启用` : "选择提供商，连接自己的模型接口。",
-          sources.length && !adding ? add : void 0
-        )
-      );
-      if ((!sources.length || pickerOpen) && !adding) {
-        list.append(
-          el(
-            "div",
-            "presets",
-            ...presets.map((preset) => {
-              const pick = button(preset.label, "preset", () => go({ id: crypto.randomUUID(), preset }));
-              pick.prepend(el("span", `provider-mark ${preset.id}`, preset.glyph));
-              pick.setAttribute("aria-label", `添加 ${preset.label} 提供商`);
-              return pick;
-            })
-          )
-        );
-      }
-      if (adding && editor) {
-        list.append(providerEditor(void 0, editor));
-      }
-      for (const source of sources) list.append(providerCard(source));
-      return list;
-    };
-  }
-
-  // packages/companion/src/strategy-view.ts
-  init_define_COMPANION_RELEASE();
-  function createStrategyView(ctx) {
-    let openBanks = false;
-    let editor;
-    const patch = (values) => {
-      updateSettings((previous) => ({ ...previous, ...values }));
-      ctx.refresh();
-    };
-    function bankForm(banks, existing) {
-      const name = input(existing?.name || "", "例如课程资料题库");
-      const endpoint = input(existing?.endpoint || "", "https://example.com/search", "url");
-      const method = select(
-        [
-          ["POST", "POST · JSON"],
-          ["GET", "GET · 查询参数"]
-        ],
-        existing?.method || "POST"
-      );
-      const question = input(existing?.queryField || "title");
-      const options = input(existing?.optionsField ?? "", "可留空");
-      const itemsPath = input(existing?.itemsPath ?? "", "例如 data.items");
-      const questionPath = input(existing?.questionPath ?? "", "例如 question（可留空）");
-      const answerPath = input(existing?.answerPath ?? "answer", "例如 answer");
-      const key2 = input("", existing && GM_getValue(bankKey(existing), "") ? "已保存，留空保留" : "可留空", "password");
-      key2.autocomplete = "new-password";
-      name.required = endpoint.required = question.required = true;
-      const submit = button("保存题库", "primary");
-      submit.type = "submit";
-      const form = el(
-        "form",
-        "editor",
-        el("h3", "", existing ? "编辑题库" : "添加 JSON 题库"),
-        field("题库名称", name),
-        field("接口地址", endpoint),
-        el("div", "columns", field("请求方式", method), field("访问令牌", key2)),
-        el("div", "columns", field("题干参数名", question), field("选项参数名", options)),
-        field("结果路径", itemsPath, "JSON 对象或数组所在位置。留空代表整个响应。"),
-        el("div", "columns", field("结果中题干的路径", questionPath), field("答案路径", answerPath)),
-        el(
-          "div",
-          "actions",
-          submit,
-          button("取消", "quiet", () => {
-            editor = void 0;
-            ctx.refresh();
-          })
-        )
-      );
-      form.onsubmit = (event) => {
-        event.preventDefault();
-        try {
-          const entry = {
-            id: existing?.id || crypto.randomUUID(),
-            name: name.value.trim(),
-            endpoint: checkEndpoint(endpoint.value).href,
-            method: method.value === "GET" ? "GET" : "POST",
-            queryField: question.value.trim(),
-            optionsField: options.value.trim(),
-            itemsPath: itemsPath.value.trim(),
-            questionPath: questionPath.value.trim(),
-            answerPath: answerPath.value.trim(),
-            enabled: existing?.enabled ?? true
-          };
-          if (!entry.name || !entry.queryField || entry.queryField === entry.optionsField)
-            throw new Error("请填写题库名称与不同的请求参数名。");
-          if ([entry.itemsPath, entry.questionPath, entry.answerPath].some(
-            (path) => path && !/^[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*$/u.test(path)
-          )) {
-            throw new Error("结果字段使用点号分隔，例如 data.answer。");
-          }
-          if (key2.value.trim()) GM_setValue(bankKey(entry), key2.value.trim());
-          editor = void 0;
-          patch({ banks: existing ? banks.map((bank) => bank.id === entry.id ? entry : bank) : [...banks, entry] });
-          ctx.announce("题库已保存。");
-        } catch (error) {
-          ctx.announce(errorMessage(error), true);
-        }
-      };
-      return form;
-    }
-    function bankSection(settings) {
-      const { banks } = settings;
-      const toggle = check("题库优先，AI 兜底", settings.bankFirst);
-      toggle.control.onchange = () => patch({ bankFirst: toggle.control.checked });
-      const expand = button(openBanks ? "收起" : "管理题库", "secondary", () => {
-        openBanks = !openBanks;
-        ctx.refresh();
-      });
-      expand.setAttribute("aria-expanded", String(openBanks));
-      const list = el("div", "card", el("div", "spread", toggle.view, expand));
-      if (!openBanks) return list;
-      list.append(el("p", "muted", "按顺序查询启用的题库。有可用答案时直接返回，全部查不到再问模型。"));
-      for (const [index, bank] of banks.entries()) {
-        const enabled = check(bank.name, bank.enabled, new URL(bank.endpoint).host);
-        enabled.control.onchange = () => patch({
-          banks: banks.map((entry) => entry.id === bank.id ? { ...entry, enabled: enabled.control.checked } : entry)
-        });
-        const move = (offset) => {
-          const ordered = [...banks];
-          [ordered[index], ordered[index + offset]] = [ordered[index + offset], ordered[index]];
-          patch({ banks: ordered });
-        };
-        const up = button("↑", "quiet compact", () => move(-1));
-        const down = button("↓", "quiet compact", () => move(1));
-        up.disabled = index === 0;
-        down.disabled = index === banks.length - 1;
-        up.setAttribute("aria-label", `上移 ${bank.name}`);
-        down.setAttribute("aria-label", `下移 ${bank.name}`);
-        list.append(
-          el(
-            "div",
-            "model-row",
-            enabled.view,
-            up,
-            down,
-            button("编辑", "quiet", () => {
-              editor = bank.id;
-              ctx.refresh();
-            })
-          )
-        );
-        if (editor === bank.id) {
-          const form = bankForm(banks, bank);
-          form.append(
-            button("移除题库", "danger", () => {
-              GM_deleteValue(bankKey(bank));
-              editor = void 0;
-              patch({ banks: banks.filter((entry) => entry.id !== bank.id) });
-            })
-          );
-          list.append(form);
-        }
-      }
-      if (editor === "") list.append(bankForm(banks));
-      else
-        list.append(
-          button("添加 JSON 题库", "secondary", () => {
-            editor = "";
-            ctx.refresh();
-          })
-        );
-      return list;
-    }
-    return (settings) => {
-      const choices = modelChoices(settings.providers);
-      const advanced = settings.mode === "ensemble";
-      const modes = el(
-        "div",
-        "mode-picker",
-        ...[
-          ["single", "普通模式"],
-          ["ensemble", "联合答题"]
-        ].map(([id, label]) => {
-          const control = button("", id === settings.mode ? "chosen" : "", () => patch({ mode: id }));
-          control.append(
-            icon(id === "single" ? "search" : "models"),
-            el(
-              "span",
-              "mode-text",
-              el("strong", "", label),
-              el("small", "", id === "single" ? "单模型答一次" : "多次作答再决策")
-            )
-          );
-          control.setAttribute("aria-label", label);
-          control.setAttribute("aria-pressed", String(id === settings.mode));
-          return control;
-        })
-      );
-      const content = el("div", "stack", pageHeading("作答策略"), modes);
-      const withPlaceholder = [
-        ["", choices.length ? "请选择模型" : "请先添加并启用模型"],
-        ...choices
-      ];
-      if (!advanced) {
-        const model = select(withPlaceholder, settings.providers.selection);
-        model.onchange = () => {
-          updateSettings((current) => ({ ...current, providers: { ...current.providers, selection: model.value } }));
-          ctx.refresh();
-        };
-        content.append(el("div", "card", field("默认模型", model, "每道题请求一次。")));
-      } else {
-        const participants = settings.participants;
-        const calls = participants.reduce((total, model) => total + model.threads, 0);
-        const votes = el(
-          "div",
-          "card votes",
-          el("div", "spread", el("h3", "", "参与模型"), badge(`每题并行 ${calls} 次`, "violet"))
-        );
-        for (const assignment of participants) {
-          const label = choices.find(([key2]) => key2 === assignment.key)?.[1] || "已停用模型";
-          const threads = numberInput(assignment.threads, 1, 8);
-          threads.onchange = () => {
-            if (threads.reportValidity() && Number.isInteger(threads.valueAsNumber)) {
-              patch({
-                participants: participants.map(
-                  (model) => model.key === assignment.key ? { ...model, threads: threads.valueAsNumber } : model
-                )
-              });
-            }
-          };
-          votes.append(
-            el(
-              "div",
-              "model-row participant",
-              el("span", "grow", label),
-              field("同题次数", threads),
-              button(
-                "移除",
-                "quiet",
-                () => patch({ participants: participants.filter((model) => model.key !== assignment.key) })
-              )
-            )
-          );
-        }
-        const available = choices.filter(
-          ([key2]) => participants.every((assignment) => assignment.key !== key2)
-        );
-        const add = select([["", available.length ? "添加参与模型…" : "没有其他已启用模型"], ...available], "");
-        add.setAttribute("aria-label", "添加参与模型");
-        add.disabled = !available.length;
-        add.onchange = () => {
-          if (add.value) patch({ participants: [...participants, { key: add.value, threads: 1 }] });
-        };
-        votes.append(add);
-        if (calls < 2) votes.append(el("p", "muted", "联合答题需要至少两次作答，可增加同一个模型的次数。"));
-        const objective = select(Object.entries(objectiveRules), settings.rule);
-        objective.onchange = () => patch({ rule: objective.value });
-        const subjective = select(Object.entries(subjectiveRules), settings.subjective);
-        subjective.onchange = () => patch({ subjective: subjective.value });
-        const objectiveGroup = el("div", "rule-group", field("客观题", objective, "适用于单选、多选和判断。"));
-        const subjectiveHint = {
-          manual: "填空和简答保留各次回答，供你核对。",
-          selected: "填空和简答采用指定参与模型的回答。",
-          summary: "填空和简答先由参与模型分别作答，再交给总结模型核对。"
-        }[settings.subjective];
-        const subjectiveGroup = el("div", "rule-group", field("主观题", subjective, subjectiveHint));
-        const rules = el("div", "card rule-card", el("h3", "", "答案采用规则"), objectiveGroup, subjectiveGroup);
-        if (settings.rule.includes("confidence")) {
-          const rate = numberInput(settings.threshold, 51, 100);
-          rate.onchange = () => {
-            if (rate.reportValidity() && Number.isInteger(rate.valueAsNumber)) patch({ threshold: rate.valueAsNumber });
-          };
-          objectiveGroup.append(field("最低一致率（%）", rate, "客观题中，相同答案占全部作答次数的比例。"));
-        }
-        if (settings.rule.includes("summary") || settings.subjective === "summary") {
-          const summary = select(withPlaceholder, settings.summary);
-          summary.onchange = () => patch({ summary: summary.value });
-          rules.append(field("总结模型", summary, "进入总结时，额外请求一次模型核对原题和候选答案。"));
-        }
-        if (settings.subjective === "selected") {
-          const preferred = select(
-            [["", "请选择参与模型"], ...choices.filter(([key2]) => participants.some((m) => m.key === key2))],
-            settings.subjectiveModel
-          );
-          preferred.onchange = () => patch({ subjectiveModel: preferred.value });
-          subjectiveGroup.append(field("优先采用", preferred));
-        }
-        content.append(votes, rules);
-      }
-      const picture = check(
-        "允许题目图片",
-        settings.imageInput,
-        "自动搜题还需开启原版的图片题优化，模型也要允许图片输入。"
-      );
-      picture.control.onchange = () => patch({ imageInput: picture.control.checked });
-      const review = numberInput(settings.reviewSeconds, 0, 45);
-      review.onchange = () => {
-        if (review.reportValidity() && Number.isInteger(review.valueAsNumber))
-          patch({ reviewSeconds: review.valueAsNumber });
-      };
-      return el(
-        "div",
-        "stack",
-        content,
-        bankSection(settings),
-        el(
-          "div",
-          "card",
-          el("h3", "", "图片与人工处理"),
-          picture.view,
-          field("等待人工选择（秒）", review, "填 0 会直接留空。开启后可在原版仍等待时从记录中选一个答案回传。")
-        )
-      );
-    };
-  }
-
-  // packages/companion/src/updates.ts
-  init_define_COMPANION_RELEASE();
-  var import_gt2 = __toESM(require_gt());
-  var import_valid2 = __toESM(require_valid());
-
-  // packages/scripts/src/utils/plus-update.ts
-  init_define_COMPANION_RELEASE();
-  var import_valid = __toESM(require_valid());
-  var import_gt = __toESM(require_gt());
-
-  // packages/scripts/src/config/plus-repository.json
-  var plus_repository_default = {
-    repository: "broken-star1999/ocsjs-plus"
-  };
-
-  // packages/scripts/src/utils/plus-update.ts
-  var PLUS_REPOSITORY = plus_repository_default.repository;
-  var PLUS_REPO_URL = "https://github.com/" + PLUS_REPOSITORY;
-  var PLUS_RELEASES_URL = PLUS_REPO_URL + "/releases";
-  var PLUS_VERSION_URL = PLUS_RELEASES_URL + "/latest/download/ocs.meta.js";
-  var PLUS_RELEASE_API = "https://api.github.com/repos/" + PLUS_REPOSITORY + "/releases/latest";
-  function stableVersion(value) {
-    const version = (0, import_valid.default)(value);
-    if (!version || version.includes("-")) throw new Error("发布文件中的正式版本号无效。");
-    return version;
-  }
-  function readPlusVersion(source, expectedNamespace) {
-    const header = /^\s*\/\/[ \t]+==UserScript==[ \t]*\r?\n([\s\S]*?)\r?\n\/\/[ \t]+==\/UserScript==[ \t]*(?:\r?\n|$)/.exec(
-      source
-    )?.[1];
-    if (!header) throw new Error("OCS Plus 版本文件格式错误。");
-    const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
-    if (namespace !== expectedNamespace) throw new Error("版本文件的更新来源与当前脚本不符。");
-    const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
-    if (versions.length !== 1) throw new Error("OCS Plus 版本文件缺少唯一的版本号。");
-    return stableVersion(versions[0][1].trim());
-  }
-  function requestRelease(url, method, headers) {
-    return new Promise((resolve, reject) => {
-      if (typeof GM_xmlhttpRequest === "undefined") {
-        reject(new Error("检查更新需要脚本猫或 Tampermonkey"));
-        return;
-      }
-      GM_xmlhttpRequest({
-        url,
-        method,
-        anonymous: true,
-        timeout: 2e4,
-        headers,
-        onload: resolve,
-        onerror: () => reject(new Error("无法连接 GitHub，请检查网络或直接查看发布页。")),
-        ontimeout: () => reject(new Error("读取发布文件超时，请重试。")),
-        onabort: () => reject(new Error("发布文件请求已取消。"))
-      });
-    });
-  }
-  async function getStableUserscriptVersion(url, namespace) {
-    const metadata = await requestRelease(url, "GET");
-    if (metadata.status === 404) return;
-    if (metadata.status !== 200) throw new Error("读取版本文件失败：GitHub HTTP " + metadata.status);
-    return readPlusVersion(metadata.responseText, namespace);
-  }
-
-  // packages/companion/src/updates.ts
-  var companionRelease = define_COMPANION_RELEASE_default;
-  var autoKey = "companion.update.auto";
-  var cacheKey = "companion.update.check";
-  var hour = 36e5;
-  function createUpdateSection(indicate) {
-    const { current, meta, namespace, installer } = companionRelease;
-    const auto = check("自动检查新版本", true, "进入或返回课程页时检查，成功后 24 小时内复用结果。");
-    const manual = button("检查更新", "secondary compact", () => checkVersion(true));
-    const install = el("a", "update-install", "更新搭档");
-    install.href = installer;
-    install.target = "_blank";
-    install.rel = "noopener noreferrer";
-    const status = el("p", "muted");
-    status.setAttribute("role", "status");
-    const section = el(
-      "section",
-      "card update-card",
-      el("div", "spread", el("h3", "", "版本更新"), el("span", "badge", "v" + current)),
-      current.includes("-") && el("small", "muted", "当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。"),
-      status,
-      el("div", "actions", manual, install),
-      auto.view
-    );
-    section.setAttribute("aria-label", "搭档版本更新");
-    let busy = false;
-    let error = "";
-    const cached = () => GM_getValue(cacheKey, {});
-    function render() {
-      const latest = (0, import_valid2.default)(cached().version);
-      const newer = latest && (0, import_gt2.default)(latest, current) ? latest : void 0;
-      indicate(newer);
-      manual.disabled = busy;
-      install.hidden = !newer;
-      install.textContent = newer ? "更新到 v" + newer : "更新搭档";
-      auto.control.checked = GM_getValue(autoKey, true);
-      status.textContent = busy ? "正在检查…" : error || (newer ? "发现新版本 v" + newer : latest === current ? "已是最新版本" : latest ? "公开版本为 v" + latest : "尚未检查");
-    }
-    async function checkVersion(manualCheck = false) {
-      const now = Date.now();
-      const previous = cached();
-      const recent = (stamp, span) => stamp !== void 0 && stamp <= now && now - stamp < span;
-      if (busy || !manualCheck && (!GM_getValue(autoKey, true) || recent(previous.checked, 24 * hour) || recent(previous.attempted, hour)))
-        return;
-      busy = true;
-      error = "";
-      GM_setValue(cacheKey, { ...previous, attempted: now });
-      render();
-      try {
-        const version = await getStableUserscriptVersion(meta, namespace);
-        if (!version) throw new Error("暂时找不到搭档版本文件，请稍后再试。");
-        if (cached().attempted === now) GM_setValue(cacheKey, { attempted: now, checked: Date.now(), version });
-      } catch (failure) {
-        error = errorMessage(failure);
-      } finally {
-        busy = false;
-        render();
-      }
-    }
-    auto.control.onchange = () => {
-      GM_setValue(autoKey, auto.control.checked);
-      if (auto.control.checked) checkVersion();
-    };
-    GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
-      if (remote) {
-        error = "";
-        render();
-      }
-    });
-    GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
-      if (remote) render();
-    });
-    const onVisible = () => {
-      if (document.visibilityState === "visible") checkVersion();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", onVisible);
-    render();
-    onVisible();
-    return section;
-  }
-
-  // packages/companion/src/window-layout.ts
-  init_define_COMPANION_RELEASE();
-  var key = "companion.windowLayout";
-  var clamp = (n, low, high) => Math.max(low, Math.min(n, high));
-  function point(value) {
-    return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : void 0;
-  }
-  function hasSize(value) {
-    return Number.isFinite(value.width) && Number.isFinite(value.height);
-  }
-  function centeredOn(anchor, size) {
-    return { x: anchor.x + (anchor.width - size.width) / 2, y: anchor.y + (anchor.height - size.height) / 2 };
-  }
-  function viewport() {
-    const view = window.visualViewport;
-    const x = (view?.offsetLeft || 0) + 6;
-    const y = (view?.offsetTop || 0) + 6;
-    return {
-      x,
-      y,
-      width: Math.max(1, (view?.width ?? document.documentElement.clientWidth) - 12),
-      height: Math.max(1, (view?.height ?? window.innerHeight) - 12)
-    };
-  }
-  function fit(rect, minWidth, minHeight) {
-    const view = viewport();
-    const width = clamp(rect.width, Math.min(minWidth, view.width), view.width);
-    const height = clamp(rect.height, Math.min(minHeight, view.height), view.height);
-    return {
-      width,
-      height,
-      x: clamp(rect.x, view.x, view.x + view.width - width),
-      y: clamp(rect.y, view.y, view.y + view.height - height)
-    };
-  }
-  function resize(rect, edge, dx, dy) {
-    const view = viewport();
-    const minWidth = Math.min(308, view.width);
-    const minHeight = Math.min(220, view.height);
-    let { x, y, width, height } = rect;
-    if (edge.includes("w")) {
-      x = clamp(x + dx, view.x, rect.x + width - minWidth);
-      width += rect.x - x;
-    } else if (edge.includes("e")) width = clamp(width + dx, minWidth, view.x + view.width - x);
-    if (edge.includes("n")) {
-      y = clamp(y + dy, view.y, rect.y + height - minHeight);
-      height += rect.y - y;
-    } else if (edge.includes("s")) height = clamp(height + dy, minHeight, view.y + view.height - y);
-    return { x, y, width, height };
-  }
-  function attachWindowLayout(panel, head, launcher, updateLauncher) {
-    const read = () => GM_getValue(key, {}) || {};
-    const layout = read();
-    let panelRect = point(layout.panel) ? layout.panel : void 0;
-    let launcherPoint = point(layout.launcher);
-    let mini = layout.minimized && point(layout.icon) ? layout.icon : void 0;
-    let zoom = typeof layout.zoom === "number" && Number.isFinite(layout.zoom) ? clamp(layout.zoom, 70, 160) : 100;
-    const toggle = button(
-      "",
-      "window-toggle",
-      () => {
-        tools.hidden = !tools.hidden;
-        toggle.setAttribute("aria-expanded", String(!tools.hidden));
-      },
-      "window"
-    );
-    toggle.setAttribute("aria-label", "窗口设置");
-    toggle.append(el("span", "window-label", "窗口"));
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.title = "窗口设置 · 缩放与布局";
-    head.insertBefore(toggle, head.querySelector(".minimize") || head.lastElementChild);
-    head.tabIndex = 0;
-    head.title = "拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。";
-    const slider = input(String(zoom), "", "range");
-    slider.min = "70";
-    slider.max = "160";
-    slider.setAttribute("aria-label", "内容缩放");
-    const percent = el("output");
-    const resetButton = button("恢复默认", "quiet compact", reset);
-    const tools = el("div", "window-tools", el("label", "", "内容缩放", slider, percent), resetButton);
-    tools.hidden = true;
-    head.after(tools);
-    function save(change) {
-      GM_setValue(key, { ...read(), ...change });
-    }
-    function applyZoom() {
-      panel.style.setProperty("--companion-content-zoom", String(zoom / 100));
-      slider.value = String(zoom);
-      percent.textContent = zoom + "%";
-      slider.setAttribute("aria-valuetext", percent.textContent);
-    }
-    slider.addEventListener("input", () => {
-      zoom = slider.valueAsNumber;
-      applyZoom();
-    });
-    slider.addEventListener("change", () => save({ zoom }));
-    function position(element, p) {
-      element.style.left = p.x + "px";
-      element.style.top = p.y + "px";
-      element.style.bottom = "auto";
-    }
-    function reflow() {
-      if (panelRect && hasSize(panelRect)) {
-        const rect = fit(panelRect, 308, 220);
-        position(panel, rect);
-        panel.style.width = rect.width + "px";
-        panel.style.height = rect.height + "px";
-        panel.dataset.positioned = "true";
-      } else if (panelRect && !panel.hidden) {
-        const { width, height } = panel.getBoundingClientRect();
-        position(panel, fit({ ...panelRect, width, height }, 0, 0));
-      }
-      launcher.classList.toggle("minimized", Boolean(mini));
-      updateLauncher();
-      const p = mini || launcherPoint;
-      if (p && !launcher.hidden) {
-        const { width, height } = launcher.getBoundingClientRect();
-        const view = viewport();
-        const x = mini?.side === "left" ? view.x : mini?.side === "right" ? view.x + view.width - width : p.x;
-        position(launcher, fit({ x, y: p.y, width, height }, 0, 0));
-      } else if (!p) {
-        for (const property of ["left", "top", "bottom"]) launcher.style.removeProperty(property);
-      }
-    }
-    function dock(x, y) {
-      const view = viewport();
-      const threshold = Math.min(100, view.width / 4);
-      const side = x < view.x + threshold ? "left" : x > view.x + view.width - threshold ? "right" : void 0;
-      return side ? { x, y, side } : { x, y };
-    }
-    function minimize(headerLogo) {
-      const logo = headerLogo.getBoundingClientRect();
-      launcher.classList.add("minimized");
-      launcher.hidden = false;
-      mini = centeredOn(logo, launcher.getBoundingClientRect());
-      save({ icon: mini, minimized: true });
-    }
-    function restore(headerLogo) {
-      if (!mini) return false;
-      const logo = headerLogo.getBoundingClientRect();
-      const target = centeredOn(launcher.getBoundingClientRect(), logo);
-      const rect = panel.getBoundingClientRect();
-      const { x, y } = fit(
-        { x: rect.x + target.x - logo.x, y: rect.y + target.y - logo.y, width: rect.width, height: rect.height },
-        0,
-        0
-      );
-      const change = { minimized: false };
-      if (panelRect || x !== rect.x || y !== rect.y) {
-        panelRect = { ...panelRect, x, y };
-        change.panel = panelRect;
-      }
-      mini = void 0;
-      save(change);
-      return true;
-    }
-    function reset() {
-      panelRect = void 0;
-      launcherPoint = void 0;
-      mini = void 0;
-      zoom = 100;
-      delete panel.dataset.positioned;
-      for (const property of ["left", "top", "bottom", "width", "height"]) {
-        panel.style.removeProperty(property);
-        launcher.style.removeProperty(property);
-      }
-      GM_setValue(key, {});
-      applyZoom();
-      reflow();
-    }
-    let suppressLauncherClick = false;
-    launcher.addEventListener(
-      "click",
-      (event) => {
-        if (suppressLauncherClick && event.detail) {
-          event.preventDefault();
-          event.stopImmediatePropagation();
-        }
-        suppressLauncherClick = false;
-      },
-      true
-    );
-    let active = false;
-    function enableDrag(handle, edge) {
-      handle.addEventListener("pointerdown", (event) => {
-        if (active || !event.isPrimary || event.button !== 0) return;
-        if (handle === head && event.target.closest("button")) return;
-        const isLauncher = handle === launcher;
-        const element = isLauncher ? launcher : panel;
-        const initial = element.getBoundingClientRect();
-        const { x, y, width, height } = initial;
-        const start = { x, y, width, height };
-        const pressX = event.clientX;
-        const pressY = event.clientY;
-        const id = event.pointerId;
-        let moved = false;
-        if (isLauncher) suppressLauncherClick = false;
-        active = true;
-        if (event.pointerType === "mouse") handle.setPointerCapture(id);
-        const move = (e) => {
-          if (e.pointerId !== id) return;
-          const dx = e.clientX - pressX;
-          const dy = e.clientY - pressY;
-          if (!moved && Math.hypot(dx, dy) < 4) return;
-          moved = true;
-          if (isLauncher && mini) mini = { x: x + dx, y: y + dy };
-          else if (isLauncher) launcherPoint = fit({ ...start, x: x + dx, y: y + dy }, 0, 0);
-          else if (edge) panelRect = resize(start, edge, dx, dy);
-          else panelRect = fit({ ...start, x: x + dx, y: y + dy }, 308, 220);
-          reflow();
-        };
-        const finish = (e) => {
-          if (e.pointerId !== id) return;
-          handle.removeEventListener("pointermove", move);
-          handle.removeEventListener("pointerup", finish);
-          handle.removeEventListener("pointercancel", finish);
-          handle.removeEventListener("lostpointercapture", finish);
-          active = false;
-          if (!moved) {
-            if (isLauncher && e.pointerType === "touch" && e.type === "pointerup") {
-              e.preventDefault();
-              launcher.click();
-              suppressLauncherClick = true;
-            }
-            return;
-          }
-          suppressLauncherClick = isLauncher;
-          if (isLauncher && mini) {
-            const box = launcher.getBoundingClientRect();
-            mini = dock(box.x + box.width / 2, box.y);
-            if (!mini.side) mini.x = box.x;
-            reflow();
-            save({ icon: mini, minimized: true });
-          } else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
-        };
-        handle.addEventListener("pointermove", move);
-        handle.addEventListener("pointerup", finish);
-        handle.addEventListener("pointercancel", finish);
-        handle.addEventListener("lostpointercapture", finish);
-      });
-    }
-    enableDrag(head, "");
-    enableDrag(launcher, "");
-    for (const edge of ["n", "e", "s", "w", "ne", "nw", "se", "sw"]) {
-      const handle = el("span", "resize-handle");
-      handle.dataset.edge = edge;
-      handle.setAttribute("aria-hidden", "true");
-      panel.append(handle);
-      enableDrag(handle, edge);
-    }
-    head.addEventListener("keydown", (event) => {
-      if (event.target !== head || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-      event.preventDefault();
-      const rect = panel.getBoundingClientRect();
-      const dx = event.key === "ArrowLeft" ? -10 : event.key === "ArrowRight" ? 10 : 0;
-      const dy = event.key === "ArrowUp" ? -10 : event.key === "ArrowDown" ? 10 : 0;
-      panelRect = event.shiftKey ? resize(rect, "se", dx, dy) : fit({ x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height }, 308, 220);
-      reflow();
-      save({ panel: panelRect });
-    });
-    window.addEventListener("resize", reflow);
-    window.visualViewport?.addEventListener("resize", reflow);
-    window.visualViewport?.addEventListener("scroll", reflow);
-    applyZoom();
-    reflow();
-    return { reflow, reset, minimize, restore };
-  }
-
-  // packages/companion/src/panel.css
-  var panel_default = ":host {\n	all: initial;\n	--ink: #292632;\n	--muted: #696570;\n	--surface: #fff;\n	--canvas: #f8f7fa;\n	--line: #e0dce6;\n	--accent: #62459e;\n	--accent-dark: #463077;\n	--accent-faint: #f0eaf9;\n	--danger: #a03648;\n	color: var(--ink);\n	font: 14px/1.52 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;\n	text-align: start;\n	color-scheme: light;\n}\n*,\n*::before,\n*::after {\n	box-sizing: border-box;\n}\n[hidden] {\n	display: none !important;\n}\nh1,\nh2,\nh3,\np,\nol {\n	margin: 0;\n}\nh1,\nh2,\nh3,\nstrong {\n	font-weight: 680;\n}\nh1 {\n	font-size: 18px;\n	line-height: 1.25;\n	letter-spacing: -0.6px;\n}\nh2 {\n	font-size: 26px;\n	line-height: 1.27;\n	letter-spacing: -0.9px;\n}\nh3 {\n	font-size: 15px;\n	line-height: 1.45;\n}\nsmall {\n	font-size: 12px;\n}\nbutton,\nselect,\ninput,\ntextarea {\n	font: inherit;\n}\nbutton {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	gap: 7px;\n	min-height: 36px;\n	padding: 7px 12px;\n	border: 1px solid transparent;\n	border-radius: 8px;\n	background: transparent;\n	color: var(--ink);\n	cursor: pointer;\n	font-size: 13px;\n	font-weight: 600;\n	line-height: 1.35;\n}\nbutton:disabled,\ninput:disabled,\nselect:disabled {\n	opacity: 0.55;\n	cursor: default;\n}\n:focus-visible {\n	outline: 2px solid #7151ae;\n	outline-offset: 2px;\n}\ninput:not([type='checkbox']),\nselect,\ntextarea {\n	width: 100%;\n	min-width: 0;\n	min-height: 39px;\n	padding: 8px 10px;\n	border: 1px solid #d7d3dd;\n	border-radius: 7px;\n	background: var(--surface);\n	color: var(--ink);\n}\ntextarea {\n	display: block;\n	resize: vertical;\n}\n::placeholder {\n	color: #77727e;\n	opacity: 1;\n}\ninput[type='checkbox'] {\n	width: 17px;\n	height: 17px;\n	margin: 0;\n	accent-color: var(--accent);\n	flex: none;\n}\nprogress {\n	display: block;\n	width: 100%;\n	height: 8px;\n	accent-color: var(--accent);\n}\n.grow {\n	flex: 1;\n	min-width: 0;\n}\n.ellipsis {\n	display: block;\n	overflow: hidden;\n	white-space: nowrap;\n	text-overflow: ellipsis;\n}\n.muted {\n	color: var(--muted);\n}\n.primary {\n	background: var(--accent);\n	color: white;\n}\n.primary:hover:not(:disabled) {\n	background: var(--accent-dark);\n}\n.secondary,\n.tool-button {\n	border-color: var(--line);\n	background: white;\n}\n.secondary:hover:not(:disabled),\n.tool-button:hover:not(:disabled),\n.quiet:hover:not(:disabled) {\n	color: var(--accent-dark);\n	border-color: #c8bed9;\n	background: var(--accent-faint);\n}\n.quiet,\n.danger {\n	padding-inline: 7px;\n	color: var(--muted);\n}\n.danger {\n	color: var(--danger);\n}\n.danger:hover {\n	background: #fcecf0;\n}\n.compact {\n	padding-inline: 8px;\n}\n\n/* Interface symbols are drawn locally so the floating window never needs a font or image request. */\n.glyph {\n	position: relative;\n	display: inline-block;\n	width: 18px;\n	height: 18px;\n	flex: none;\n	color: inherit;\n}\n.glyph::before,\n.glyph::after {\n	content: '';\n	position: absolute;\n	display: block;\n}\n.glyph-connect::before,\n.glyph-connect::after {\n	width: 11px;\n	height: 8px;\n	border: 1.8px solid currentColor;\n	border-radius: 5px;\n	transform: rotate(-38deg);\n}\n.glyph-connect::before {\n	left: 0;\n	top: 8px;\n}\n.glyph-connect::after {\n	right: 0;\n	top: 3px;\n}\n.glyph-models::before {\n	left: 2px;\n	top: 2px;\n	width: 6px;\n	height: 6px;\n	border-radius: 1.5px;\n	background: currentColor;\n	box-shadow: 8px 0, 0 8px, 8px 8px;\n}\n.glyph-strategy {\n	background: linear-gradient(currentColor, currentColor) 1px 5px/16px 1.6px no-repeat,\n		linear-gradient(currentColor, currentColor) 1px 12px/16px 1.6px no-repeat;\n}\n.glyph-strategy::before,\n.glyph-strategy::after {\n	width: 4px;\n	height: 6px;\n	border-radius: 2px;\n	background: currentColor;\n}\n.glyph-strategy::before {\n	top: 3px;\n	left: 5px;\n}\n.glyph-strategy::after {\n	top: 10px;\n	right: 4px;\n}\n.glyph-search::before {\n	left: 1px;\n	top: 1px;\n	width: 12px;\n	height: 12px;\n	border: 1.8px solid currentColor;\n	border-radius: 50%;\n}\n.glyph-search::after {\n	left: 12px;\n	top: 11px;\n	width: 7px;\n	height: 2px;\n	background: currentColor;\n	transform: rotate(45deg);\n	transform-origin: left center;\n}\n.glyph-log::before,\n.glyph-window::before,\n.glyph-image::before {\n	inset: 2px 1px;\n	border: 1.6px solid currentColor;\n	border-radius: 3px;\n}\n.glyph-log::before {\n	inset: 1px 3px;\n}\n.glyph-log::after {\n	left: 6px;\n	top: 6px;\n	width: 6px;\n	height: 1.6px;\n	background: currentColor;\n	box-shadow: 0 4px;\n}\n.glyph-window::after {\n	left: 3px;\n	top: 6px;\n	width: 12px;\n	height: 1.5px;\n	background: currentColor;\n}\n.glyph-plus::before,\n.glyph-plus::after {\n	top: 8px;\n	left: 3px;\n	width: 12px;\n	height: 1.8px;\n	background: currentColor;\n}\n.glyph-plus::after {\n	transform: rotate(90deg);\n}\n.glyph-copy::before,\n.glyph-copy::after {\n	width: 10px;\n	height: 12px;\n	border: 1.5px solid currentColor;\n	border-radius: 2px;\n}\n.glyph-copy::before {\n	top: 1px;\n	left: 2px;\n}\n.glyph-copy::after {\n	top: 5px;\n	left: 6px;\n	background: var(--copy-surface, var(--surface));\n}\n.glyph-selection::before {\n	inset: 2px;\n	border: 1.6px dashed currentColor;\n	border-radius: 3px;\n}\n.glyph-selection::after {\n	left: 8px;\n	top: 9px;\n	width: 7px;\n	height: 8px;\n	background: currentColor;\n	clip-path: polygon(0 0, 100% 55%, 55% 66%, 35% 100%);\n}\n.glyph-image::after {\n	left: 4px;\n	bottom: 5px;\n	width: 10px;\n	height: 7px;\n	background: currentColor;\n	clip-path: polygon(0 100%, 35% 30%, 55% 60%, 76% 10%, 100% 100%);\n}\nbutton > .glyph {\n	pointer-events: none;\n}\n\n.launcher,\n.panel {\n	position: fixed;\n	left: max(18px, env(safe-area-inset-left));\n	bottom: max(18px, env(safe-area-inset-bottom));\n	z-index: 2147483002;\n}\n.launcher {\n	touch-action: none;\n	gap: 8px;\n	min-height: 44px;\n	padding: 5px 15px 5px 7px;\n	border: 1px solid #514361;\n	border-radius: 25px;\n	background: #30293c;\n	box-shadow: 0 5px 18px #29233732;\n	color: #fff;\n}\n.launcher:hover {\n	background: #463859;\n}\n.launcher.update-available::after {\n	content: '';\n	position: absolute;\n	inset: 1px 1px auto auto;\n	width: 9px;\n	height: 9px;\n	border: 2px solid white;\n	border-radius: 50%;\n	background: #9a74df;\n	pointer-events: none;\n}\n.review-count {\n	position: absolute;\n	inset: -5px auto auto -5px;\n	min-width: 19px;\n	height: 19px;\n	padding: 0 4px;\n	border: 2px solid white;\n	border-radius: 12px;\n	background: #943e27;\n	color: white;\n	font: 700 11px/15px system-ui, sans-serif;\n	text-align: center;\n	font-variant-numeric: tabular-nums;\n}\n.image-dialog {\n	width: min(360px, calc(100vw - 32px));\n	max-height: 85dvh;\n	overflow: auto;\n	padding: 20px;\n	color: var(--ink);\n	background: var(--surface);\n	border: 1px solid var(--line);\n	border-radius: 14px;\n}\n.image-dialog[open] {\n	display: grid;\n	gap: 12px;\n}\n.image-dialog::backdrop {\n	background: #251c354d;\n}\n.top .version-chip {\n	flex: none;\n	min-height: 26px;\n	padding: 2px 6px;\n	color: #675b75;\n	background: #f2eff6;\n	font-size: 11px;\n}\n.top .version-chip.available,\n.update-install {\n	color: white;\n	background: #634292;\n}\n.update-install {\n	display: inline-flex;\n	align-items: center;\n	min-height: 32px;\n	padding: 4px 12px;\n	border-radius: 8px;\n	font-size: 13px;\n	font-weight: 600;\n	text-decoration: none;\n}\n.update-card .actions {\n	margin-block: 10px;\n}\n.launcher > * {\n	pointer-events: none;\n}\n.logo {\n	position: relative;\n	display: inline-block;\n	flex: none;\n	width: 32px;\n	height: 32px;\n	border-radius: 10px;\n	background: #c9b7f5;\n}\n.logo::before,\n.logo::after {\n	position: absolute;\n	top: 11px;\n	width: 13px;\n	height: 10px;\n	border: 2px solid #34245c;\n	border-radius: 5px;\n	content: '';\n	transform: rotate(-35deg);\n}\n.logo::before {\n	left: 6px;\n}\n.logo::after {\n	left: 13px;\n}\n.launcher .logo {\n	width: 28px;\n	height: 28px;\n}\n.launcher .logo::before,\n.launcher .logo::after {\n	top: 9px;\n}\n.launcher .logo::before {\n	left: 4px;\n}\n.launcher .logo::after {\n	left: 11px;\n}\n.launcher.minimized {\n	width: 46px;\n	height: 46px;\n	min-height: 0;\n	padding: 0;\n	justify-content: center;\n	border-radius: 50%;\n	border-color: #9a83d4;\n	background: #bfaaff;\n}\n.launcher.minimized:hover {\n	background: #cfc0ff;\n}\n.launcher.minimized .logo {\n	background: transparent;\n}\n.launcher.minimized .launcher-label {\n	display: none;\n}\n.panel {\n	display: flex;\n	flex-direction: column;\n	isolation: isolate;\n	container: companion / size;\n	width: min(536px, calc(100vw - 36px));\n	height: min(672px, calc(100dvh - 36px));\n	border: 1px solid #cec9d5;\n	border-radius: 17px;\n	background: var(--surface);\n	color: var(--ink);\n	box-shadow: 0 18px 60px #24202f35, 0 3px 12px #24202f14;\n	overflow: hidden;\n}\n.top {\n	display: flex;\n	align-items: center;\n	flex: none;\n	gap: 9px;\n	min-height: 55px;\n	padding: 9px 12px 9px 16px;\n	border-bottom: 1px solid var(--line);\n	cursor: grab;\n	user-select: none;\n	touch-action: none;\n	background: var(--surface);\n}\n.top:active {\n	cursor: grabbing;\n}\n.top h1 {\n	display: flex;\n	align-items: baseline;\n	gap: 7px;\n	overflow: hidden;\n	white-space: nowrap;\n}\n.top h1 span {\n	color: #6a6275;\n	font-size: 13px;\n	letter-spacing: 0;\n	font-weight: 600;\n}\n.window-toggle,\n.top .close {\n	width: 30px;\n	min-height: 30px;\n	flex: none;\n	padding: 0;\n	color: #615a69;\n	border-radius: 6px;\n}\n.window-toggle:hover,\n.window-toggle[aria-expanded='true'],\n.top .close:hover {\n	color: var(--ink);\n	background: #efedf2;\n}\n.window-toggle {\n	width: auto;\n	padding-inline: 5px;\n	gap: 4px;\n}\n.window-label {\n	font-size: 12px;\n}\n.top .close {\n	font: 21px/1 system-ui, sans-serif;\n}\n.connect-status {\n	display: inline-flex;\n	align-items: center;\n	flex: none;\n	gap: 6px;\n	font-size: 11.5px;\n	font-weight: 600;\n	white-space: nowrap;\n	color: #635971;\n	margin-right: 3px;\n}\n.connect-status::before,\n.row-dot {\n	content: '';\n	width: 7px;\n	height: 7px;\n	border-radius: 50%;\n	background: #9d87bf;\n}\n.connect-status.online {\n	color: #2f6451;\n}\n.connect-status.online::before {\n	background: #358662;\n}\n.connect-status.paused::before {\n	background: #a99981;\n}\n.window-tools {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 8px;\n	padding: 5px 12px;\n	border-bottom: 1px solid var(--line);\n	background: var(--surface);\n}\n.window-tools label {\n	display: flex;\n	flex: 1;\n	min-width: 0;\n	gap: 7px;\n	align-items: center;\n	white-space: nowrap;\n}\n.window-tools input[type='range'] {\n	width: 0;\n	flex: 1;\n	padding: 0;\n	min-height: 28px;\n	accent-color: var(--accent);\n}\n.window-tools output {\n	min-width: 4ch;\n	font-variant-numeric: tabular-nums;\n}\n.panel[data-positioned] {\n	max-height: none;\n}\n.panel[data-positioned] .content {\n	min-height: 0;\n	flex: 1;\n}\n.content > :first-child {\n	container: page / inline-size;\n	zoom: var(--companion-content-zoom, 1);\n}\n.resize-handle {\n	position: absolute;\n	z-index: 2;\n	touch-action: none;\n	user-select: none;\n}\n.resize-handle[data-edge='n'],\n.resize-handle[data-edge='s'] {\n	left: 16px;\n	right: 16px;\n	height: 7px;\n	cursor: ns-resize;\n}\n.resize-handle[data-edge='e'],\n.resize-handle[data-edge='w'] {\n	top: 16px;\n	bottom: 16px;\n	width: 7px;\n	cursor: ew-resize;\n}\n.resize-handle[data-edge*='n'] {\n	top: 0;\n}\n.resize-handle[data-edge*='s'] {\n	bottom: 0;\n}\n.resize-handle[data-edge*='e'] {\n	right: 0;\n}\n.resize-handle[data-edge*='w'] {\n	left: 0;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'],\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	width: 19px;\n	height: 19px;\n}\n.resize-handle[data-edge='ne'],\n.resize-handle[data-edge='sw'] {\n	cursor: nesw-resize;\n}\n.resize-handle[data-edge='nw'],\n.resize-handle[data-edge='se'] {\n	cursor: nwse-resize;\n}\n.resize-handle[data-edge='se']::after {\n	content: '';\n	position: absolute;\n	right: 5px;\n	bottom: 5px;\n	width: 9px;\n	height: 9px;\n	background: repeating-linear-gradient(135deg, transparent 0 2px, #776b91 2px 3px, transparent 3px 5px);\n	clip-path: polygon(100% 0, 100% 100%, 0 100%);\n}\n@media (pointer: coarse) {\n	.resize-handle[data-edge='se'] {\n		width: 27px;\n		height: 27px;\n	}\n}\n\n.workspace {\n	min-height: 0;\n	flex: 1;\n	display: grid;\n	grid-template-columns: 63px minmax(0, 1fr);\n	grid-template-rows: minmax(0, 1fr);\n}\n.nav {\n	display: flex;\n	flex-direction: column;\n	align-items: stretch;\n	gap: 6px;\n	padding: 13px 7px;\n	border-right: 1px solid var(--line);\n	background: #fbfafc;\n}\n.nav button {\n	position: relative;\n	flex: none;\n	flex-direction: column;\n	gap: 4px;\n	min-width: 0;\n	min-height: 54px;\n	padding: 6px 0;\n	border-radius: 10px;\n	color: #6e6877;\n	font-size: 11px;\n	font-weight: 570;\n}\n.nav button:hover {\n	color: var(--ink);\n	background: #eeedf1;\n}\n.nav button.current {\n	color: var(--accent-dark);\n	background: #ece5f8;\n	font-weight: 700;\n}\n.nav button.current::before {\n	content: '';\n	position: absolute;\n	width: 3px;\n	height: 18px;\n	border-radius: 2px;\n	background: #7855af;\n	left: -7px;\n	top: calc(50% - 9px);\n}\n.content {\n	min-width: 0;\n	min-height: 0;\n	padding: 20px;\n	overflow: auto;\n	overscroll-behavior: contain;\n	scrollbar-width: thin;\n	scrollbar-color: #c8c2d1 transparent;\n	background: var(--canvas);\n}\n.stack,\n.card,\n.editor,\n.search-form,\n.records-layout {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr);\n	align-content: start;\n	gap: 13px;\n	min-width: 0;\n}\n.page-heading {\n	display: flex;\n	align-items: center;\n	justify-content: space-between;\n	gap: 10px;\n	padding: 1px 1px 3px;\n}\n.page-heading p {\n	margin-top: 5px;\n	font-size: 12.5px;\n}\n.page-heading > button {\n	flex: none;\n}\n.card,\n.empty,\n.composer {\n	padding: 16px;\n	border: 1px solid var(--line);\n	border-radius: 12px;\n	background: var(--surface);\n}\n.empty {\n	display: grid;\n	gap: 8px;\n	justify-items: center;\n	text-align: center;\n	padding: 27px 14px;\n}\n.empty > .glyph {\n	color: var(--accent);\n	margin-bottom: 3px;\n}\n.empty p {\n	font-size: 13px;\n}\n.hero {\n	position: relative;\n	isolation: isolate;\n	overflow: hidden;\n	display: grid;\n	justify-items: start;\n	gap: 9px;\n	padding: 21px;\n	border: 1px solid #3b2f4d;\n	border-radius: 13px;\n	color: #fff;\n	background: #30283e;\n}\n.hero h2,\n.hero > p {\n	max-width: calc(100% - 53px);\n	overflow-wrap: anywhere;\n}\n.hero h2 {\n	font-size: 24px;\n	letter-spacing: -0.7px;\n}\n.hero > p {\n	max-width: min(30ch, calc(100% - 64px));\n	font-size: 12.5px;\n	line-height: 1.65;\n	color: #e0d9e9;\n}\n.hero .actions {\n	margin-top: 5px;\n}\n.hero .primary {\n	background: #dfcef9;\n	color: #30243e;\n	--copy-surface: #dfcef9;\n}\n.hero .primary:hover {\n	background: #ede2ff;\n	--copy-surface: #ede2ff;\n}\n.hero-link {\n	color: #f3ebfc;\n}\n.hero-link:hover {\n	background: #ffffff13;\n}\n.connection-art {\n	position: absolute;\n	z-index: -1;\n	top: 0;\n	bottom: 0;\n	right: 0;\n	width: 106px;\n	pointer-events: none;\n	background: radial-gradient(#c9b6ec40 0.8px, transparent 1px) right top / 8px 8px;\n	mask-image: linear-gradient(90deg, transparent, #000 28%);\n}\n.connection-art::before,\n.connection-art::after {\n	content: '';\n	position: absolute;\n	top: calc(50% - 21px);\n	right: 16px;\n	width: 60px;\n	height: 31px;\n	border: 4px solid #c3a7eb;\n	border-radius: 30px;\n	transform: rotate(-37deg);\n}\n.connection-art::after {\n	top: calc(50% - 4px);\n	right: 38px;\n	border-color: #89739e;\n}\n.hero .field {\n	width: 100%;\n	padding: 10px;\n	border-radius: 7px;\n	background: #fbf9ff;\n	color: var(--ink);\n}\n.code {\n	font: 12px/1.5 ui-monospace, Consolas, monospace;\n}\n.steps {\n	display: grid;\n	padding: 0;\n	list-style: none;\n	counter-reset: step;\n}\n.steps li {\n	position: relative;\n	display: flex;\n	align-items: flex-start;\n	gap: 11px;\n	padding: 0 0 16px;\n	counter-increment: step;\n}\n.steps li:last-child {\n	padding-bottom: 0;\n}\n.steps li:not(:last-child)::after {\n	content: '';\n	position: absolute;\n	left: 10px;\n	top: 24px;\n	bottom: 4px;\n	border-left: 1px solid #ded9e6;\n}\n.steps li::before {\n	content: counter(step);\n	display: grid;\n	flex: none;\n	place-content: center;\n	width: 21px;\n	height: 21px;\n	margin-top: 1px;\n	color: #655577;\n	background: #f0edf4;\n	border: 1px solid #e3deea;\n	border-radius: 50%;\n	font: 600 11px/1 'Segoe UI', sans-serif;\n}\n.steps li.complete::before {\n	content: '✓';\n	color: #2e6048;\n	background: #e9f4ed;\n	border-color: #d1e4d8;\n}\n.steps strong {\n	font-size: 13px;\n}\n.steps p {\n	font-size: 12px;\n	line-height: 1.55;\n	margin-top: 3px;\n}\n.steps button {\n	min-height: 28px;\n	padding: 3px 7px;\n	font-size: 12px;\n}\n.receiver {\n	gap: 8px;\n}\n.help {\n	border-top: 1px solid var(--line);\n	padding-top: 8px;\n	font-size: 12px;\n}\n.help > summary,\n.candidate summary {\n	cursor: pointer;\n	color: var(--accent-dark);\n}\n.full-question summary {\n	cursor: pointer;\n	font-size: 12px;\n	color: var(--accent-dark);\n}\n.full-question p {\n	margin-top: 6px;\n}\n.help > p {\n	margin-top: 5px;\n}\n.actions,\n.spread,\n.provider-row,\n.model-row,\n.with-action,\n.settings-line,\n.columns,\n.web-status,\n.composer-tools,\n.record-filters {\n	display: flex;\n	align-items: center;\n	gap: 8px;\n	min-width: 0;\n}\n.actions,\n.web-status,\n.composer-tools {\n	flex-wrap: wrap;\n}\n.spread,\n.settings-line {\n	justify-content: space-between;\n}\n.spread > *,\n.model-row > *,\n.provider-row > *,\n.columns > *,\n.with-action > * {\n	min-width: 0;\n}\n.badge {\n	display: inline-flex;\n	align-items: center;\n	justify-content: center;\n	max-width: 100%;\n	border-radius: 5px;\n	background: #efedf2;\n	color: #655f6d;\n	padding: 2px 7px;\n	font-size: 11px;\n	line-height: 1.7;\n	font-weight: 650;\n	overflow-wrap: anywhere;\n}\n.badge.violet,\n.badge.running {\n	background: #efe9fa;\n	color: var(--accent-dark);\n}\n.badge.positive,\n.badge.done {\n	background: #e8f2eb;\n	color: #2e614b;\n}\n.badge.review {\n	background: #faf0d9;\n	color: #775315;\n}\n.badge.error {\n	background: #fae9ed;\n	color: var(--danger);\n}\n.notice {\n	flex: none;\n	padding: 7px 16px;\n	background: #edf6ef;\n	color: #2c6048;\n	border-bottom: 1px solid #d5e7d9;\n	font-size: 12px;\n}\n.notice.error {\n	background: #fbecef;\n	color: var(--danger);\n	border-color: #ebd2d8;\n}\n.field {\n	display: grid;\n	align-content: start;\n	gap: 5px;\n	min-width: 0;\n}\n.field-name {\n	font-size: 12px;\n	font-weight: 650;\n}\n.field small,\n.check small {\n	line-height: 1.48;\n}\n.check {\n	display: flex;\n	align-items: center;\n	gap: 9px;\n	min-width: 0;\n	min-height: 28px;\n	cursor: pointer;\n	color: var(--ink);\n}\n.check span {\n	overflow-wrap: anywhere;\n}\n.check small {\n	display: block;\n}\n.receiver > .check {\n	justify-content: space-between;\n	flex-direction: row-reverse;\n	font-size: 13px;\n	font-weight: 620;\n}\n.receiver > .check input {\n	appearance: none;\n	cursor: pointer;\n	width: 32px;\n	height: 19px;\n	background: #a6a2ab;\n	border-radius: 12px;\n	padding: 3px;\n}\n.receiver > .check input::after {\n	content: '';\n	display: block;\n	width: 13px;\n	height: 13px;\n	border-radius: 50%;\n	background: #fff;\n}\n.receiver > .check input:checked {\n	background: var(--accent);\n}\n.receiver > .check input:checked::after {\n	margin-left: auto;\n}\n.editor {\n	padding: 14px;\n	border: 1px solid #d7d1e0;\n	border-radius: 10px;\n	background: #fbfafd;\n}\n.stack > .editor {\n	background: var(--surface);\n}\n.with-action {\n	align-items: end;\n}\n.with-action .field,\n.columns .field {\n	flex: 1;\n}\n.settings-line {\n	align-items: end;\n}\n.settings-line .field {\n	max-width: 105px;\n}\n.model-settings {\n	display: grid;\n	gap: 9px;\n	padding: 12px;\n	border-radius: 8px;\n	background: #f1edf7;\n	border-left: 3px solid #a48bc3;\n}\n.model-settings p {\n	font-size: 12px;\n}\n.provider-row {\n	gap: 9px;\n}\n.provider-row h3,\n.participant .grow {\n	overflow-wrap: anywhere;\n}\n.provider-row .badge {\n	flex: none;\n}\n.provider-mark {\n	display: inline-grid;\n	flex: none;\n	place-items: center;\n	width: 32px;\n	height: 32px;\n	color: #654d81;\n	background: #eee9f6;\n	border-radius: 9px;\n	font: 700 15px/1 'Segoe UI', sans-serif;\n}\n.provider-mark.deepseek {\n	color: #2e52ac;\n	background: #e9efff;\n}\n.provider-mark.mimo {\n	color: #994719;\n	background: #ffeddb;\n}\n.provider-mark.openai {\n	color: #276151;\n	background: #e6f4ec;\n}\n.presets {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 9px;\n}\n.preset {\n	justify-content: flex-start;\n	gap: 10px;\n	padding: 12px;\n	border-color: var(--line);\n	background: white;\n}\n.preset::after {\n	content: '+';\n	margin-left: auto;\n	color: #8c8396;\n	font-weight: 400;\n}\n.preset:hover {\n	border-color: #ad97cb;\n	background: #faf7fe;\n}\n.model-row {\n	padding-top: 9px;\n	border-top: 1px solid var(--line);\n	font-size: 13px;\n}\n.model-row .check {\n	flex: 1;\n}\n.model-row button {\n	min-height: 29px;\n	padding: 3px 7px;\n}\n.catalog {\n	max-height: 200px;\n	overflow: auto;\n	scrollbar-width: thin;\n}\n.catalog .model-row {\n	padding: 6px 0;\n}\n.mode-picker {\n	display: grid;\n	grid-template-columns: repeat(2, minmax(0, 1fr));\n	gap: 8px;\n}\n.mode-picker button {\n	position: relative;\n	align-items: flex-start;\n	justify-content: flex-start;\n	padding: 13px 10px;\n	gap: 8px;\n	min-width: 0;\n	border: 1px solid var(--line);\n	border-radius: 10px;\n	background: var(--surface);\n	text-align: left;\n}\n.mode-picker .glyph {\n	margin-top: 1px;\n	color: #78717e;\n	transform: scale(0.87);\n}\n.mode-picker .chosen {\n	border-color: #8c73ae;\n	background: #f1eafa;\n}\n.mode-picker .chosen .glyph {\n	color: var(--accent);\n}\n.mode-text {\n	display: grid;\n	gap: 3px;\n	min-width: 0;\n}\n.mode-text small {\n	font-weight: 400;\n	color: var(--muted);\n}\n.participant {\n	align-items: center;\n}\n.participant .field {\n	max-width: 70px;\n}\n.rule-group {\n	display: grid;\n	gap: 9px;\n}\n.rule-group + .rule-group {\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.participant input {\n	min-height: 33px;\n	padding: 4px 8px;\n}\n.composer {\n	padding: 0;\n	overflow: hidden;\n}\n.composer:focus-within {\n	border-color: #9c82b9;\n}\n.composer .field-name {\n	padding: 12px 14px 0;\n}\n.composer textarea {\n	min-height: 112px;\n	padding: 4px 14px 10px;\n	border: 0;\n	border-radius: 0;\n}\n.composer textarea:focus-visible {\n	outline: 2px solid #9273b6;\n	outline-offset: -2px;\n}\n.composer-tools {\n	padding: 8px 10px;\n	border-top: 1px solid var(--line);\n	background: #fcfbfd;\n}\n.tool-button {\n	min-height: 31px;\n	padding: 4px 8px;\n	font-size: 12px;\n}\n.tool-button .glyph,\n.answer-copy .glyph {\n	transform: scale(0.85);\n}\n.form-actions {\n	flex-direction: row-reverse;\n	justify-content: flex-start;\n}\n.previews {\n	display: flex;\n	flex-wrap: wrap;\n	gap: 7px;\n	padding: 5px 12px 9px;\n}\n.previews:empty {\n	display: none;\n}\n.preview {\n	display: grid;\n	justify-items: center;\n	padding: 4px;\n	border: 1px solid var(--line);\n	border-radius: 7px;\n	background: #f7f5fa;\n}\n.preview img {\n	width: 78px;\n	height: 55px;\n	object-fit: contain;\n}\n.preview button {\n	min-height: 25px;\n	padding: 1px 5px;\n	font-size: 12px;\n}\n.record-filters {\n	gap: 5px;\n	flex-wrap: wrap;\n}\n.filter {\n	min-height: 30px;\n	padding: 3px 9px;\n	border-radius: 14px;\n	color: var(--muted);\n	font-size: 12px;\n}\n.filter[aria-pressed='true'] {\n	background: #e9e1f4;\n	color: var(--accent-dark);\n}\n.count {\n	font-size: 11px;\n	font-variant-numeric: tabular-nums;\n}\n.history {\n	display: grid;\n	gap: 1px;\n	max-height: 113px;\n	overflow: auto;\n	border: 1px solid var(--line);\n	border-radius: 9px;\n	background: var(--surface);\n	scrollbar-width: thin;\n}\n.history-row {\n	justify-content: flex-start;\n	width: 100%;\n	min-width: 0;\n	padding: 5px 9px;\n	min-height: 35px;\n	gap: 7px;\n	border: 0;\n	border-radius: 0;\n	text-align: start;\n	font-size: 12px;\n}\n.history-row .row-dot {\n	flex: none;\n	width: 5px;\n	height: 5px;\n	background: #c9c4ce;\n}\n.history-row .badge {\n	flex: none;\n}\n.history-row:hover,\n.history-row.selected {\n	background: #f1edf7;\n}\n.history-row.selected .row-dot {\n	background: var(--accent);\n}\n.result {\n	gap: 10px;\n}\n.result > .badge {\n	justify-self: start;\n}\n.answer-text {\n	white-space: pre-wrap;\n	overflow-wrap: anywhere;\n}\n.answer-box {\n	display: grid;\n	grid-template-columns: minmax(0, 1fr) auto;\n	gap: 2px 7px;\n	align-items: center;\n	padding: 12px;\n	border-left: 3px solid #59836a;\n	background: #edf4ef;\n	color: #2c503a;\n	border-radius: 5px;\n	--copy-surface: #edf4ef;\n}\n.answer-box strong {\n	grid-column: 1;\n	font-size: 11px;\n}\n.answer-box .answer-text {\n	grid-column: 1;\n	font-size: 17px;\n	line-height: 1.5;\n	font-weight: 630;\n}\n.answer-copy {\n	grid-column: 2;\n	grid-row: 1 / span 2;\n	min-height: 29px;\n	color: inherit;\n	padding: 3px 5px;\n	font-size: 12px;\n}\n.answer-copy:hover {\n	background: #e0ece4;\n}\n.review-note {\n	color: #745322;\n	background: #faf0df;\n	padding: 9px;\n	border-radius: 6px;\n}\n.diagnostics {\n	display: grid;\n	min-width: 0;\n	gap: 8px;\n	padding-top: 12px;\n	border-top: 1px solid var(--line);\n}\n.candidate {\n	display: grid;\n	gap: 6px;\n	min-width: 0;\n	padding: 10px 11px;\n	border: 1px solid var(--line);\n	border-radius: 8px;\n}\n.candidate strong {\n	overflow-wrap: anywhere;\n	font-size: 13px;\n}\n.candidate summary {\n	font-size: 12px;\n}\n.candidate details p {\n	max-height: 174px;\n	overflow: auto;\n	padding-top: 5px;\n	font-size: 12px;\n}\n.candidate button {\n	min-height: 28px;\n	padding: 3px 7px;\n}\n.web-sources {\n	display: grid;\n	gap: 6px;\n	margin: 7px 0;\n	padding-left: 18px;\n}\n.web-sources a {\n	color: var(--accent-dark);\n	overflow-wrap: anywhere;\n}\n.web-sources small {\n	display: block;\n}\n\n@container companion (max-width: 449px) or (max-height: 410px) {\n	.window-label {\n		display: none;\n	}\n	.window-toggle {\n		width: 30px;\n		padding: 0;\n	}\n	.workspace {\n		display: flex;\n		flex-direction: column;\n	}\n	.content {\n		flex: 1;\n		order: 0;\n		padding: 14px;\n	}\n	.nav {\n		flex: none;\n		order: 1;\n		flex-direction: row;\n		gap: 3px;\n		padding: 4px 7px;\n		border: 0;\n		border-top: 1px solid var(--line);\n		background: white;\n	}\n	.nav button {\n		flex: 1;\n		min-height: 46px;\n		gap: 2px;\n		padding: 4px 0;\n	}\n	.nav button.current::before {\n		display: none;\n	}\n	.top {\n		gap: 6px;\n		padding-inline: 10px 7px;\n	}\n	.top h1 {\n		gap: 4px;\n	}\n	.hero {\n		padding: 17px;\n	}\n	.hero h2 {\n		font-size: 22px;\n	}\n}\n@container companion (max-width: 345px) {\n	.content {\n		padding: 10px;\n	}\n	.top {\n		gap: 3px;\n	}\n	.top > .logo {\n		width: 28px;\n		height: 28px;\n	}\n	.top h1 {\n		font-size: 16px;\n	}\n	.top h1 span {\n		font-size: 11px;\n	}\n	.connect-status {\n		font-size: 11px;\n	}\n	.card {\n		padding: 12px;\n	}\n	.connection-art {\n		width: 70px;\n		opacity: 0.7;\n	}\n}\n@container companion (min-width: 680px) {\n	.workspace {\n		grid-template-columns: 83px minmax(0, 1fr);\n	}\n	.content {\n		padding: 24px;\n	}\n	.presets {\n		grid-template-columns: repeat(4, minmax(0, 1fr));\n	}\n	.preset {\n		gap: 5px;\n		padding: 9px 6px;\n	}\n	.search-options {\n		grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n}\n@container companion (min-width: 810px) {\n	.records-layout {\n		grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr);\n		align-items: start;\n	}\n	.history {\n		max-height: 360px;\n	}\n}\n@container page (max-width: 300px) {\n	.hero h2,\n	.hero > p {\n		max-width: 100%;\n	}\n	.connection-art {\n		display: none;\n	}\n	.page-heading {\n		flex-wrap: wrap;\n	}\n	.page-heading .grow {\n		flex-basis: 150px;\n	}\n	.steps li {\n		flex-wrap: wrap;\n	}\n	.steps li .grow {\n		flex-basis: 65%;\n	}\n	.steps li button {\n		margin-left: 32px;\n	}\n	.columns,\n	.settings-line {\n		flex-direction: column;\n		align-items: stretch;\n	}\n	.settings-line .field {\n		max-width: none;\n	}\n	.presets,\n	.mode-picker,\n	.records-layout,\n	.search-options {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.provider-row {\n		flex-wrap: wrap;\n	}\n	.provider-row .grow {\n		flex-basis: 55%;\n	}\n	.answer-box {\n		grid-template-columns: minmax(0, 1fr);\n	}\n	.answer-copy {\n		grid-column: 1;\n		grid-row: auto;\n		justify-self: start;\n	}\n}\n@media (forced-colors: active) {\n	.receiver > .check input {\n		appearance: auto;\n	}\n	.receiver > .check input::after {\n		display: none;\n	}\n	.nav button.current,\n	.mode-picker .chosen,\n	.filter[aria-pressed='true'] {\n		outline: 1px solid Highlight;\n	}\n}\n@media (max-width: 570px) {\n	.launcher,\n	.panel {\n		left: max(8px, env(safe-area-inset-left));\n		bottom: max(8px, env(safe-area-inset-bottom));\n	}\n	.panel {\n		width: calc(100vw - 16px);\n		height: min(672px, calc(100dvh - 16px));\n		border-radius: 13px;\n	}\n}\n";
-
-  // packages/companion/src/panel.ts
-  var tabs = [
-    ["connect", "接入"],
-    ["models", "模型"],
-    ["strategy", "策略"],
-    ["search", "搜题"],
-    ["log", "记录"]
-  ];
-  var statuses = { running: "查询中", done: "已完成", review: "待核对", error: "未完成", skipped: "已跳过" };
-  var types = [
+  // packages/companion/src/views/SearchView.tsx
+  var questionTypes = [
     ["unknown", "自动判断"],
     ["single", "单选题"],
     ["multiple", "多选题"],
     ["judgement", "判断题"],
     ["completion", "填空或简答"]
   ];
-  var timeFormat = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  var sessionTime = new Intl.DateTimeFormat("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-  function readFileImage(file) {
+  function readFileImage2(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
@@ -4754,811 +6929,1627 @@ ${performance.timeOrigin}
     const source = frame instanceof HTMLIFrameElement ? frame.contentDocument?.getSelection() : void 0;
     return readSearchSelection(source || document.getSelection());
   }
-  function mountPanel(jobs2) {
-    const host = el("div");
-    host.id = "ocs-plus-companion";
-    const root = host.attachShadow({ mode: "closed" });
-    const navigation = el("nav", "nav");
-    navigation.setAttribute("aria-label", "搭档导航");
-    const content = el("main", "content");
-    const notice = el("div", "notice");
-    notice.setAttribute("role", "status");
-    notice.hidden = true;
-    const waiting = /* @__PURE__ */ new Map();
-    let newerVersion;
-    const reviewBadge = el("span", "review-count");
-    reviewBadge.hidden = true;
-    const launcher = button("", "launcher", () => {
-      const first = waitingIds()[0];
-      if (first) openReview(first);
-      show(true);
-    });
-    launcher.append(el("span", "logo"), el("span", "launcher-label", "搭档"), reviewBadge);
-    launcher.setAttribute("aria-label", "打开 OCS Plus 搭档");
-    const panel = el("aside", "panel");
-    panel.setAttribute("aria-label", "OCS Plus 搭档");
-    panel.hidden = true;
-    const close = button("×", "close", () => show(false));
-    close.setAttribute("aria-label", "关闭搭档面板");
-    close.title = "关闭面板";
-    const headerLogo = el("span", "logo");
-    const minimize = button("−", "close minimize", () => {
-      layout.minimize(headerLogo);
-      show(false);
-    });
-    minimize.setAttribute("aria-label", "最小化搭档面板");
-    minimize.title = "最小化";
-    const connection = el("span", "connect-status");
-    const version = button("v" + companionRelease.current, "version-chip", () => {
-      go("connect");
-      updateSection.scrollIntoView({ block: "nearest" });
-      updateSection.querySelector("button")?.focus({ preventScroll: true });
-    });
-    const updateSection = createUpdateSection((newer) => {
-      version.textContent = newer ? "有新版" : "v" + companionRelease.current;
-      version.title = newer ? "发现搭档 v" + newer : "查看搭档版本与更新";
-      version.setAttribute("aria-label", version.title);
-      version.classList.toggle("available", !!newer);
-      launcher.classList.toggle("update-available", !!newer);
-      newerVersion = newer;
-      updateBadge();
-    });
-    const head = el(
-      "header",
-      "top",
-      headerLogo,
-      el("h1", "grow", "OCS Plus ", el("span", "", "搭档")),
-      version,
-      connection,
-      minimize,
-      close
+  function SearchView({ settings, draft, onDraftChange, jobs: jobs2, onSubmitted, onAnnounce }) {
+    const [pending, setPending] = s2(false);
+    const fileRef = _2(null);
+    const appendFiles = async (files, pasted = false) => {
+      if (!files.length) return;
+      if (files.some((item) => item.type === "image/svg+xml")) {
+        onAnnounce("暂不支持 SVG 图片，请改用 PNG、JPG、WebP 或 GIF。", true);
+        return;
+      }
+      if (files.length + draft.selection.images.length > imageLimit || files.some((item) => item.size > 5e6)) {
+        onAnnounce("每题最多 8 张，每个上传文件最多 5 MB。", true);
+        return;
+      }
+      try {
+        const appended = [];
+        let nextNum = Math.max(0, ...draft.selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]) || 0));
+        for (const image of files) {
+          const url = await readFileImage2(image);
+          nextNum += 1;
+          appended.push({ marker: `[图片${nextNum}]`, url });
+        }
+        onDraftChange((prev) => {
+          const markers = appended.map((item) => item.marker).join(" ");
+          return {
+            ...prev,
+            selection: {
+              text: prev.selection.text ? `${prev.selection.text} ${markers}` : markers,
+              images: [...prev.selection.images, ...appended]
+            }
+          };
+        });
+        if (pasted) onAnnounce(`已粘贴 ${appended.length} 张剪贴板图片。`);
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      }
+    };
+    const handlePickSelection = () => {
+      const found = selectedText();
+      if (!found) {
+        onAnnounce("请先在网页中划选题目文字或图片。", true);
+        return;
+      }
+      onDraftChange((prev) => ({ ...prev, selection: found }));
+    };
+    const handleFiles = async (event) => {
+      const input2 = event.currentTarget;
+      const files = Array.from(input2.files || []);
+      input2.value = "";
+      await appendFiles(files, false);
+    };
+    const handlePaste = (event) => {
+      const items = Array.from(event.clipboardData?.items || []);
+      const images = items.filter((item) => item.kind === "file" && item.type.startsWith("image/")).map((item) => item.getAsFile()).filter((file) => Boolean(file));
+      if (!images.length) return;
+      event.preventDefault();
+      appendFiles(images, true);
+    };
+    const handleRemoveImage = (marker) => {
+      onDraftChange((prev) => ({
+        ...prev,
+        selection: {
+          text: prev.selection.text.split(marker).join(""),
+          images: prev.selection.images.filter((item) => item.marker !== marker)
+        },
+        options: prev.options.split(marker).join("")
+      }));
+    };
+    const handleSubmit = async (event) => {
+      event.preventDefault();
+      if (pending) return;
+      if (!draft.selection.text.trim()) {
+        onAnnounce("请输入题目或选择图片。", true);
+        return;
+      }
+      setPending(true);
+      try {
+        const question = await prepareManualQuestion(draft.selection, draft.type, draft.options, settings.imageInput);
+        const finished = jobs2.manual(question);
+        onSubmitted();
+        await finished;
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      } finally {
+        setPending(false);
+      }
+    };
+    return /* @__PURE__ */ a3("div", { class: "stack", children: [
+      /* @__PURE__ */ a3(
+        PageHeading,
+        {
+          title: "手动搜题",
+          info: "粘贴题干或截图，也可以直接读取网页划选。"
+        }
+      ),
+      /* @__PURE__ */ a3(
+        "form",
+        {
+          class: "search-form",
+          onSubmit: handleSubmit,
+          children: [
+            /* @__PURE__ */ a3(
+              "div",
+              {
+                class: "composer",
+                onPaste: handlePaste,
+                children: [
+                  /* @__PURE__ */ a3(Field, { label: "题目", children: /* @__PURE__ */ a3(
+                    "textarea",
+                    {
+                      "aria-label": "题目",
+                      rows: 4,
+                      placeholder: "输入题干，或读取网页划选",
+                      value: draft.selection.text,
+                      onInput: (event) => {
+                        const text = event.currentTarget.value;
+                        onDraftChange((prev) => ({ ...prev, selection: { ...prev.selection, text } }));
+                      }
+                    }
+                  ) }),
+                  /* @__PURE__ */ a3("div", { class: "previews", children: draft.selection.images.map((image) => /* @__PURE__ */ a3(
+                    "div",
+                    {
+                      class: "preview",
+                      children: [
+                        /* @__PURE__ */ a3(
+                          "img",
+                          {
+                            src: image.url,
+                            alt: image.marker,
+                            referrerPolicy: "no-referrer"
+                          }
+                        ),
+                        /* @__PURE__ */ a3(
+                          "button",
+                          {
+                            type: "button",
+                            class: "quiet",
+                            "aria-label": `移除 ${image.marker}`,
+                            onClick: () => handleRemoveImage(image.marker),
+                            children: "移除"
+                          }
+                        )
+                      ]
+                    },
+                    image.marker
+                  )) }),
+                  /* @__PURE__ */ a3("div", { class: "composer-tools", children: [
+                    /* @__PURE__ */ a3(
+                      "button",
+                      {
+                        type: "button",
+                        class: "tool-button",
+                        onPointerDown: (event) => event.preventDefault(),
+                        onClick: handlePickSelection,
+                        children: [
+                          /* @__PURE__ */ a3(Icon, { name: "selection" }),
+                          "读取网页划选"
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ a3(
+                      "button",
+                      {
+                        type: "button",
+                        class: "tool-button",
+                        onClick: () => fileRef.current?.click(),
+                        children: [
+                          /* @__PURE__ */ a3(Icon, { name: "image" }),
+                          "添加图片"
+                        ]
+                      }
+                    ),
+                    /* @__PURE__ */ a3("small", { class: "muted paste-hint", children: "支持 Ctrl+V 直接贴图" }),
+                    /* @__PURE__ */ a3(
+                      "input",
+                      {
+                        ref: fileRef,
+                        type: "file",
+                        accept: "image/png,image/jpeg,image/webp,image/gif",
+                        multiple: true,
+                        hidden: true,
+                        onChange: handleFiles
+                      }
+                    )
+                  ] })
+                ]
+              }
+            ),
+            /* @__PURE__ */ a3("div", { class: "card search-options", children: [
+              /* @__PURE__ */ a3(Field, { label: "题型", children: /* @__PURE__ */ a3(
+                "select",
+                {
+                  "aria-label": "题型",
+                  value: draft.type,
+                  onChange: (event) => {
+                    const type = event.currentTarget.value;
+                    onDraftChange((prev) => ({ ...prev, type }));
+                  },
+                  children: questionTypes.map(([id, label]) => /* @__PURE__ */ a3(
+                    "option",
+                    {
+                      value: id,
+                      children: label
+                    },
+                    id
+                  ))
+                }
+              ) }),
+              /* @__PURE__ */ a3(Field, { label: "选项（可选）", children: /* @__PURE__ */ a3(
+                "textarea",
+                {
+                  "aria-label": "选项（可选）",
+                  rows: 3,
+                  placeholder: "每行一个选项",
+                  value: draft.options,
+                  onInput: (event) => {
+                    const options = event.currentTarget.value;
+                    onDraftChange((prev) => ({ ...prev, options }));
+                  }
+                }
+              ) })
+            ] }),
+            draft.selection.images.length > 0 && !settings.imageInput && /* @__PURE__ */ a3("p", { class: "muted", children: "请在策略中允许题目图片。" }),
+            /* @__PURE__ */ a3("div", { class: "actions form-actions", children: [
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "submit",
+                  class: "primary",
+                  disabled: pending,
+                  children: [
+                    /* @__PURE__ */ a3(Icon, { name: "search" }),
+                    /* @__PURE__ */ a3("span", { children: pending ? "正在准备…" : "开始搜题" })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ a3(
+                "button",
+                {
+                  type: "button",
+                  class: "quiet",
+                  onClick: () => onDraftChange((prev) => ({
+                    ...prev,
+                    selection: { text: "", images: [] },
+                    options: ""
+                  })),
+                  children: "清空"
+                }
+              )
+            ] })
+          ]
+        }
+      )
+    ] });
+  }
+
+  // packages/companion/src/views/StrategyView.tsx
+  init_define_COMPANION_RELEASE();
+  function BankForm({ existing, onSave, onCancel, onRemove, onAnnounce }) {
+    const [name, setName] = s2(existing?.name || "");
+    const [endpoint, setEndpoint] = s2(existing?.endpoint || "");
+    const [method, setMethod] = s2(existing?.method || "POST");
+    const [queryField, setQueryField] = s2(existing?.queryField || "title");
+    const [optionsField, setOptionsField] = s2(existing?.optionsField ?? "");
+    const [itemsPath, setItemsPath] = s2(existing?.itemsPath ?? "");
+    const [questionPath, setQuestionPath] = s2(existing?.questionPath ?? "");
+    const [answerPath, setAnswerPath] = s2(existing?.answerPath ?? "answer");
+    const [token, setToken] = s2("");
+    const hasStoredToken = Boolean(existing && GM_getValue(bankKey(existing), ""));
+    const endpointChanged = Boolean(existing && endpoint.trim() && endpoint.trim() !== existing.endpoint);
+    const handleSubmit = (event) => {
+      event.preventDefault();
+      try {
+        const entry = {
+          id: existing?.id || crypto.randomUUID(),
+          name: name.trim(),
+          endpoint: checkEndpoint(endpoint).href,
+          method: method === "GET" ? "GET" : "POST",
+          queryField: queryField.trim(),
+          optionsField: optionsField.trim(),
+          itemsPath: itemsPath.trim(),
+          questionPath: questionPath.trim(),
+          answerPath: answerPath.trim(),
+          enabled: existing?.enabled ?? true
+        };
+        if (!entry.name || !entry.queryField || entry.queryField === entry.optionsField) {
+          throw new Error("请填写题库名称与不同的请求参数名。");
+        }
+        if ([entry.itemsPath, entry.questionPath, entry.answerPath].some(
+          (path) => path && !/^[\p{L}\d_-]+(?:\.[\p{L}\d_-]+)*$/u.test(path)
+        )) {
+          throw new Error("结果字段使用点号分隔，例如 data.answer。");
+        }
+        const changed = Boolean(existing && existing.endpoint !== entry.endpoint);
+        cleanupChangedBankKey(existing, entry);
+        const trimmedToken = token.trim();
+        if (trimmedToken) GM_setValue(bankKey(entry), trimmedToken);
+        onSave(entry, changed, Boolean(trimmedToken));
+      } catch (error) {
+        onAnnounce(errorMessage(error), true);
+      }
+    };
+    return /* @__PURE__ */ a3(
+      "form",
+      {
+        class: "editor",
+        onSubmit: handleSubmit,
+        children: [
+          /* @__PURE__ */ a3("h3", { children: existing ? "编辑题库" : "添加 JSON 题库" }),
+          /* @__PURE__ */ a3(Field, { label: "题库名称", children: /* @__PURE__ */ a3(
+            "input",
+            {
+              type: "text",
+              "aria-label": "题库名称",
+              required: true,
+              placeholder: "例如课程资料题库",
+              value: name,
+              onInput: (event) => setName(event.currentTarget.value)
+            }
+          ) }),
+          /* @__PURE__ */ a3(Field, { label: "接口地址", children: /* @__PURE__ */ a3(
+            "input",
+            {
+              type: "url",
+              "aria-label": "接口地址",
+              required: true,
+              placeholder: "https://example.com/search",
+              value: endpoint,
+              onInput: (event) => setEndpoint(event.currentTarget.value)
+            }
+          ) }),
+          /* @__PURE__ */ a3("div", { class: "columns", children: [
+            /* @__PURE__ */ a3(Field, { label: "请求方式", children: /* @__PURE__ */ a3(
+              "select",
+              {
+                "aria-label": "请求方式",
+                value: method,
+                onChange: (event) => setMethod(event.currentTarget.value === "GET" ? "GET" : "POST"),
+                children: [
+                  /* @__PURE__ */ a3("option", { value: "POST", children: "POST · JSON" }),
+                  /* @__PURE__ */ a3("option", { value: "GET", children: "GET · 查询参数" })
+                ]
+              }
+            ) }),
+            /* @__PURE__ */ a3(
+              Field,
+              {
+                label: "访问令牌",
+                hint: endpointChanged && hasStoredToken ? "接口地址已变更，旧令牌将被清除，如需鉴权请重新填写。" : void 0,
+                children: /* @__PURE__ */ a3(
+                  "input",
+                  {
+                    type: "password",
+                    "aria-label": "访问令牌",
+                    autoComplete: "new-password",
+                    placeholder: hasStoredToken && !endpointChanged ? "已保存，留空保留" : "可留空",
+                    value: token,
+                    onInput: (event) => setToken(event.currentTarget.value)
+                  }
+                )
+              }
+            )
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "columns", children: [
+            /* @__PURE__ */ a3(Field, { label: "题干参数名", children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "text",
+                "aria-label": "题干参数名",
+                required: true,
+                value: queryField,
+                onInput: (event) => setQueryField(event.currentTarget.value)
+              }
+            ) }),
+            /* @__PURE__ */ a3(Field, { label: "选项参数名", children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "text",
+                "aria-label": "选项参数名",
+                placeholder: "可留空",
+                value: optionsField,
+                onInput: (event) => setOptionsField(event.currentTarget.value)
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ a3(
+            Field,
+            {
+              label: "结果路径",
+              hint: "JSON 对象或数组所在位置。留空代表整个响应。",
+              children: /* @__PURE__ */ a3(
+                "input",
+                {
+                  type: "text",
+                  "aria-label": "结果路径",
+                  placeholder: "例如 data.items",
+                  value: itemsPath,
+                  onInput: (event) => setItemsPath(event.currentTarget.value)
+                }
+              )
+            }
+          ),
+          /* @__PURE__ */ a3("div", { class: "columns", children: [
+            /* @__PURE__ */ a3(Field, { label: "结果中题干的路径", children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "text",
+                "aria-label": "结果中题干的路径",
+                placeholder: "例如 question（可留空）",
+                value: questionPath,
+                onInput: (event) => setQuestionPath(event.currentTarget.value)
+              }
+            ) }),
+            /* @__PURE__ */ a3(Field, { label: "答案路径", children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "text",
+                "aria-label": "答案路径",
+                placeholder: "例如 answer",
+                value: answerPath,
+                onInput: (event) => setAnswerPath(event.currentTarget.value)
+              }
+            ) })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "actions", children: [
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "submit",
+                class: "primary",
+                children: "保存题库"
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "button",
+              {
+                type: "button",
+                class: "quiet",
+                onClick: onCancel,
+                children: "取消"
+              }
+            )
+          ] }),
+          onRemove && /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "danger",
+              onClick: onRemove,
+              children: "移除题库"
+            }
+          )
+        ]
+      }
     );
-    panel.append(head, notice, el("div", "workspace", navigation, content));
+  }
+  function StrategyView({ settings, onUpdateSettings, onAnnounce }) {
+    const [openBanks, setOpenBanks] = s2(false);
+    const [bankEditor, setBankEditor] = s2(void 0);
+    const [thresholdDraft, setThresholdDraft] = s2(String(settings.threshold));
+    const [reviewDraft, setReviewDraft] = s2(String(settings.reviewSeconds));
+    y2(() => {
+      setThresholdDraft(String(settings.threshold));
+    }, [settings.threshold]);
+    y2(() => {
+      setReviewDraft(String(settings.reviewSeconds));
+    }, [settings.reviewSeconds]);
+    const patch = (values) => onUpdateSettings((current) => ({ ...current, ...values }));
+    const choices = modelChoices(settings.providers);
+    const advanced = settings.mode === "ensemble";
+    const participants = settings.participants;
+    const calls = participants.reduce((total, model) => total + model.threads, 0);
+    const availableParticipants = choices.filter(([key2]) => participants.every((assignment) => assignment.key !== key2));
+    const subjectiveHint = {
+      manual: "填空和简答保留各次回答，供你核对。",
+      selected: "填空和简答采用指定参与模型的回答。",
+      summary: "填空和简答先由参与模型分别作答，再交给总结模型核对。"
+    }[settings.subjective];
+    const choiceLabel = (key2) => choices.find(([id]) => id === key2)?.[1] || "";
+    const enabledBanks = settings.banks.filter((bank) => bank.enabled);
+    const needsSummary = advanced && (settings.rule.includes("summary") || settings.subjective === "summary");
+    const hasVisionModel = settings.providers.sources.some(
+      (source) => source.models.some((model) => model.enabled && model.vision)
+    );
+    const planWarnings = [];
+    if (!advanced && !choiceLabel(settings.providers.selection)) planWarnings.push("尚未选择默认模型。");
+    if (advanced && calls < 2) planWarnings.push("联合答题至少需要 2 次作答。");
+    if (needsSummary && !choiceLabel(settings.summary)) planWarnings.push("当前规则需要总结模型，但尚未指定。");
+    if (advanced && settings.subjective === "selected" && !choiceLabel(settings.subjectiveModel)) {
+      planWarnings.push("主观题选择了“采用指定模型”，但尚未选择优先模型。");
+    }
+    if (settings.bankFirst && !enabledBanks.length) planWarnings.push("已开启题库优先，但没有已启用的题库。");
+    if (settings.imageInput && !hasVisionModel) planWarnings.push("已允许题目图片，但当前启用模型均未开启图片输入。");
+    const planLines = [];
+    if (settings.bankFirst && enabledBanks.length) {
+      planLines.push(`先按顺序查询 ${enabledBanks.length} 个题库，查不到时再交由模型作答。`);
+    }
+    if (!advanced) {
+      const modelName = choiceLabel(settings.providers.selection);
+      planLines.push(modelName ? `每题请求 ${modelName} 1 次并直接采用结果。` : "普通模式：等待选择默认模型。");
+    } else {
+      const objDesc = settings.rule.includes("confidence") ? `${objectiveRules[settings.rule]}（≥ ${settings.threshold}%）` : objectiveRules[settings.rule];
+      const subDesc = settings.subjective === "selected" && choiceLabel(settings.subjectiveModel) ? `采用 ${choiceLabel(settings.subjectiveModel)}` : subjectiveRules[settings.subjective];
+      const summaryExtra = needsSummary ? `，总结最多额外 1 次（总计 ≤ ${calls + 1} 次）` : "";
+      planLines.push(`每题基础并行 ${calls} 次${summaryExtra}。`);
+      planLines.push(`客观题：${objDesc} · 主观题：${subDesc}。`);
+    }
+    planLines.push(
+      settings.reviewSeconds > 0 ? `遇分歧时最长等待人工选择 ${settings.reviewSeconds} 秒，超时留空。` : "遇分歧时不等待人工选择，直接留空。"
+    );
+    const moveBank = (id, offset) => {
+      onUpdateSettings((current) => {
+        const idx = current.banks.findIndex((item) => item.id === id);
+        const target = idx + offset;
+        if (idx < 0 || target < 0 || target >= current.banks.length) return current;
+        const ordered = [...current.banks];
+        [ordered[idx], ordered[target]] = [ordered[target], ordered[idx]];
+        return { ...current, banks: ordered };
+      });
+    };
+    return /* @__PURE__ */ a3("div", { class: "stack", children: [
+      /* @__PURE__ */ a3("div", { class: "stack", children: [
+        /* @__PURE__ */ a3(PageHeading, { title: "作答策略" }),
+        /* @__PURE__ */ a3("div", { class: "mode-picker", children: [
+          ["single", "普通模式", "search", "单模型答一次"],
+          ["ensemble", "联合答题", "models", "多次作答再决策"]
+        ].map(([id, label, symbol, desc]) => /* @__PURE__ */ a3(
+          "button",
+          {
+            type: "button",
+            class: id === settings.mode ? "chosen" : "",
+            "aria-label": label,
+            "aria-pressed": id === settings.mode,
+            onClick: () => patch({ mode: id }),
+            children: [
+              /* @__PURE__ */ a3(Icon, { name: symbol }),
+              /* @__PURE__ */ a3("span", { class: "mode-text", children: [
+                /* @__PURE__ */ a3("strong", { children: label }),
+                /* @__PURE__ */ a3("small", { children: desc })
+              ] })
+            ]
+          },
+          id
+        )) }),
+        !advanced ? /* @__PURE__ */ a3("div", { class: "card", children: /* @__PURE__ */ a3(
+          Field,
+          {
+            label: "默认模型",
+            hint: "每道题请求一次。",
+            children: /* @__PURE__ */ a3(
+              "select",
+              {
+                "aria-label": "默认模型",
+                value: settings.providers.selection,
+                onChange: (event) => {
+                  const selection = event.currentTarget.value;
+                  onUpdateSettings((current) => ({
+                    ...current,
+                    providers: { ...current.providers, selection }
+                  }));
+                },
+                children: [
+                  /* @__PURE__ */ a3("option", { value: "", children: choices.length ? "请选择模型" : "请先添加并启用模型" }),
+                  choices.map(([key2, label]) => /* @__PURE__ */ a3(
+                    "option",
+                    {
+                      value: key2,
+                      children: label
+                    },
+                    key2
+                  ))
+                ]
+              }
+            )
+          }
+        ) }) : /* @__PURE__ */ a3($, { children: [
+          /* @__PURE__ */ a3("div", { class: "card votes", children: [
+            /* @__PURE__ */ a3("div", { class: "spread", children: [
+              /* @__PURE__ */ a3("h3", { children: "参与模型" }),
+              /* @__PURE__ */ a3(
+                Badge,
+                {
+                  text: `每题并行 ${calls} 次`,
+                  state: "violet"
+                }
+              )
+            ] }),
+            participants.map((assignment) => {
+              const label = choices.find(([key2]) => key2 === assignment.key)?.[1] || "已停用模型";
+              return /* @__PURE__ */ a3(
+                "div",
+                {
+                  class: "model-row participant",
+                  children: [
+                    /* @__PURE__ */ a3("span", { class: "grow", children: label }),
+                    /* @__PURE__ */ a3(Field, { label: "同题次数", children: /* @__PURE__ */ a3(
+                      "input",
+                      {
+                        type: "number",
+                        "aria-label": "同题次数",
+                        min: 1,
+                        max: 8,
+                        value: assignment.threads,
+                        onInput: (event) => {
+                          const control = event.currentTarget;
+                          if (!control.checkValidity() || !Number.isInteger(control.valueAsNumber)) return;
+                          const threads = control.valueAsNumber;
+                          onUpdateSettings((current) => ({
+                            ...current,
+                            participants: current.participants.map(
+                              (model) => model.key === assignment.key ? { ...model, threads } : model
+                            )
+                          }));
+                        },
+                        onChange: (event) => {
+                          const control = event.currentTarget;
+                          if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
+                          const threads = control.valueAsNumber;
+                          onUpdateSettings((current) => ({
+                            ...current,
+                            participants: current.participants.map(
+                              (model) => model.key === assignment.key ? { ...model, threads } : model
+                            )
+                          }));
+                        }
+                      }
+                    ) }),
+                    /* @__PURE__ */ a3(
+                      "button",
+                      {
+                        type: "button",
+                        class: "quiet",
+                        onClick: () => onUpdateSettings((current) => ({
+                          ...current,
+                          participants: current.participants.filter((model) => model.key !== assignment.key)
+                        })),
+                        children: "移除"
+                      }
+                    )
+                  ]
+                },
+                assignment.key
+              );
+            }),
+            /* @__PURE__ */ a3(
+              "select",
+              {
+                "aria-label": "添加参与模型",
+                disabled: !availableParticipants.length,
+                value: "",
+                onChange: (event) => {
+                  const key2 = event.currentTarget.value;
+                  if (!key2) return;
+                  onUpdateSettings(
+                    (current) => current.participants.some((item) => item.key === key2) ? current : { ...current, participants: [...current.participants, { key: key2, threads: 1 }] }
+                  );
+                },
+                children: [
+                  /* @__PURE__ */ a3("option", { value: "", children: availableParticipants.length ? "添加参与模型…" : "没有其他已启用模型" }),
+                  availableParticipants.map(([key2, label]) => /* @__PURE__ */ a3(
+                    "option",
+                    {
+                      value: key2,
+                      children: label
+                    },
+                    key2
+                  ))
+                ]
+              }
+            ),
+            calls < 2 && /* @__PURE__ */ a3("p", { class: "muted", children: "联合答题需要至少两次作答，可增加同一个模型的次数。" })
+          ] }),
+          /* @__PURE__ */ a3("div", { class: "card rule-card", children: [
+            /* @__PURE__ */ a3("h3", { children: "答案采用规则" }),
+            /* @__PURE__ */ a3("div", { class: "rule-group", children: [
+              /* @__PURE__ */ a3(
+                Field,
+                {
+                  label: "客观题",
+                  hint: "适用于单选、多选和判断。",
+                  children: /* @__PURE__ */ a3(
+                    "select",
+                    {
+                      "aria-label": "客观题",
+                      value: settings.rule,
+                      onChange: (event) => patch({ rule: event.currentTarget.value }),
+                      children: Object.entries(objectiveRules).map(([id, label]) => /* @__PURE__ */ a3(
+                        "option",
+                        {
+                          value: id,
+                          children: label
+                        },
+                        id
+                      ))
+                    }
+                  )
+                }
+              ),
+              settings.rule.includes("confidence") && /* @__PURE__ */ a3(
+                Field,
+                {
+                  label: "最低一致率（%）",
+                  hint: "客观题中，相同答案占全部作答次数的比例。",
+                  children: /* @__PURE__ */ a3(
+                    "input",
+                    {
+                      type: "number",
+                      "aria-label": "最低一致率（%）",
+                      min: 51,
+                      max: 100,
+                      value: thresholdDraft,
+                      onInput: (event) => {
+                        const control = event.currentTarget;
+                        setThresholdDraft(control.value);
+                        if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+                          patch({ threshold: control.valueAsNumber });
+                        }
+                      },
+                      onChange: (event) => {
+                        const control = event.currentTarget;
+                        if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
+                        patch({ threshold: control.valueAsNumber });
+                      }
+                    }
+                  )
+                }
+              )
+            ] }),
+            /* @__PURE__ */ a3("div", { class: "rule-group", children: [
+              /* @__PURE__ */ a3(
+                Field,
+                {
+                  label: "主观题",
+                  hint: subjectiveHint,
+                  children: /* @__PURE__ */ a3(
+                    "select",
+                    {
+                      "aria-label": "主观题",
+                      value: settings.subjective,
+                      onChange: (event) => patch({ subjective: event.currentTarget.value }),
+                      children: Object.entries(subjectiveRules).map(([id, label]) => /* @__PURE__ */ a3(
+                        "option",
+                        {
+                          value: id,
+                          children: label
+                        },
+                        id
+                      ))
+                    }
+                  )
+                }
+              ),
+              settings.subjective === "selected" && /* @__PURE__ */ a3(Field, { label: "优先采用", children: /* @__PURE__ */ a3(
+                "select",
+                {
+                  "aria-label": "优先采用",
+                  value: settings.subjectiveModel,
+                  onChange: (event) => patch({ subjectiveModel: event.currentTarget.value }),
+                  children: [
+                    /* @__PURE__ */ a3("option", { value: "", children: "请选择参与模型" }),
+                    choices.filter(([key2]) => participants.some((m3) => m3.key === key2)).map(([key2, label]) => /* @__PURE__ */ a3(
+                      "option",
+                      {
+                        value: key2,
+                        children: label
+                      },
+                      key2
+                    ))
+                  ]
+                }
+              ) })
+            ] }),
+            (settings.rule.includes("summary") || settings.subjective === "summary") && /* @__PURE__ */ a3(
+              Field,
+              {
+                label: "总结模型",
+                hint: "进入总结时，额外请求一次模型核对原题和候选答案。",
+                children: /* @__PURE__ */ a3(
+                  "select",
+                  {
+                    "aria-label": "总结模型",
+                    value: settings.summary,
+                    onChange: (event) => patch({ summary: event.currentTarget.value }),
+                    children: [
+                      /* @__PURE__ */ a3("option", { value: "", children: choices.length ? "请选择模型" : "请先添加并启用模型" }),
+                      choices.map(([key2, label]) => /* @__PURE__ */ a3(
+                        "option",
+                        {
+                          value: key2,
+                          children: label
+                        },
+                        key2
+                      ))
+                    ]
+                  }
+                )
+              }
+            )
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "card", children: [
+        /* @__PURE__ */ a3("div", { class: "spread", children: [
+          /* @__PURE__ */ a3(
+            CheckField,
+            {
+              label: "题库优先，AI 兜底",
+              checked: settings.bankFirst,
+              onChange: (bankFirst) => patch({ bankFirst })
+            }
+          ),
+          /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "secondary",
+              "aria-expanded": openBanks,
+              onClick: () => setOpenBanks((prev) => !prev),
+              children: openBanks ? "收起" : "管理题库"
+            }
+          )
+        ] }),
+        openBanks && /* @__PURE__ */ a3($, { children: [
+          /* @__PURE__ */ a3("p", { class: "muted", children: "按顺序查询启用的题库。有可用答案时直接返回，全部查不到再问模型。" }),
+          settings.banks.map((bank, index) => /* @__PURE__ */ a3(
+            "div",
+            {
+              class: "bank-item",
+              children: [
+                /* @__PURE__ */ a3("div", { class: "model-row", children: [
+                  /* @__PURE__ */ a3(
+                    CheckField,
+                    {
+                      label: bank.name,
+                      checked: bank.enabled,
+                      hint: safeHost(bank.endpoint),
+                      onChange: (enabled) => onUpdateSettings((current) => ({
+                        ...current,
+                        banks: current.banks.map((entry) => entry.id === bank.id ? { ...entry, enabled } : entry)
+                      }))
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "quiet compact",
+                      disabled: index === 0,
+                      "aria-label": `上移 ${bank.name}`,
+                      onClick: () => moveBank(bank.id, -1),
+                      children: "↑"
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "quiet compact",
+                      disabled: index === settings.banks.length - 1,
+                      "aria-label": `下移 ${bank.name}`,
+                      onClick: () => moveBank(bank.id, 1),
+                      children: "↓"
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "quiet",
+                      onClick: () => setBankEditor(bank.id),
+                      children: "编辑"
+                    }
+                  )
+                ] }),
+                bankEditor === bank.id && /* @__PURE__ */ a3(
+                  BankForm,
+                  {
+                    existing: bank,
+                    onSave: (entry, changed, hasNewKey) => {
+                      onUpdateSettings((current) => ({
+                        ...current,
+                        banks: current.banks.map((item) => item.id === entry.id ? entry : item)
+                      }));
+                      setBankEditor(void 0);
+                      onAnnounce(
+                        changed && !hasNewKey ? "题库已保存。接口地址已变更，如需令牌请重新填写。" : "题库已保存。"
+                      );
+                    },
+                    onCancel: () => setBankEditor(void 0),
+                    onRemove: () => {
+                      GM_deleteValue(bankKey(bank));
+                      setBankEditor(void 0);
+                      onUpdateSettings((current) => ({
+                        ...current,
+                        banks: current.banks.filter((item) => item.id !== bank.id)
+                      }));
+                    },
+                    onAnnounce
+                  },
+                  bank.id
+                )
+              ]
+            },
+            bank.id
+          )),
+          bankEditor === "" ? /* @__PURE__ */ a3(
+            BankForm,
+            {
+              onSave: (entry) => {
+                onUpdateSettings((current) => ({
+                  ...current,
+                  banks: [...current.banks, entry]
+                }));
+                setBankEditor(void 0);
+                onAnnounce("题库已保存。");
+              },
+              onCancel: () => setBankEditor(void 0),
+              onAnnounce
+            },
+            "new-bank"
+          ) : /* @__PURE__ */ a3(
+            "button",
+            {
+              type: "button",
+              class: "secondary",
+              onClick: () => setBankEditor(""),
+              children: "添加 JSON 题库"
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ a3("div", { class: "card", children: [
+        /* @__PURE__ */ a3("h3", { children: "图片与人工处理" }),
+        /* @__PURE__ */ a3(
+          CheckField,
+          {
+            label: "允许题目图片",
+            checked: settings.imageInput,
+            hint: "自动搜题还需开启原版的图片题优化，模型也要允许图片输入。",
+            onChange: (imageInput) => patch({ imageInput })
+          }
+        ),
+        /* @__PURE__ */ a3(
+          Field,
+          {
+            label: "等待人工选择（秒）",
+            hint: "填 0 会直接留空。开启后可在原版仍等待时从记录中选一个答案回传。",
+            children: /* @__PURE__ */ a3(
+              "input",
+              {
+                type: "number",
+                "aria-label": "等待人工选择（秒）",
+                min: 0,
+                max: 45,
+                value: reviewDraft,
+                onInput: (event) => {
+                  const control = event.currentTarget;
+                  setReviewDraft(control.value);
+                  if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+                    patch({ reviewSeconds: control.valueAsNumber });
+                  }
+                },
+                onChange: (event) => {
+                  const control = event.currentTarget;
+                  if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
+                  patch({ reviewSeconds: control.valueAsNumber });
+                }
+              }
+            )
+          }
+        )
+      ] }),
+      /* @__PURE__ */ a3(
+        "section",
+        {
+          class: "card plan-card",
+          "aria-label": "当前执行计划",
+          children: [
+            /* @__PURE__ */ a3("div", { class: "spread", children: [
+              /* @__PURE__ */ a3("h3", { children: "当前执行计划" }),
+              /* @__PURE__ */ a3(
+                Badge,
+                {
+                  text: planWarnings.length ? `${planWarnings.length} 项待完善` : "配置就绪",
+                  state: planWarnings.length ? "review" : "positive"
+                }
+              )
+            ] }),
+            /* @__PURE__ */ a3("ul", { class: "plan-list", children: planLines.map((line, index) => /* @__PURE__ */ a3("li", { children: line }, index)) }),
+            planWarnings.length > 0 && /* @__PURE__ */ a3(
+              "div",
+              {
+                class: "plan-warnings",
+                role: "status",
+                children: planWarnings.map((warning, index) => /* @__PURE__ */ a3(
+                  "p",
+                  {
+                    class: "plan-warning",
+                    children: [
+                      /* @__PURE__ */ a3(Icon, { name: "alert" }),
+                      /* @__PURE__ */ a3("span", { children: warning })
+                    ]
+                  },
+                  index
+                ))
+              }
+            )
+          ]
+        }
+      )
+    ] });
+  }
+
+  // packages/companion/src/panel.css
+  var panel_default = ':host{all:initial;--ink: #1e1a2d;--muted: #5d576d;--placeholder: #7a748b;--surface: #ffffff;--surface-subtle: #faf9fd;--surface-hover: rgba(30, 26, 45, .055);--surface-elevated: #ffffff;--canvas: #f5f3fa;--nav-bg: #faf9fd;--nav-mobile-bg: #ffffff;--input-bg: #ffffff;--input-border: #d5cfe2;--line: #e4dff0;--line-strong: #cfc7df;--scrollbar: #c7bfd8;--accent: #6846c6;--accent-dark: #4d2fa6;--accent-faint: #efeafd;--accent-soft: #e7dffb;--accent-border: #c2b3e8;--accent-ring: #7c5ce0;--accent-indicator: #7450d4;--hero-bg: linear-gradient(135deg, #271f3b 0%, #342654 100%);--hero-border: #3d2f5e;--hero-ink: #ffffff;--hero-muted: #ded6ee;--hero-primary-bg: #e3d5ff;--hero-primary-hover: #efe6ff;--hero-primary-ink: #271b45;--hero-link-hover: rgba(255, 255, 255, .12);--hero-field-bg: #fbf9ff;--hero-art-dot: rgba(201, 182, 236, .28);--hero-art-ring-a: #c3a7eb;--hero-art-ring-b: #89739e;--launcher-bg: #29213a;--launcher-hover: #3c3056;--launcher-border: #4d3e6d;--launcher-ink: #ffffff;--launcher-mini-bg: #c2adff;--launcher-mini-hover: #d2c2ff;--launcher-mini-border: #967ad8;--logo-bg: #cbb8f9;--logo-stroke: #2e1f57;--update-dot: #9b73e8;--update-ring: #ffffff;--review-badge-bg: #b84225;--ok: #216649;--ok-dot: #2e9066;--ok-bg: #e8f5ee;--ok-bg-hover: #daeee3;--ok-border: #cde5d7;--ok-stripe: #3e8a66;--warn: #7d5211;--warn-bg: #fbf1da;--danger: #b02e46;--danger-hover: #fce9ed;--danger-border: #eccbd3;--danger-solid-bg: #b8324a;--danger-solid-hover: #96253a;--badge-bg: #efedf4;--badge-ink: #5d566d;--switch-off: #a7a1b4;--switch-knob: #ffffff;--dot-idle: #9e8ac2;--dot-paused: #a89982;--dot-row: #c8c1d4;--resize-grip: #7e719b;--step-bg: #f1eef7;--step-border: #e1dbe9;--step-ink: #5f5077;--step-line: #ded8e8;--mark-default-ink: #5e4484;--mark-default-bg: #eee8f9;--mark-deepseek-ink: #274db2;--mark-deepseek-bg: #e7eeff;--mark-mimo-ink: #9f4615;--mark-mimo-bg: #ffecda;--mark-openai-ink: #1f6450;--mark-openai-bg: #e4f4ec;--shadow-panel: 0 20px 60px rgba(27, 20, 48, .22), 0 4px 14px rgba(27, 20, 48, .08);--shadow-launcher: 0 6px 20px rgba(27, 20, 48, .22);--backdrop: rgba(24, 18, 38, .42);color:var(--ink);font:14px/1.52 Inter,Segoe UI,Microsoft YaHei UI,PingFang SC,system-ui,sans-serif;text-align:start;color-scheme:light}:host([data-theme="dark"]){--ink: #eeebf8;--muted: #a69fbe;--placeholder: #7e7796;--surface: #181524;--surface-subtle: #1e1a2d;--surface-hover: rgba(255, 255, 255, .065);--surface-elevated: #211d31;--canvas: #110f1b;--nav-bg: #151220;--nav-mobile-bg: #151220;--input-bg: #12101c;--input-border: #332d48;--line: #28233a;--line-strong: #3b3454;--scrollbar: #3e3758;--accent: #8c6eff;--accent-dark: #c5b6ff;--accent-faint: #251f40;--accent-soft: #2e2550;--accent-border: #554296;--accent-ring: #a088ff;--accent-indicator: #9b80ff;--hero-bg: linear-gradient(135deg, #211938 0%, #312158 100%);--hero-border: #483778;--hero-ink: #f7f5ff;--hero-muted: #cbc2e4;--hero-primary-bg: #8c6eff;--hero-primary-hover: #9f85ff;--hero-primary-ink: #ffffff;--hero-link-hover: rgba(255, 255, 255, .1);--hero-field-bg: #151222;--hero-art-dot: rgba(182, 160, 240, .22);--hero-art-ring-a: #9f84ef;--hero-art-ring-b: #5c4987;--launcher-bg: #221b35;--launcher-hover: #30264b;--launcher-border: #4a3c72;--launcher-ink: #f5f2ff;--launcher-mini-bg: #8c6eff;--launcher-mini-hover: #a085ff;--launcher-mini-border: #b6a2ff;--logo-bg: #46357a;--logo-stroke: #e2d8ff;--update-dot: #a98dff;--update-ring: #181524;--review-badge-bg: #d95338;--ok: #6ee7b7;--ok-dot: #34d399;--ok-bg: #132c22;--ok-bg-hover: #193b2d;--ok-border: #1e4b38;--ok-stripe: #34d399;--warn: #fbbf24;--warn-bg: #312512;--danger: #fb7185;--danger-hover: #381822;--danger-border: #5a2434;--danger-solid-bg: #c93752;--danger-solid-hover: #e04562;--badge-bg: #252136;--badge-ink: #b9b2cf;--switch-off: #443e5c;--switch-knob: #f5f2ff;--dot-idle: #8f7ac0;--dot-paused: #96876f;--dot-row: #534c6b;--resize-grip: #7c719e;--step-bg: #231e36;--step-border: #362f4f;--step-ink: #b8aed6;--step-line: #322b49;--mark-default-ink: #c8b6ff;--mark-default-bg: #2a2245;--mark-deepseek-ink: #93b4ff;--mark-deepseek-bg: #1a2542;--mark-mimo-ink: #fdba74;--mark-mimo-bg: #3b2414;--mark-openai-ink: #6ee7b7;--mark-openai-bg: #132f25;--shadow-panel: 0 24px 64px rgba(0, 0, 0, .58), 0 4px 16px rgba(0, 0, 0, .35);--shadow-launcher: 0 8px 24px rgba(0, 0, 0, .48);--backdrop: rgba(6, 5, 12, .68);color-scheme:dark}*,*:before,*:after{box-sizing:border-box}[hidden]{display:none!important}.companion-root,.dialogs{display:contents}h1,h2,h3,p,ol{margin:0}h1,h2,h3,strong{font-weight:680}h1{font-size:17px;line-height:1.25;letter-spacing:-.4px}h2{font-size:24px;line-height:1.27;letter-spacing:-.7px}h3{font-size:15px;line-height:1.45}small{font-size:12px}button,select,input,textarea{font:inherit}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;font-size:13px;font-weight:600;line-height:1.35;transition:background-color .14s ease,border-color .14s ease,color .14s ease,transform .12s ease}button:disabled,input:disabled,select:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid var(--accent-ring);outline-offset:2px}input:not([type=checkbox]),select,textarea{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--input-border);border-radius:8px;background:var(--input-bg);color:var(--ink);color-scheme:inherit;transition:border-color .14s ease,box-shadow .14s ease}input:not([type=checkbox]):focus,select:focus,textarea:focus{border-color:var(--accent-ring)}textarea{display:block;resize:vertical}::placeholder{color:var(--placeholder);opacity:1}input[type=checkbox]{appearance:none;display:inline-grid;place-items:center;width:17px;height:17px;margin:0;border:1.5px solid var(--input-border);border-radius:5px;background:var(--input-bg);cursor:pointer;flex:none;transition:background-color .14s ease,border-color .14s ease}input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}input[type=checkbox]:checked:after{content:"";width:9px;height:5px;border-left:2px solid #ffffff;border-bottom:2px solid #ffffff;transform:rotate(-45deg) translate(1px,-1px)}progress{display:block;width:100%;height:8px;accent-color:var(--accent)}.grow{flex:1;min-width:0}.ellipsis{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.muted{color:var(--muted)}.primary{background:var(--accent);color:#fff}.primary:hover:not(:disabled){background:var(--accent-dark);color:#fff}:host([data-theme="dark"]) .primary:hover:not(:disabled){background:#9f85ff;color:#fff}.secondary,.tool-button{border-color:var(--line-strong);background:var(--surface-elevated)}.secondary:hover:not(:disabled),.tool-button:hover:not(:disabled),.quiet:hover:not(:disabled){color:var(--accent-dark);border-color:var(--accent-border);background:var(--accent-faint)}.quiet,.danger{padding-inline:8px;color:var(--muted)}.danger{color:var(--danger)}.danger:hover:not(:disabled){background:var(--danger-hover)}.danger-solid{background:var(--danger-solid-bg);color:#fff}.danger-solid:hover:not(:disabled){background:var(--danger-solid-hover)}.compact{padding-inline:8px}.glyph{display:inline-block;width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}button>.glyph{pointer-events:none}.launcher,.panel{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));z-index:2147483002}.launcher{touch-action:none;gap:8px;min-height:44px;padding:5px 15px 5px 7px;border:1px solid var(--launcher-border);border-radius:25px;background:var(--launcher-bg);box-shadow:var(--shadow-launcher);color:var(--launcher-ink)}.launcher:hover{background:var(--launcher-hover)}.launcher.update-available:after{content:"";position:absolute;inset:1px 1px auto auto;width:9px;height:9px;border:2px solid var(--update-ring);border-radius:50%;background:var(--update-dot);pointer-events:none}.review-count{position:absolute;inset:-5px auto auto -5px;min-width:19px;height:19px;padding:0 4px;border:2px solid var(--update-ring);border-radius:12px;background:var(--review-badge-bg);color:#fff;font:700 11px/15px system-ui,sans-serif;text-align:center;font-variant-numeric:tabular-nums}.image-dialog{width:min(370px,calc(100vw - 32px));max-height:85dvh;overflow:auto;padding:20px;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;box-shadow:var(--shadow-panel)}.image-dialog[open]{display:grid;gap:12px}.image-dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(2px)}.top .version-chip{flex:none;min-height:26px;padding:2px 7px;color:var(--badge-ink);background:var(--badge-bg);font-size:11px;border-radius:7px}.top .version-chip.available,.update-install{color:#fff;background:var(--accent)}.update-install{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}.update-install:hover{filter:brightness(1.06)}.update-card .actions{margin-block:4px}.launcher>*{pointer-events:none}.logo{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--logo-bg);color:var(--logo-stroke)}.logo-svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.5}.launcher .logo{width:28px;height:28px}.launcher .logo-svg{width:22px;height:22px}.launcher.minimized{width:46px;height:46px;min-height:0;padding:0;justify-content:center;border-radius:50%;border-color:var(--launcher-mini-border);background:var(--launcher-mini-bg)}.launcher.minimized:hover{background:var(--launcher-mini-hover)}.launcher.minimized .logo{background:transparent}.launcher.minimized .launcher-label{display:none}.panel{display:flex;flex-direction:column;isolation:isolate;container:companion / size;width:min(536px,calc(100vw - 36px));height:min(672px,calc(100dvh - 36px));border:1px solid var(--line-strong);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow-panel);overflow:hidden}.top{display:flex;align-items:center;flex:none;gap:9px;min-height:55px;padding:9px 12px 9px 16px;border-bottom:1px solid var(--line);cursor:grab;user-select:none;touch-action:none;background:var(--surface)}.top:active{cursor:grabbing}.top h1{display:flex;align-items:baseline;gap:7px;overflow:hidden;white-space:nowrap}.top h1 span{color:var(--muted);font-size:13px;letter-spacing:0;font-weight:600}.window-toggle,.theme-chip,.top .close{width:30px;min-height:30px;flex:none;padding:0;color:var(--muted);border-radius:7px}.window-toggle:hover,.window-toggle[aria-expanded=true],.theme-chip:hover,.top .close:hover{color:var(--ink);background:var(--surface-hover)}.theme-chip .glyph{width:16px;height:16px}.window-toggle{width:auto;padding-inline:6px;gap:4px}.window-label{font-size:12px}.top .close{font:21px/1 system-ui,sans-serif}.connect-status{display:inline-flex;align-items:center;flex:none;gap:6px;font-size:11.5px;font-weight:600;white-space:nowrap;color:var(--muted);margin-right:3px}.connect-status:before,.row-dot{content:"";width:7px;height:7px;border-radius:50%;background:var(--dot-idle)}.connect-status.online{color:var(--ok)}.connect-status.online:before{background:var(--ok-dot)}.connect-status.paused:before{background:var(--dot-paused)}.window-tools{display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--surface-subtle)}.window-tools-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.window-tools label{display:flex;flex:1;min-width:0;gap:7px;align-items:center;white-space:nowrap;font-size:12.5px}.tools-label{font-size:12.5px;color:var(--muted);white-space:nowrap}.theme-segment{display:inline-flex;padding:2px;gap:2px;border-radius:9px;border:1px solid var(--line);background:var(--canvas)}.theme-option{min-height:26px;padding:2px 9px;border-radius:7px;font-size:12px;font-weight:600;color:var(--muted)}.theme-option:hover{color:var(--ink)}.theme-option[aria-pressed=true]{background:var(--surface-elevated);color:var(--accent-dark);border-color:var(--line-strong)}.window-tools input[type=range]{width:0;flex:1;padding:0;min-height:28px;accent-color:var(--accent);border:0;background:transparent}.window-tools output{min-width:4ch;font-variant-numeric:tabular-nums;font-size:12.5px}.panel[data-positioned]{max-height:none}.panel[data-positioned] .content{min-height:0;flex:1}.content>:first-child{container:page / inline-size;zoom:var(--companion-content-zoom, 1)}.resize-handle{position:absolute;z-index:2;touch-action:none;user-select:none}.resize-handle[data-edge=n],.resize-handle[data-edge=s]{left:16px;right:16px;height:7px;cursor:ns-resize}.resize-handle[data-edge=e],.resize-handle[data-edge=w]{top:16px;bottom:16px;width:7px;cursor:ew-resize}.resize-handle[data-edge*=n]{top:0}.resize-handle[data-edge*=s]{bottom:0}.resize-handle[data-edge*=e]{right:0}.resize-handle[data-edge*=w]{left:0}.resize-handle[data-edge=ne],.resize-handle[data-edge=sw],.resize-handle[data-edge=nw],.resize-handle[data-edge=se]{width:19px;height:19px}.resize-handle[data-edge=ne],.resize-handle[data-edge=sw]{cursor:nesw-resize}.resize-handle[data-edge=nw],.resize-handle[data-edge=se]{cursor:nwse-resize}.resize-handle[data-edge=se]:after{content:"";position:absolute;right:5px;bottom:5px;width:9px;height:9px;background:repeating-linear-gradient(135deg,transparent 0 2px,var(--resize-grip) 2px 3px,transparent 3px 5px);clip-path:polygon(100% 0,100% 100%,0 100%)}@media(pointer:coarse){.resize-handle[data-edge=se]{width:27px;height:27px}}.workspace{min-height:0;flex:1;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:13px 7px;border-right:1px solid var(--line);background:var(--nav-bg)}.nav button{position:relative;flex:none;flex-direction:column;gap:4px;min-width:0;min-height:54px;padding:6px 0;border-radius:10px;color:var(--muted);font-size:11px;font-weight:570}.nav button:hover{color:var(--ink);background:var(--surface-hover)}.nav button.current{color:var(--accent-dark);background:var(--accent-soft);font-weight:700}.nav button.current:before{content:"";position:absolute;width:3px;height:18px;border-radius:2px;background:var(--accent-indicator);left:-7px;top:calc(50% - 9px)}.nav-dot{position:absolute;top:7px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--review-badge-bg)}.main-column{display:flex;flex-direction:column;min-width:0;min-height:0;flex:1}.urgent-banner{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);font-size:12.5px;font-weight:600}.urgent-banner .glyph{width:15px;height:15px}.urgent-banner button{min-height:28px;padding:3px 10px;font-size:12px}.content{flex:1;min-width:0;min-height:0;padding:20px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--scrollbar) transparent;background:var(--canvas)}.stack,.card,.editor,.search-form,.records-layout,.model-item,.bank-item{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:13px;min-width:0}.model-item,.bank-item{gap:10px}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:1px 1px 3px}.page-heading p{margin-top:5px;font-size:12.5px}.page-heading>button{flex:none}.card,.empty,.composer{padding:16px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}.empty{display:grid;gap:8px;justify-items:center;text-align:center;padding:27px 14px}.empty>.glyph{color:var(--accent);margin-bottom:3px}.empty p{font-size:13px}.hero{position:relative;isolation:isolate;overflow:hidden;display:grid;justify-items:start;gap:9px;padding:21px;border:1px solid var(--hero-border);border-radius:14px;color:var(--hero-ink);background:var(--hero-bg)}.hero h2,.hero>p{max-width:calc(100% - 53px);overflow-wrap:anywhere}.hero h2{font-size:23px;letter-spacing:-.6px}.hero>p{max-width:min(30ch,calc(100% - 64px));font-size:12.5px;line-height:1.65;color:var(--hero-muted)}.hero .actions{margin-top:5px}.hero-compact{padding:17px 19px;gap:7px}.hero-metrics{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}.metric-chip{min-height:26px;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;color:var(--hero-muted);background:#ffffff1a;border:1px solid rgba(255,255,255,.14)}.metric-chip:hover{background:#ffffff2e;color:var(--hero-ink)}.setup-collapsed{padding:12px 16px}.setup-collapsed>summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;font-weight:620;color:var(--ok);list-style:none}.setup-collapsed>summary::-webkit-details-marker{display:none}.setup-collapsed>summary .glyph{width:15px;height:15px}.setup-collapsed[open]>summary{margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}.plan-card{gap:10px;background:var(--surface-subtle)}.plan-list{margin:0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;color:var(--muted)}.plan-warnings{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)}.plan-warning{display:flex;align-items:flex-start;gap:6px;padding:7px 9px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:550}.plan-warning .glyph{width:14px;height:14px;margin-top:2px}.paste-hint{margin-left:auto;font-size:11.5px}.hero .primary{background:var(--hero-primary-bg);color:var(--hero-primary-ink);--copy-surface: var(--hero-primary-bg)}.hero .primary:hover{background:var(--hero-primary-hover);color:var(--hero-primary-ink);--copy-surface: var(--hero-primary-hover)}.hero-link{color:var(--hero-ink)}.hero-link:hover{background:var(--hero-link-hover)}.connection-art{position:absolute;z-index:-1;top:0;bottom:0;right:0;width:106px;pointer-events:none;background:radial-gradient(var(--hero-art-dot) .9px,transparent 1px) right top / 8px 8px;mask-image:linear-gradient(90deg,transparent,#000 28%)}.connection-art:before,.connection-art:after{content:"";position:absolute;top:calc(50% - 21px);right:16px;width:60px;height:31px;border:4px solid var(--hero-art-ring-a);border-radius:30px;transform:rotate(-37deg)}.connection-art:after{top:calc(50% - 4px);right:38px;border-color:var(--hero-art-ring-b)}.hero .field{width:100%;padding:11px;border-radius:9px;background:var(--hero-field-bg);color:var(--ink)}.config-actions{margin-top:2px}.code{font:12px/1.5 ui-monospace,Consolas,monospace}.steps{display:grid;padding:0;list-style:none;counter-reset:step}.steps li{position:relative;display:flex;align-items:flex-start;gap:11px;padding:0 0 16px;counter-increment:step}.steps li:last-child{padding-bottom:0}.steps li:not(:last-child):after{content:"";position:absolute;left:10px;top:24px;bottom:4px;border-left:1px solid var(--step-line)}.steps li:before{content:counter(step);display:grid;flex:none;place-content:center;width:21px;height:21px;margin-top:1px;color:var(--step-ink);background:var(--step-bg);border:1px solid var(--step-border);border-radius:50%;font:600 11px/1 Segoe UI,sans-serif}.steps li.complete:before{content:"\\2713";color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}.steps strong{font-size:13px}.steps p{font-size:12px;line-height:1.55;margin-top:3px}.steps button{min-height:28px;padding:3px 8px;font-size:12px}.receiver{gap:10px}.help{border-top:1px solid var(--line);padding-top:8px;font-size:12px}.help>summary,.candidate summary{cursor:pointer;color:var(--accent-dark)}.full-question summary{cursor:pointer;font-size:12px;color:var(--accent-dark)}.full-question p{margin-top:6px}.help>p{margin-top:5px}.actions,.spread,.provider-row,.model-row,.with-action,.settings-line,.columns,.web-status,.composer-tools,.record-filters{display:flex;align-items:center;gap:8px;min-width:0}.actions,.web-status,.composer-tools{flex-wrap:wrap}.spread,.settings-line{justify-content:space-between}.spread>*,.model-row>*,.provider-row>*,.columns>*,.with-action>*{min-width:0}.badge{display:inline-flex;align-items:center;justify-content:center;max-width:100%;border-radius:6px;background:var(--badge-bg);color:var(--badge-ink);padding:2px 7px;font-size:11px;line-height:1.7;font-weight:650;overflow-wrap:anywhere}.badge.violet,.badge.running{background:var(--accent-faint);color:var(--accent-dark)}.badge.positive,.badge.done{background:var(--ok-bg);color:var(--ok)}.badge.review{background:var(--warn-bg);color:var(--warn)}.badge.error{background:var(--danger-hover);color:var(--danger)}.notice{flex:none;padding:8px 16px;background:var(--ok-bg);color:var(--ok);border-bottom:1px solid var(--ok-border);font-size:12.5px;font-weight:500}.notice.error{background:var(--danger-hover);color:var(--danger);border-color:var(--danger-border)}.field{display:grid;align-content:start;gap:5px;min-width:0}.field-name{font-size:12px;font-weight:650}.field small,.check small{line-height:1.48}.check{display:flex;align-items:center;gap:9px;min-width:0;min-height:28px;cursor:pointer;color:var(--ink)}.check span{overflow-wrap:anywhere}.check small{display:block}.receiver>.check{justify-content:space-between;flex-direction:row-reverse;font-size:13px;font-weight:620}.receiver>.check input{appearance:none;display:block;cursor:pointer;width:34px;height:20px;border:0;background:var(--switch-off);border-radius:12px;padding:3px;transition:background-color .16s ease}.receiver>.check input:after{content:"";display:block;width:14px;height:14px;border:0;border-radius:50%;background:var(--switch-knob);transform:none}.receiver>.check input:checked{background:var(--accent)}.receiver>.check input:checked:after{border:0;transform:none;margin-left:auto}.editor{padding:14px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface-subtle)}.stack>.editor{background:var(--surface)}.with-action{align-items:end}.with-action .field,.columns .field{flex:1}.settings-line{align-items:end}.settings-line .field{max-width:105px}.model-settings{display:grid;gap:9px;padding:12px;border-radius:9px;background:var(--accent-faint);border-left:3px solid var(--accent-border)}.model-settings p{font-size:12px}.provider-row{gap:9px}.provider-row h3,.participant .grow{overflow-wrap:anywhere}.provider-row .badge{flex:none}.provider-mark{display:inline-grid;flex:none;place-items:center;width:32px;height:32px;color:var(--mark-default-ink);background:var(--mark-default-bg);border-radius:9px;font:700 15px/1 Segoe UI,sans-serif}.provider-mark.deepseek{color:var(--mark-deepseek-ink);background:var(--mark-deepseek-bg)}.provider-mark.mimo{color:var(--mark-mimo-ink);background:var(--mark-mimo-bg)}.provider-mark.openai{color:var(--mark-openai-ink);background:var(--mark-openai-bg)}.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.preset{justify-content:flex-start;gap:10px;padding:12px;border-color:var(--line);background:var(--surface)}.preset:after{content:"+";margin-left:auto;color:var(--muted);font-weight:400}.preset:hover{border-color:var(--accent-border);background:var(--accent-faint)}.model-row{padding-top:9px;border-top:1px solid var(--line);font-size:13px}.model-row .check{flex:1}.model-row button{min-height:29px;padding:3px 7px}.catalog{max-height:200px;overflow:auto;scrollbar-width:thin}.catalog .model-row{padding:6px 0}.mode-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mode-picker button{position:relative;align-items:flex-start;justify-content:flex-start;padding:13px 10px;gap:8px;min-width:0;border:1px solid var(--line);border-radius:11px;background:var(--surface);text-align:left}.mode-picker .glyph{margin-top:1px;color:var(--muted);transform:scale(.87)}.mode-picker .chosen{border-color:var(--accent-border);background:var(--accent-faint)}.mode-picker .chosen .glyph{color:var(--accent)}.mode-text{display:grid;gap:3px;min-width:0}.mode-text small{font-weight:400;color:var(--muted)}.participant{align-items:center}.participant .field{max-width:70px}.rule-group{display:grid;gap:9px}.rule-group+.rule-group{padding-top:12px;border-top:1px solid var(--line)}.participant input{min-height:33px;padding:4px 8px}.composer{padding:0;overflow:hidden}.composer:focus-within{border-color:var(--accent-border)}.composer .field-name{padding:12px 14px 0}.composer textarea{min-height:112px;padding:4px 14px 10px;border:0;border-radius:0;background:transparent}.composer textarea:focus-visible{outline:2px solid var(--accent-ring);outline-offset:-2px}.composer-tools{padding:8px 10px;border-top:1px solid var(--line);background:var(--surface-subtle)}.tool-button{min-height:31px;padding:4px 8px;font-size:12px}.tool-button .glyph,.answer-copy .glyph{transform:scale(.85)}.form-actions{flex-direction:row-reverse;justify-content:flex-start}.previews{display:flex;flex-wrap:wrap;gap:7px;padding:5px 12px 9px}.previews:empty{display:none}.preview{display:grid;justify-items:center;padding:4px;border:1px solid var(--line);border-radius:7px;background:var(--surface-subtle)}.preview img{width:78px;height:55px;object-fit:contain}.preview button{min-height:25px;padding:1px 5px;font-size:12px}.records-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.session-select{flex:1 1 200px;min-height:34px;padding:5px 10px;font-size:12.5px}.session-stats{flex:none;white-space:nowrap}.record-filters{gap:5px;flex-wrap:wrap}.filter{min-height:30px;padding:3px 9px;border-radius:14px;color:var(--muted);font-size:12px}.filter:hover{background:var(--surface-hover);color:var(--ink)}.filter-live{color:var(--warn);background:var(--warn-bg)}.filter[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-dark)}.count{font-size:11px;font-variant-numeric:tabular-nums}.history{display:grid;gap:1px;max-height:184px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);scrollbar-width:thin}.history-row{justify-content:flex-start;width:100%;min-width:0;padding:5px 9px;min-height:35px;gap:7px;border:0;border-radius:0;text-align:start;font-size:12px}.history-row .row-dot{flex:none;width:5px;height:5px;background:var(--dot-row)}.history-row .badge{flex:none}.history-row:hover,.history-row.selected{background:var(--accent-faint)}.history-row.selected .row-dot{background:var(--accent)}.result{gap:10px}.result>.badge{justify-self:start}.answer-text{white-space:pre-wrap;overflow-wrap:anywhere}.answer-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 7px;align-items:center;padding:12px;border-left:3px solid var(--ok-stripe);background:var(--ok-bg);color:var(--ok);border-radius:7px;--copy-surface: var(--ok-bg)}.answer-box strong{grid-column:1;font-size:11px}.answer-box .answer-text{grid-column:1;font-size:17px;line-height:1.5;font-weight:630}.answer-copy{grid-column:2;grid-row:1 / span 2;min-height:29px;color:inherit;padding:3px 5px;font-size:12px}.answer-copy:hover{background:var(--ok-bg-hover)}.review-note{display:grid;gap:6px;color:var(--warn);background:var(--warn-bg);padding:9px 11px;border-radius:9px;font-size:12.5px}.countdown-track{height:4px;border-radius:99px;background:#80808038;overflow:hidden}.countdown-fill{display:block;height:100%;border-radius:inherit;background:currentColor;transition:width .45s linear}.vote-summary{display:grid;gap:8px;padding-top:10px;border-top:1px solid var(--line)}.vote-heading{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.vote-option{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--surface-subtle)}.vote-option-bar{position:absolute;inset:0 auto 0 0;background:var(--accent-faint);pointer-events:none}.vote-option-row{position:relative;display:flex;align-items:center;gap:10px;padding:8px 10px}.vote-option-head{display:flex;align-items:center;gap:6px}.shortcut{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:5px;font:700 11px/1 ui-monospace,Consolas,monospace;background:var(--surface);border:1px solid var(--line-strong);color:var(--muted)}.diagnostics{display:grid;min-width:0;gap:8px;padding-top:12px;border-top:1px solid var(--line)}.candidate{display:grid;gap:6px;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--surface-subtle)}.candidate strong{overflow-wrap:anywhere;font-size:13px}.candidate summary{font-size:12px}.candidate details p{max-height:174px;overflow:auto;padding-top:5px;font-size:12px}.candidate button{min-height:28px;padding:3px 7px}.web-sources{display:grid;gap:6px;margin:7px 0;padding-left:18px}.web-sources a{color:var(--accent-dark);overflow-wrap:anywhere}.web-sources small{display:block}@container companion (max-width: 449px) or (max-height: 410px){.window-label{display:none}.window-toggle{width:30px;padding:0}.workspace{display:flex;flex-direction:column}.main-column{order:0}.content{flex:1;padding:14px}.nav{flex:none;order:1;flex-direction:row;gap:3px;padding:4px 7px;border:0;border-top:1px solid var(--line);background:var(--nav-mobile-bg)}.nav button{flex:1;min-height:46px;gap:2px;padding:4px 0}.nav button.current:before{display:none}.top{gap:6px;padding-inline:10px 7px}.top h1{gap:4px}.hero{padding:17px}.hero h2{font-size:21px}}@container companion (max-width: 345px){.content{padding:10px}.top{gap:3px}.top .version-chip{display:none}.top>.logo{width:28px;height:28px}.top h1{font-size:15.5px}.top h1 span,.connect-status{font-size:11px}.card{padding:12px}.connection-art{width:70px;opacity:.7}}@container companion (min-width: 680px){.workspace{grid-template-columns:83px minmax(0,1fr)}.content{padding:24px}.presets{grid-template-columns:repeat(4,minmax(0,1fr))}.preset{gap:5px;padding:9px 6px}.search-options{grid-template-columns:minmax(120px,1fr) minmax(0,2fr);align-items:start}}@container companion (min-width: 810px){.records-layout{grid-template-columns:minmax(150px,1fr) minmax(0,2fr);align-items:start}.history{max-height:360px}}@container page (max-width: 300px){.hero h2,.hero>p{max-width:100%}.connection-art{display:none}.page-heading{flex-wrap:wrap}.page-heading .grow{flex-basis:150px}.steps li{flex-wrap:wrap}.steps li .grow{flex-basis:65%}.steps li button{margin-left:32px}.columns,.settings-line{flex-direction:column;align-items:stretch}.settings-line .field{max-width:none}.presets,.mode-picker,.records-layout,.search-options{grid-template-columns:minmax(0,1fr)}.provider-row{flex-wrap:wrap}.provider-row .grow{flex-basis:55%}.answer-box{grid-template-columns:minmax(0,1fr)}.answer-copy{grid-column:1;grid-row:auto;justify-self:start}}@media(prefers-reduced-motion:reduce){button,input,select,textarea,.receiver>.check input{transition:none}}@media(forced-colors:active){input[type=checkbox],.receiver>.check input{appearance:auto}input[type=checkbox]:after,.receiver>.check input:after{display:none}.nav button.current,.mode-picker .chosen,.filter[aria-pressed=true],.theme-option[aria-pressed=true]{outline:1px solid Highlight}}@media(max-width:570px){.launcher,.panel{left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom))}.panel{width:calc(100vw - 16px);height:min(672px,calc(100dvh - 16px));border-radius:14px}}\n';
+
+  // packages/companion/src/panel.tsx
+  var tabs = [
+    ["connect", "接入"],
+    ["models", "模型"],
+    ["strategy", "策略"],
+    ["search", "搜题"],
+    ["log", "记录"]
+  ];
+  var themeOrder = ["system", "light", "dark"];
+  var themeLabels = { system: "跟随系统", light: "浅色", dark: "深色" };
+  function resolveTheme(preference, systemDark) {
+    if (preference === "dark") return "dark";
+    if (preference === "light") return "light";
+    return systemDark ? "dark" : "light";
+  }
+  function CompanionApp({ jobs: jobs2, host, shadowRoot }) {
+    const [open, setOpen] = s2(false);
+    const [tab, setTab] = s2("connect");
+    const [settings, setSettings] = s2(() => readSettings());
+    const [records2, setRecords] = s2(() => readRecords());
+    const [received, setReceived] = s2(() => lastBridge());
+    const [showConfig, setShowConfig] = s2(false);
+    const [activeRecord, setActiveRecord] = s2("");
+    const [recordFilter, setRecordFilter] = s2("all");
+    const [sessionFilter, setSessionFilter] = s2("");
+    const [expanded, setExpanded] = s2(() => /* @__PURE__ */ new Set());
+    const [searchDraft, setSearchDraft] = s2({
+      selection: { text: "", images: [] },
+      type: "unknown",
+      options: ""
+    });
+    const [notice, setNotice] = s2(null);
+    const [confirmState, setConfirmState] = s2(null);
+    const [retryDialog, setRetryDialog] = s2(null);
+    const [theme, setTheme] = s2(() => readTheme());
+    const [systemDark, setSystemDark] = s2(
+      () => typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)").matches : false
+    );
+    const [updateState, setUpdateState] = s2(() => ({
+      current: companionRelease.current,
+      busy: false,
+      error: "",
+      auto: true,
+      installer: companionRelease.installer,
+      isPrerelease: companionRelease.current.includes("-"),
+      statusText: "尚未检查"
+    }));
+    const [waiting, setWaiting] = s2(() => {
+      const map = /* @__PURE__ */ new Map();
+      for (const record of readRecords()) if (canAdopt(record)) map.set(record.id, record.reviewUntil);
+      return map;
+    });
+    const [minimized, setMinimized] = s2(false);
+    const panelRef = _2(null);
+    const headRef = _2(null);
+    const launcherRef = _2(null);
+    const headerLogoRef = _2(null);
+    const closeRef = _2(null);
+    const contentRef = _2(null);
+    const updateCardRef = _2(null);
+    const layoutRef = _2(null);
+    const updateControllerRef = _2(null);
+    const noticeTimerRef = _2(void 0);
+    const openRef = _2(open);
+    openRef.current = open;
+    const systemDarkRef = _2(systemDark);
+    systemDarkRef.current = systemDark;
+    const focusUpdateRef = _2(false);
+    const resolvedTheme = resolveTheme(theme, systemDark);
+    y2(() => {
+      host.dataset.theme = resolvedTheme;
+      layoutRef.current?.syncTheme(theme);
+    }, [host, resolvedTheme, theme]);
+    y2(() => {
+      if (typeof window.matchMedia !== "function") return;
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const onChange = (event) => setSystemDark(event.matches);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    }, []);
+    const handleThemeChange = F2(
+      (next) => {
+        const saved = saveTheme(next);
+        host.dataset.theme = resolveTheme(saved, systemDarkRef.current);
+        setTheme(saved);
+      },
+      [host]
+    );
+    const cycleTheme = F2(() => {
+      const next = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
+      handleThemeChange(next);
+    }, [handleThemeChange, theme]);
+    const announce = F2((message, error = false) => {
+      clearTimeout(noticeTimerRef.current);
+      setNotice({ message, error });
+      noticeTimerRef.current = setTimeout(() => setNotice(null), error ? 8500 : 3600);
+    }, []);
+    const refreshRecords = F2(() => {
+      const next = readRecords();
+      setRecords(next);
+      setWaiting(() => {
+        const map = /* @__PURE__ */ new Map();
+        for (const record of next) if (canAdopt(record)) map.set(record.id, record.reviewUntil);
+        return map;
+      });
+    }, []);
+    const handleUpdateSettings = F2((change) => {
+      const next = updateSettings(change);
+      setSettings(next);
+    }, []);
+    const waitingIds = A2(() => {
+      const now = Date.now();
+      return [...waiting].filter(([, until]) => until > now).sort((a4, b) => a4[1] - b[1]).map(([id]) => id);
+    }, [waiting]);
+    y2(() => {
+      if (!waiting.size) return;
+      const id = setInterval(() => {
+        const now = Date.now();
+        let changed = false;
+        setWaiting((prev) => {
+          const next = new Map(prev);
+          for (const [key2, until] of next) {
+            if (until <= now) {
+              next.delete(key2);
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
+        });
+        if (changed) setRecords(readRecords());
+      }, 1e3);
+      return () => clearInterval(id);
+    }, [waiting.size]);
+    const syncLauncherState = F2(() => {
+      const launcher = launcherRef.current;
+      if (!launcher) return;
+      setMinimized(launcher.classList.contains("minimized"));
+    }, []);
+    const go = F2(
+      (next) => {
+        setTab((prev) => {
+          if (prev !== next) {
+            clearTimeout(noticeTimerRef.current);
+            setNotice(null);
+          }
+          return next;
+        });
+        if (contentRef.current) contentRef.current.scrollTop = 0;
+        if (next === "log") refreshRecords();
+      },
+      [refreshRecords]
+    );
+    const openReview = F2(
+      (id) => {
+        setActiveRecord(id);
+        setSessionFilter("");
+        setRecordFilter("live");
+        go("log");
+      },
+      [go]
+    );
+    const show = F2(
+      (nextOpen) => {
+        const panel = panelRef.current;
+        const launcher = launcherRef.current;
+        const logo = headerLogoRef.current;
+        if (panel && launcher) {
+          panel.hidden = !nextOpen;
+          if (nextOpen && logo) layoutRef.current?.restore(logo);
+          launcher.hidden = nextOpen;
+          launcher.setAttribute("aria-expanded", String(nextOpen));
+          layoutRef.current?.reflow();
+          if (nextOpen) {
+            refreshRecords();
+            closeRef.current?.focus();
+          } else {
+            launcher.focus();
+          }
+        }
+        setOpen(nextOpen);
+      },
+      [refreshRecords]
+    );
+    y2(() => {
+      const panel = panelRef.current;
+      const head = headRef.current;
+      const launcher = launcherRef.current;
+      if (!panel || !head || !launcher) return;
+      const layout = attachWindowLayout(panel, head, launcher, syncLauncherState, {
+        theme: readTheme(),
+        onThemeChange: handleThemeChange
+      });
+      layoutRef.current = layout;
+      GM_registerMenuCommand("打开 OCS Plus 搭档", () => show(true));
+      GM_registerMenuCommand("恢复搭档窗口布局", layout.reset);
+      return () => {
+        layout.dispose();
+        layoutRef.current = null;
+      };
+    }, [handleThemeChange, show, syncLauncherState]);
+    y2(() => {
+      const controller = createUpdateController((next) => setUpdateState(next));
+      updateControllerRef.current = controller;
+      return () => {
+        controller.dispose();
+        updateControllerRef.current = null;
+      };
+    }, []);
+    y2(() => {
+      if (!focusUpdateRef.current || tab !== "connect") return;
+      focusUpdateRef.current = false;
+      const section = updateCardRef.current;
+      if (!section) return;
+      section.scrollIntoView({ block: "nearest" });
+      section.querySelector("button")?.focus({ preventScroll: true });
+    }, [tab, updateState]);
+    y2(() => {
+      const onKeyDown = (event) => {
+        if (event.key === "Escape" && openRef.current) show(false);
+      };
+      shadowRoot.addEventListener("keydown", onKeyDown);
+      return () => shadowRoot.removeEventListener("keydown", onKeyDown);
+    }, [shadowRoot, show]);
+    y2(() => {
+      let raf = 0;
+      const logListener = GM_addValueChangeListener(logChanged, (_key, _old, change) => {
+        if (change?.id) {
+          setWaiting((prev) => {
+            const next = new Map(prev);
+            if (change.until > Date.now()) next.set(change.id, change.until);
+            else next.delete(change.id);
+            return next;
+          });
+        }
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          setRecords(readRecords());
+          if (!change?.id) {
+            const map = /* @__PURE__ */ new Map();
+            for (const record of readRecords()) if (canAdopt(record)) map.set(record.id, record.reviewUntil);
+            setWaiting(map);
+          }
+        });
+      });
+      const bridgeListener = GM_addValueChangeListener(lastBridgeKey, () => {
+        setReceived(lastBridge());
+      });
+      const settingsListener = GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
+        if (remote) setSettings(readSettings());
+      });
+      const themeListener = GM_addValueChangeListener(themeKey, (_key, _old, _value, remote) => {
+        if (remote) setTheme(readTheme());
+      });
+      return () => {
+        if (raf) cancelAnimationFrame(raf);
+        if (typeof GM_removeValueChangeListener === "function") {
+          GM_removeValueChangeListener(logListener);
+          GM_removeValueChangeListener(bridgeListener);
+          GM_removeValueChangeListener(settingsListener);
+          GM_removeValueChangeListener(themeListener);
+        }
+      };
+    }, []);
+    const waitingCount = waitingIds.length;
+    const baseLauncherLabel = minimized ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档";
+    const launcherTitle = waitingCount ? `有 ${waitingCount} 道题可回传，打开最先到期的一题` : updateState.newer ? `搭档有新版本 v${updateState.newer}` : `${baseLauncherLabel}，可拖动`;
+    const launcherAriaLabel = waitingCount ? launcherTitle : baseLauncherLabel;
+    const connectionText = !settings.enabled ? "已暂停" : received ? "已连通" : "待连接";
+    const connectionClass = [
+      "connect-status",
+      received && settings.enabled ? "online" : "",
+      !settings.enabled ? "paused" : ""
+    ].filter(Boolean).join(" ");
+    const versionTitle = updateState.newer ? `发现搭档 v${updateState.newer}` : "查看搭档版本与更新";
+    const themeIcon = theme === "system" ? "monitor" : theme === "light" ? "sun" : "moon";
+    const themeTitle = `外观：${themeLabels[theme]}（点击切换）`;
+    const showUrgentBanner = waitingCount > 0 && tab !== "log";
+    const toggleExpand = F2((key2, isOpen) => {
+      setExpanded((prev) => {
+        const next = new Set(prev);
+        if (isOpen) next.add(key2);
+        else next.delete(key2);
+        return next;
+      });
+    }, []);
+    return /* @__PURE__ */ a3($, { children: [
+      /* @__PURE__ */ a3(
+        "button",
+        {
+          ref: launcherRef,
+          type: "button",
+          class: ["launcher", minimized ? "minimized" : "", updateState.newer ? "update-available" : ""].filter(Boolean).join(" "),
+          hidden: open,
+          title: launcherTitle,
+          "aria-label": launcherAriaLabel,
+          "aria-expanded": open,
+          onClick: () => {
+            const first = waitingIds[0];
+            if (first) openReview(first);
+            show(true);
+          },
+          children: [
+            /* @__PURE__ */ a3("span", { class: "logo", children: /* @__PURE__ */ a3(LogoMark, {}) }),
+            /* @__PURE__ */ a3("span", { class: "launcher-label", children: "搭档" }),
+            /* @__PURE__ */ a3(
+              "span",
+              {
+                class: "review-count",
+                hidden: !waitingCount,
+                children: waitingCount || ""
+              }
+            )
+          ]
+        }
+      ),
+      /* @__PURE__ */ a3(
+        "aside",
+        {
+          ref: panelRef,
+          class: "panel",
+          "aria-label": "OCS Plus 搭档",
+          hidden: !open,
+          children: [
+            /* @__PURE__ */ a3(
+              "header",
+              {
+                ref: headRef,
+                class: "top",
+                children: [
+                  /* @__PURE__ */ a3(
+                    "span",
+                    {
+                      ref: headerLogoRef,
+                      class: "logo",
+                      children: /* @__PURE__ */ a3(LogoMark, {})
+                    }
+                  ),
+                  /* @__PURE__ */ a3("h1", { class: "grow", children: [
+                    "OCS Plus ",
+                    /* @__PURE__ */ a3("span", { children: "搭档" })
+                  ] }),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: updateState.newer ? "version-chip available" : "version-chip",
+                      title: versionTitle,
+                      "aria-label": versionTitle,
+                      onClick: () => {
+                        focusUpdateRef.current = true;
+                        go("connect");
+                        if (tab === "connect" && updateCardRef.current) {
+                          focusUpdateRef.current = false;
+                          updateCardRef.current.scrollIntoView({ block: "nearest" });
+                          updateCardRef.current.querySelector("button")?.focus({ preventScroll: true });
+                        }
+                      },
+                      children: updateState.newer ? "有新版" : "v" + companionRelease.current
+                    }
+                  ),
+                  /* @__PURE__ */ a3("span", { class: connectionClass, children: connectionText }),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "theme-chip",
+                      "aria-label": "切换外观主题",
+                      title: themeTitle,
+                      onClick: cycleTheme,
+                      children: /* @__PURE__ */ a3(Icon, { name: themeIcon })
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: "close minimize",
+                      "aria-label": "最小化搭档面板",
+                      title: "最小化",
+                      onClick: () => {
+                        if (headerLogoRef.current) layoutRef.current?.minimize(headerLogoRef.current);
+                        show(false);
+                      },
+                      children: "−"
+                    }
+                  ),
+                  /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      ref: closeRef,
+                      type: "button",
+                      class: "close",
+                      "aria-label": "关闭搭档面板",
+                      title: "关闭面板",
+                      onClick: () => show(false),
+                      children: "×"
+                    }
+                  )
+                ]
+              }
+            ),
+            /* @__PURE__ */ a3(
+              "div",
+              {
+                class: notice?.error ? "notice error" : "notice",
+                role: "status",
+                "aria-live": "polite",
+                hidden: !notice,
+                children: notice?.message || ""
+              }
+            ),
+            /* @__PURE__ */ a3("div", { class: "workspace", children: [
+              /* @__PURE__ */ a3(
+                "nav",
+                {
+                  class: "nav",
+                  "aria-label": "搭档导航",
+                  children: tabs.map(([id, label]) => /* @__PURE__ */ a3(
+                    "button",
+                    {
+                      type: "button",
+                      class: tab === id ? "current" : "",
+                      "aria-current": tab === id ? "page" : void 0,
+                      onClick: () => go(id),
+                      children: [
+                        /* @__PURE__ */ a3(Icon, { name: id }),
+                        label,
+                        id === "log" && waitingCount > 0 && /* @__PURE__ */ a3(
+                          "span",
+                          {
+                            class: "nav-dot",
+                            "aria-hidden": "true"
+                          }
+                        )
+                      ]
+                    },
+                    id
+                  ))
+                }
+              ),
+              /* @__PURE__ */ a3("div", { class: "main-column", children: [
+                showUrgentBanner && /* @__PURE__ */ a3(
+                  "div",
+                  {
+                    class: "urgent-banner",
+                    role: "status",
+                    children: [
+                      /* @__PURE__ */ a3(Icon, { name: "bolt" }),
+                      /* @__PURE__ */ a3("span", { class: "grow", children: [
+                        "有 ",
+                        waitingCount,
+                        " 道题等待人工核对回传"
+                      ] }),
+                      /* @__PURE__ */ a3(
+                        "button",
+                        {
+                          type: "button",
+                          class: "primary compact",
+                          onClick: () => openReview(waitingIds[0]),
+                          children: "立即核对"
+                        }
+                      )
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ a3(
+                  "main",
+                  {
+                    ref: contentRef,
+                    class: "content",
+                    children: [
+                      tab === "connect" && /* @__PURE__ */ a3(
+                        ConnectView,
+                        {
+                          settings,
+                          received,
+                          recordCount: records2.length,
+                          showConfig,
+                          onToggleConfig: setShowConfig,
+                          onUpdateSettings: handleUpdateSettings,
+                          onGo: go,
+                          onAnnounce: announce,
+                          onConfirm: setConfirmState,
+                          update: updateState,
+                          onCheckUpdate: () => {
+                            updateControllerRef.current?.checkVersion(true);
+                          },
+                          onSetAutoUpdate: (enabled) => updateControllerRef.current?.setAuto(enabled),
+                          updateCardRef
+                        }
+                      ),
+                      tab === "models" && /* @__PURE__ */ a3(
+                        ModelsView,
+                        {
+                          settings,
+                          onUpdateSettings: handleUpdateSettings,
+                          onAnnounce: announce,
+                          onConfirm: setConfirmState
+                        }
+                      ),
+                      tab === "strategy" && /* @__PURE__ */ a3(
+                        StrategyView,
+                        {
+                          settings,
+                          onUpdateSettings: handleUpdateSettings,
+                          onAnnounce: announce
+                        }
+                      ),
+                      tab === "search" && /* @__PURE__ */ a3(
+                        SearchView,
+                        {
+                          settings,
+                          draft: searchDraft,
+                          onDraftChange: setSearchDraft,
+                          jobs: jobs2,
+                          onSubmitted: () => {
+                            setActiveRecord("");
+                            setRecordFilter("all");
+                            setSessionFilter("");
+                            go("log");
+                          },
+                          onAnnounce: announce
+                        }
+                      ),
+                      tab === "log" && /* @__PURE__ */ a3(
+                        RecordsView,
+                        {
+                          records: records2,
+                          waitingIds,
+                          activeRecord,
+                          recordFilter,
+                          sessionFilter,
+                          expanded,
+                          jobs: jobs2,
+                          onSelectRecord: setActiveRecord,
+                          onFilterChange: setRecordFilter,
+                          onSessionChange: setSessionFilter,
+                          onToggleExpand: toggleExpand,
+                          onClearExpanded: () => setExpanded(/* @__PURE__ */ new Set()),
+                          onOpenReview: openReview,
+                          onRefreshRecords: refreshRecords,
+                          onGoSearch: () => go("search"),
+                          onAnnounce: announce,
+                          onConfirm: setConfirmState,
+                          onAttachRetryImages: setRetryDialog
+                        }
+                      )
+                    ]
+                  }
+                )
+              ] })
+            ] })
+          ]
+        }
+      ),
+      /* @__PURE__ */ a3("div", { class: "dialogs", children: [
+        /* @__PURE__ */ a3(
+          ConfirmDialog,
+          {
+            state: confirmState,
+            onClose: () => setConfirmState(null)
+          }
+        ),
+        /* @__PURE__ */ a3(
+          ImageRetryDialog,
+          {
+            state: retryDialog,
+            onClose: () => setRetryDialog(null)
+          }
+        )
+      ] })
+    ] });
+  }
+  function mountPanel(jobs2) {
+    const host = document.createElement("div");
+    host.id = "ocs-plus-companion";
+    host.style.cssText = "all:initial;position:static;display:block;";
+    const systemDark = typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)").matches : false;
+    host.dataset.theme = resolveTheme(readTheme(), systemDark);
+    const shadowRoot = host.attachShadow({ mode: "closed" });
     if ("replaceSync" in CSSStyleSheet.prototype) {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(panel_default);
-      root.adoptedStyleSheets = [sheet];
-    } else root.append(el("style", "", panel_default));
-    root.append(launcher, panel);
+      shadowRoot.adoptedStyleSheets = [sheet];
+    } else {
+      const styleElement = document.createElement("style");
+      styleElement.textContent = panel_default;
+      shadowRoot.append(styleElement);
+    }
+    const mountPoint = document.createElement("div");
+    mountPoint.className = "companion-root";
+    shadowRoot.append(mountPoint);
     document.documentElement.append(host);
-    const layout = attachWindowLayout(panel, head, launcher, updateBadge);
-    let tab = "connect";
-    let activeRecord = "";
-    let recordFilter = "all";
-    let sessionFilter = "";
-    const unavailableImages = /* @__PURE__ */ new Set();
-    let tick;
-    let timer;
-    let pending = false;
-    let queuedRefresh = false;
-    let selection = { text: "", images: [] };
-    let type = "unknown";
-    let options = "";
-    let showConfig = false;
-    let expanded = /* @__PURE__ */ new Set();
-    const tabButtons = new Map(
-      tabs.map(([id, label]) => {
-        const link = button(label, "", () => go(id), id);
-        navigation.append(link);
-        return [id, link];
-      })
+    J(
+      /* @__PURE__ */ a3(
+        CompanionApp,
+        {
+          jobs: jobs2,
+          host,
+          shadowRoot
+        }
+      ),
+      mountPoint
     );
-    const views = {
-      models: createModelsView({ refresh, announce }),
-      strategy: createStrategyView({ refresh, announce })
-    };
-    function waitingIds() {
-      return [...waiting].filter(([, until]) => until > Date.now()).sort((a, b) => a[1] - b[1]).map(([id]) => id);
-    }
-    function updateBadge() {
-      const count = waitingIds().length;
-      reviewBadge.hidden = !count;
-      reviewBadge.textContent = String(count);
-      const label = launcher.classList.contains("minimized") ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档";
-      launcher.title = count ? "有 " + count + " 道题可回传，打开最先到期的一题" : newerVersion ? "搭档有新版本 v" + newerVersion : label + "，可拖动";
-      launcher.setAttribute("aria-label", count ? launcher.title : label);
-    }
-    function openReview(id) {
-      activeRecord = id;
-      sessionFilter = "";
-      recordFilter = "live";
-      go("log");
-    }
-    function updateClocks() {
-      const now = Date.now();
-      let expired = false;
-      for (const [id, until] of waiting)
-        if (until <= now) {
-          waiting.delete(id);
-          expired = true;
-        }
-      if (expired) updateBadge();
-      const clocks = !panel.hidden && tab === "log" ? Array.from(content.querySelectorAll("[data-until]")) : [];
-      for (const clock of clocks) {
-        const remaining = Math.max(0, Math.ceil((Number(clock.dataset.until) - now) / 1e3));
-        clock.textContent = remaining + " 秒";
-        if (!remaining) expired = true;
-      }
-      if (expired && !panel.hidden && tab === "log") refresh();
-      else if (waiting.size || clocks.length) {
-        if (!tick) tick = setInterval(updateClocks, 1e3);
-      } else {
-        clearInterval(tick);
-        tick = void 0;
-      }
-    }
-    function show(open) {
-      panel.hidden = !open;
-      const restoring = open && layout.restore(headerLogo);
-      launcher.hidden = open;
-      launcher.setAttribute("aria-expanded", String(open));
-      layout.reflow();
-      if (open) {
-        if (!restoring || !content.hasChildNodes() || tab === "log") refresh();
-        close.focus();
-      } else launcher.focus();
-    }
-    function go(next) {
-      if (tab !== next) {
-        clearTimeout(timer);
-        notice.hidden = true;
-      }
-      tab = next;
-      content.scrollTop = 0;
-      refresh();
-    }
-    function announce(message, error = false) {
-      clearTimeout(timer);
-      notice.textContent = message;
-      notice.classList.toggle("error", error);
-      notice.hidden = false;
-      timer = setTimeout(
-        () => {
-          notice.hidden = true;
-        },
-        error ? 8500 : 3600
-      );
-    }
-    function updateConnection(settings = readSettings()) {
-      const received = Boolean(lastBridge());
-      connection.textContent = !settings.enabled ? "已暂停" : received ? "已连通" : "待连接";
-      connection.classList.toggle("online", received && settings.enabled);
-      connection.classList.toggle("paused", !settings.enabled);
-    }
-    function refresh() {
-      const settings = readSettings();
-      updateConnection(settings);
-      for (const [id, item] of tabButtons) {
-        item.classList.toggle("current", tab === id);
-        if (tab === id) item.setAttribute("aria-current", "page");
-        else item.removeAttribute("aria-current");
-      }
-      const previousScroll = content.scrollTop;
-      const historyScroll = content.querySelector(".history")?.scrollTop;
-      const view = tab === "connect" ? connectView(settings) : tab === "search" ? searchView(settings) : tab === "log" ? recordsView() : views[tab](settings);
-      content.replaceChildren(view);
-      content.scrollTop = previousScroll;
-      const history = content.querySelector(".history");
-      if (history && historyScroll !== void 0) history.scrollTop = historyScroll;
-      updateClocks();
-    }
-    async function copy(value, success) {
-      try {
-        await copyText(value);
-        announce(success);
-      } catch (error) {
-        announce(errorMessage(error), true);
-      }
-    }
-    function attachRetryImages(count, retry) {
-      const dialog = el("dialog", "image-dialog");
-      dialog.setAttribute("aria-label", "重新附图查题");
-      const submit = button("开始重查", "primary");
-      submit.disabled = true;
-      const files = Array(count).fill(void 0);
-      const message = el("p", "muted");
-      message.setAttribute("role", "status");
-      dialog.append(el("h3", "", "重新附图查题"), el("p", "muted", "按原题图片编号选择文件。"));
-      for (let index = 0; index < count; index++) {
-        const input2 = el("input");
-        input2.type = "file";
-        input2.accept = "image/png,image/jpeg,image/webp,image/gif";
-        dialog.append(field("图片 " + (index + 1), input2));
-        input2.onchange = () => {
-          const file = input2.files?.[0];
-          const oversized = file && file.size > 5e6;
-          files[index] = oversized ? void 0 : file;
-          if (oversized) input2.value = "";
-          message.textContent = oversized ? "每张图片最多 5 MB，请重新选择。" : "";
-          submit.disabled = !files.every(Boolean);
-        };
-      }
-      submit.onclick = async () => {
-        if (!files.every((file) => Boolean(file))) return;
-        submit.disabled = true;
-        try {
-          const data = await Promise.all(files.map(readFileImage));
-          if (!dialog.open) return;
-          retry(data);
-          dialog.close();
-        } catch (error) {
-          message.textContent = errorMessage(error);
-          submit.disabled = false;
-        }
-      };
-      dialog.append(
-        message,
-        el(
-          "div",
-          "actions",
-          submit,
-          button("取消", "quiet", () => dialog.close())
-        )
-      );
-      dialog.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") event.stopPropagation();
-      });
-      dialog.onclose = () => dialog.remove();
-      root.append(dialog);
-      dialog.showModal();
-    }
-    function connectView(settings) {
-      const received = lastBridge();
-      const enabled = modelChoices(settings.providers).length;
-      const paired = Boolean(readSecret());
-      const title = !settings.enabled ? "已暂停接收题目" : received ? "已收到原版 OCS 的题目" : paired ? "等待原版 OCS 发来题目" : "连接原版 OCS";
-      const copyConfig = button(
-        "复制题库配置",
-        "primary",
-        async () => {
-          try {
-            const data = createOCSConfig(pairingSecret(), readSettings().bridgeWaitSeconds);
-            await copyText(data);
-            refresh();
-            announce("已复制，打开原版 OCS 的题库配置并粘贴。");
-          } catch {
-            showConfig = true;
-            refresh();
-            announce("剪贴板不可用，可以手动复制配置。", true);
-          }
-        },
-        "copy"
-      );
-      const show2 = button(showConfig ? "收起配置" : "查看配置", "hero-link", () => {
-        pairingSecret();
-        showConfig = !showConfig;
-        refresh();
-      });
-      show2.setAttribute("aria-expanded", String(showConfig));
-      const art = el("span", "connection-art");
-      art.setAttribute("aria-hidden", "true");
-      const hero = el(
-        "section",
-        "hero",
-        art,
-        el("h2", "", title),
-        el(
-          "p",
-          "",
-          received ? `上次接收题目于 ${timeFormat.format(received)}。` : "把搭档添加到原版题库，就能在课程页调用自己的模型。"
-        ),
-        el("div", "actions", copyConfig, show2)
-      );
-      if (showConfig) {
-        const config = area(createOCSConfig(pairingSecret(), settings.bridgeWaitSeconds), "", 5);
-        config.readOnly = true;
-        config.spellcheck = false;
-        config.className = "code";
-        config.onclick = () => config.select();
-        hero.append(field("本机题库配置", config, "配置含本机配对数据，请在自己的脚本里使用。"));
-      }
-      const toggle = check("接收原版 OCS 的题目", settings.enabled);
-      toggle.control.onchange = () => {
-        updateSettings((current) => ({ ...current, enabled: toggle.control.checked }));
-        refresh();
-      };
-      const wait = numberInput(settings.bridgeWaitSeconds, 10, 180);
-      wait.required = true;
-      wait.onchange = () => {
-        if (!wait.reportValidity() || !Number.isInteger(wait.valueAsNumber)) return;
-        updateSettings((current) => ({ ...current, bridgeWaitSeconds: wait.valueAsNumber }));
-        if (showConfig) refresh();
-      };
-      const setupStep = (done, name, hint, action) => el("li", done ? "complete" : "", el("div", "grow", el("strong", "", name), el("p", "muted", hint)), action);
-      return el(
-        "div",
-        "stack",
-        hero,
-        el(
-          "section",
-          "card setup-card",
-          el("h3", "", "接入步骤"),
-          el(
-            "ol",
-            "steps",
-            setupStep(
-              enabled > 0,
-              "设置模型",
-              enabled ? `已启用 ${enabled} 个模型。` : "添加提供商并启用至少一个模型。",
-              button(enabled ? "管理模型" : "添加模型", "secondary compact", () => go("models"))
-            ),
-            setupStep(Boolean(received), "导入题库配置", "在原版「通用 → 全局设置 → 题库配置」粘贴并保存。"),
-            setupStep(
-              Boolean(received),
-              "从原版试查一道题",
-              "进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。",
-              received ? button("查看记录", "quiet compact", () => go("log")) : void 0
-            )
-          )
-        ),
-        el(
-          "section",
-          "card receiver",
-          toggle.view,
-          field(
-            "备用搜题时限（秒）",
-            wait,
-            "脚本管理器隔离原版设定时使用。默认 120 秒。若改过原版「搜题最大耗时」，在此填相同的秒数后重新复制题库配置。"
-          ),
-          el(
-            "details",
-            "help",
-            el("summary", "", "为什么原版显示“连接失败”？"),
-            el("p", "muted", "原版会用 HTTP 探测题库。搭档通过浏览器接收题目，请以实际搜题记录为准。")
-          )
-        ),
-        updateSection
-      );
-    }
-    function searchView(settings) {
-      const title = area(selection.text, "输入题干，或读取网页划选", 4);
-      title.oninput = () => {
-        selection.text = title.value;
-      };
-      const optionText = area(options, "每行一个选项", 3);
-      optionText.oninput = () => {
-        options = optionText.value;
-      };
-      const questionType = select(types, type);
-      questionType.onchange = () => {
-        type = questionType.value;
-      };
-      const pick = button(
-        "读取网页划选",
-        "tool-button",
-        () => {
-          const found = selectedText();
-          if (!found) {
-            announce("请先在网页中划选题目文字或图片。", true);
-            return;
-          }
-          selection = found;
-          refresh();
-        },
-        "selection"
-      );
-      pick.addEventListener("pointerdown", (event) => event.preventDefault());
-      const images = el("div", "previews");
-      for (const image of selection.images) {
-        const preview = el("img");
-        preview.src = image.url;
-        preview.alt = image.marker;
-        preview.referrerPolicy = "no-referrer";
-        const remove = button("移除", "quiet", () => {
-          selection.images = selection.images.filter((item) => item.marker !== image.marker);
-          selection.text = selection.text.split(image.marker).join("");
-          options = options.split(image.marker).join("");
-          refresh();
-        });
-        remove.setAttribute("aria-label", `移除 ${image.marker}`);
-        images.append(el("div", "preview", preview, remove));
-      }
-      const file = el("input");
-      file.type = "file";
-      file.accept = "image/png,image/jpeg,image/webp,image/gif";
-      file.multiple = true;
-      file.hidden = true;
-      file.onchange = async () => {
-        const files = Array.from(file.files || []);
-        if (files.length + selection.images.length > imageLimit || files.some((item) => item.size > 5e6)) {
-          announce("每题最多 8 张，每个上传文件最多 5 MB。", true);
-          file.value = "";
-          return;
-        }
-        try {
-          for (const image of files) {
-            const url = await readFileImage(image);
-            const number = Math.max(0, ...selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]))) + 1;
-            const marker = `[图片${number}]`;
-            selection.images.push({ marker, url });
-            selection.text += (selection.text ? " " : "") + marker;
-          }
-          refresh();
-        } catch (error) {
-          announce(errorMessage(error), true);
-        }
-      };
-      const search = button(pending ? "正在准备…" : "开始搜题", "primary", void 0, "search");
-      search.type = "submit";
-      search.disabled = pending;
-      const form = el(
-        "form",
-        "search-form",
-        el(
-          "div",
-          "composer",
-          field("题目", title),
-          images,
-          el(
-            "div",
-            "composer-tools",
-            pick,
-            button("添加图片", "tool-button", () => file.click(), "image"),
-            file
-          )
-        ),
-        el("div", "card search-options", field("题型", questionType), field("选项（可选）", optionText)),
-        selection.images.length > 0 && !settings.imageInput && el("p", "muted", "请在策略中允许题目图片。"),
-        el(
-          "div",
-          "actions form-actions",
-          search,
-          button("清空", "quiet", () => {
-            selection = { text: "", images: [] };
-            options = "";
-            refresh();
-          })
-        )
-      );
-      form.onsubmit = async (event) => {
-        event.preventDefault();
-        if (pending) return;
-        if (!selection.text.trim()) {
-          announce("请输入题目或选择图片。", true);
-          return;
-        }
-        pending = search.disabled = true;
-        search.textContent = "正在准备…";
-        try {
-          const question = await prepareManualQuestion(selection, type, options, settings.imageInput);
-          const finished = jobs2.manual(question);
-          activeRecord = "";
-          recordFilter = "all";
-          sessionFilter = "";
-          go("log");
-          await finished;
-        } catch (error) {
-          announce(errorMessage(error), true);
-        } finally {
-          pending = false;
-          if (tab === "search") refresh();
-        }
-      };
-      return el("div", "stack", pageHeading("手动搜题", "粘贴题干，或从课程页面划选文字和图片。"), form);
-    }
-    function disclosure(key2, label, body, className = "") {
-      const details = el("details", className, el("summary", "", label), body);
-      details.open = expanded.has(key2);
-      details.ontoggle = () => {
-        if (!details.isConnected) return;
-        if (details.open) expanded.add(key2);
-        else expanded.delete(key2);
-      };
-      return details;
-    }
-    function candidateView(record, entry, index) {
-      const items = el(
-        "div",
-        "candidate",
-        el(
-          "div",
-          "spread",
-          el("strong", "grow", entry.name),
-          entry.answer && badge(entry.answer.length <= 22 ? entry.answer : "已作答", "violet")
-        ),
-        entry.answer && entry.answer.length > 22 && el("p", "answer-text", entry.answer),
-        entry.error && el("p", "muted", entry.error)
-      );
-      const stats = [
-        entry.duration !== void 0 ? `${(entry.duration / 1e3).toFixed(1)} 秒` : "",
-        entry.tokens !== void 0 ? `${entry.tokens} token` : ""
-      ].filter(Boolean).join(" · ");
-      if (stats) items.append(el("small", "muted", stats));
-      const web = entry.webSearch;
-      if (web) {
-        const status = web.status === "used" ? "已联网" : web.status === "failed" ? "联网失败" : "本次未联网";
-        const counts = [
-          web.searches ? `搜索 ${web.searches} 次` : "",
-          web.pages ? `阅读 ${web.pages} 页` : "",
-          web.imageSearches ? `搜图 ${web.imageSearches} 次` : ""
-        ].filter(Boolean).join(" · ");
-        items.append(
-          el(
-            "div",
-            "web-status",
-            badge(status, web.status === "used" ? "positive" : web.status === "failed" ? "error" : ""),
-            counts && el("small", "muted", counts)
-          )
-        );
-        if (web.sources.length) {
-          const list = el("ul", "web-sources");
-          for (const source of web.sources) {
-            const link = el("a", "", source.title);
-            link.href = source.url;
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            list.append(
-              el(
-                "li",
-                "",
-                link,
-                el("small", "muted", `${new URL(source.url).host} · ${source.cited ? "模型引用" : "检索到"}`)
-              )
-            );
-          }
-          items.append(disclosure(`sources:${record.id}:${index}`, `查看 ${web.sources.length} 个来源`, list));
-        }
-      }
-      if (entry.reasoning) {
-        items.append(disclosure(`reasoning:${record.id}:${index}`, "模型思考", el("p", "answer-text", entry.reasoning)));
-      }
-      if (entry.answer)
-        items.append(
-          el(
-            "div",
-            "actions",
-            button("复制候选", "quiet", () => copy(entry.answer, "已复制候选答案。")),
-            canAdopt(record) && Boolean(entry.handoff) && button("采用并回传", "secondary", () => {
-              jobs2.act({ id: record.id, kind: "adopt", candidate: index });
-              activeRecord = waitingIds().find((id) => id !== record.id) || "";
-              if (!activeRecord && recordFilter === "live") recordFilter = "all";
-            })
-          )
-        );
-      return items;
-    }
-    function recordsView() {
-      const records2 = readRecords();
-      const sessions = /* @__PURE__ */ new Map();
-      for (const record of records2) {
-        const id = record.session?.id || "legacy";
-        sessions.set(id, { label: record.session?.label || "较早版本的记录", started: record.started });
-      }
-      if (sessionFilter && !sessions.has(sessionFilter)) sessionFilter = "";
-      const group = sessionFilter ? records2.filter((record) => (record.session?.id || "legacy") === sessionFilter) : records2;
-      const subsets = {
-        all: group,
-        live: group.filter(canAdopt).sort((a, b) => a.reviewUntil - b.reviewUntil),
-        review: group.filter((record) => record.status === "review"),
-        error: group.filter((record) => record.status === "error")
-      };
-      const visible = subsets[recordFilter];
-      const current = visible.find((record) => record.id === activeRecord) || visible[0];
-      const clear = button("清除记录", "quiet", () => {
-        if (confirm("清除搭档中已结束的搜题记录？")) {
-          clearRecords();
-          activeRecord = "";
-          recordFilter = "all";
-          sessionFilter = "";
-          expanded = /* @__PURE__ */ new Set();
-          refresh();
-        }
-      });
-      const view = el("div", "stack", pageHeading("搜题记录", void 0, records2.length ? clear : void 0));
-      if (!records2.length) {
-        view.append(
-          el(
-            "div",
-            "empty",
-            icon("log"),
-            el("h3", "", "还没有搜题记录"),
-            el("p", "muted", "从原版 OCS 查题，或在搭档中发起第一次搜题。"),
-            button("去搜题", "secondary", () => go("search"))
-          )
-        );
-        return view;
-      }
-      const session = select(
-        [
-          ["", "所有作业与页面"],
-          ...Array.from(sessions, ([id, entry]) => [
-            id,
-            entry.label + " · " + sessionTime.format(entry.started)
-          ])
-        ],
-        sessionFilter
-      );
-      session.onchange = () => {
-        sessionFilter = session.value;
-        activeRecord = "";
-        refresh();
-      };
-      const tokens = group.flatMap(
-        (record) => record.candidates.flatMap((entry) => entry.tokens === void 0 ? [] : [entry.tokens])
-      );
-      view.append(
-        field("作业与页面", session),
-        el(
-          "small",
-          "muted session-stats",
-          group.length + " 条查询" + (tokens.length ? " · 模型已报告 " + tokens.reduce((sum, n) => sum + n, 0).toLocaleString("zh-CN") + " token" : "")
-        )
-      );
-      const filters = el("div", "record-filters");
-      const names = { all: "全部", live: "可回传", review: "待核对", error: "未完成" };
-      for (const id of Object.keys(names)) {
-        const filter = button(names[id], "filter", () => {
-          recordFilter = id;
-          content.querySelector(".history")?.scrollTo(0, 0);
-          refresh();
-          content.querySelector('.filter[aria-pressed="true"]')?.focus({ preventScroll: true });
-        });
-        filter.append(el("span", "count", String(subsets[id].length)));
-        filter.setAttribute("aria-pressed", String(id === recordFilter));
-        filters.append(filter);
-      }
-      view.append(filters);
-      if (!current) {
-        view.append(el("div", "empty", icon("log"), el("h3", "", "当前没有" + names[recordFilter] + "的题目")));
-        return view;
-      }
-      const rows = el("div", "history");
-      rows.setAttribute("aria-label", "历史题目");
-      rows.setAttribute("role", "group");
-      for (const record of visible) {
-        const row = button("", `history-row ${current.id === record.id ? "selected" : ""}`, () => {
-          activeRecord = record.id;
-          refresh();
-          content.querySelector(".history-row.selected")?.focus({ preventScroll: true });
-        });
-        row.setAttribute("aria-pressed", String(current.id === record.id));
-        row.append(
-          el("span", "row-dot"),
-          el("span", "ellipsis grow", record.title),
-          badge(statuses[record.status], record.status)
-        );
-        rows.append(row);
-      }
-      const live = current.status === "running" || Boolean(current.reviewUntil && current.reviewUntil > Date.now());
-      const meta = [
-        current.via === "ocs" ? "原版 OCS" : "手动查询",
-        current.site,
-        timeFormat.format(current.started)
-      ].join(" · ");
-      const firstLine = current.title.split("\n", 1)[0];
-      const shortTitle = firstLine.length > 100 ? firstLine.slice(0, 99) + "…" : firstLine;
-      const result = el(
-        "article",
-        "card result",
-        el("div", "spread", el("small", "muted", meta), badge(statuses[current.status], current.status)),
-        el("h3", "answer-text", shortTitle),
-        shortTitle !== current.title && disclosure("question:" + current.id, "查看完整题目", el("p", "answer-text", current.title), "full-question"),
-        el("p", "muted", current.message)
-      );
-      if (current.imageCount) result.append(el("small", "muted", `${current.imageCount} 张题目图片`));
-      if (current.progress && current.status === "running") {
-        const progress = el("progress");
-        progress.max = current.progress.total || 1;
-        progress.value = current.progress.completed;
-        progress.setAttribute("aria-label", "模型答题进度");
-        result.append(progress, el("small", "muted", `已返回 ${progress.value} / ${progress.max}`));
-      }
-      if (current.answer)
-        result.append(
-          el(
-            "div",
-            "answer-box",
-            el("strong", "", "采用的答案"),
-            el("div", "answer-text", current.answer),
-            button("复制答案", "answer-copy", () => copy(current.answer, "答案已复制。"), "copy")
-          )
-        );
-      if (current.vote)
-        result.append(
-          badge(`一致 ${current.vote.count} / ${current.vote.total} · 阈值 ${current.vote.threshold}%`, "violet")
-        );
-      if (current.decision && current.decision !== current.message)
-        result.append(el("p", "muted", "模型采用依据 · " + current.decision));
-      if (live) {
-        const clock = el("strong");
-        clock.dataset.until = String(current.reviewUntil || current.deadline);
-        result.append(el("p", "review-note", current.reviewUntil ? "原版仍在等待，可回传 " : "整题剩余 ", clock));
-      } else if (current.status === "review") {
-        result.append(el("p", "review-note", "本次查询已结束，可查看或复制候选。"));
-      }
-      const actions = el("div", "actions");
-      const next = waitingIds().find((id) => id !== current.id);
-      if (next) actions.append(button("下一道可回传", "secondary", () => openReview(next)));
-      if (live) actions.append(button("跳过本题", "quiet", () => jobs2.act({ id: current.id, kind: "skip" })));
-      if (!live && current.retry) {
-        const resetFilter = () => {
-          activeRecord = "";
-          recordFilter = "all";
-        };
-        const retry = (images) => {
-          resetFilter();
-          jobs2.manual({ ...current.retry, images }, current.session).catch((error) => announce(errorMessage(error), true));
-          refresh();
-        };
-        if (!current.imageCount) actions.append(button("重新查题", "quiet", () => retry()));
-        else {
-          if (!unavailableImages.has(current.id) && jobs2.canRetryImage(current)) {
-            const cached = button("用原图重查", "secondary", async () => {
-              cached.disabled = true;
-              const id = await jobs2.retryImage(current.id);
-              if (id) {
-                resetFilter();
-                activeRecord = id;
-                refresh();
-              } else {
-                unavailableImages.add(current.id);
-                refresh();
-                announce("原图缓存已释放，请按原顺序重新附图。", true);
-              }
-            });
-            actions.append(cached);
-          }
-          actions.append(button("重新附图查题", "quiet", () => attachRetryImages(current.imageCount, retry)));
-        }
-      }
-      if (actions.childElementCount) result.append(actions);
-      if (current.banks.length)
-        result.append(
-          el(
-            "div",
-            "diagnostics",
-            el("h3", "", "题库"),
-            ...current.banks.map(
-              (bank) => el("div", "spread", el("span", "", bank.name), el("span", "muted", bank.status))
-            )
-          )
-        );
-      if (current.candidates.length)
-        result.append(
-          el(
-            "div",
-            "diagnostics",
-            el("h3", "", "模型与候选"),
-            ...current.candidates.map((entry, index) => candidateView(current, entry, index))
-          )
-        );
-      view.append(el("div", "records-layout", rows, result));
-      return view;
-    }
-    root.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && !panel.hidden) show(false);
-    });
-    GM_registerMenuCommand("打开 OCS Plus 搭档", () => show(true));
-    GM_registerMenuCommand("恢复搭档窗口布局", layout.reset);
-    function loadWaiting() {
-      waiting.clear();
-      for (const record of readRecords()) if (canAdopt(record)) waiting.set(record.id, record.reviewUntil);
-      updateBadge();
-      updateClocks();
-    }
-    GM_addValueChangeListener(logChanged, (_key, _old, change) => {
-      if (change?.id) {
-        if (change.until > Date.now()) waiting.set(change.id, change.until);
-        else waiting.delete(change.id);
-        updateBadge();
-        if (waiting.size && !tick) tick = setInterval(updateClocks, 1e3);
-      } else loadWaiting();
-      if (queuedRefresh || panel.hidden || tab !== "log") return;
-      queuedRefresh = true;
-      requestAnimationFrame(() => {
-        queuedRefresh = false;
-        if (!panel.hidden && tab === "log") refresh();
-      });
-    });
-    GM_addValueChangeListener(lastBridgeKey, () => {
-      if (!panel.hidden && tab === "connect" && !showConfig) refresh();
-      else updateConnection();
-    });
-    GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
-      if (remote) updateConnection();
-    });
-    loadWaiting();
-    updateConnection();
   }
 
   // packages/companion/src/index.ts
