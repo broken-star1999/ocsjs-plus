@@ -11,9 +11,26 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = ''
 type Icon = 'connect' | 'models' | 'strategy' | 'search' | 'log' | 'copy' | 'window' | 'image' | 'selection' | 'plus';
 
 export function icon(name: Icon) {
-	const mark = el('span', 'glyph glyph-' + name);
-	mark.setAttribute('aria-hidden', 'true');
-	return mark;
+	const ns = 'http://www.w3.org/2000/svg';
+	const svg = document.createElementNS(ns, 'svg');
+	svg.setAttribute('class', 'glyph glyph-' + name);
+	svg.setAttribute('viewBox', '0 0 24 24');
+	svg.setAttribute('aria-hidden', 'true');
+	if (name === 'window') {
+		const rect = document.createElementNS(ns, 'rect');
+		rect.setAttribute('x', '3');
+		rect.setAttribute('y', '4.5');
+		rect.setAttribute('width', '18');
+		rect.setAttribute('height', '15');
+		rect.setAttribute('rx', '2.5');
+		const line = document.createElementNS(ns, 'line');
+		line.setAttribute('x1', '3');
+		line.setAttribute('y1', '9.5');
+		line.setAttribute('x2', '21');
+		line.setAttribute('y2', '9.5');
+		svg.append(rect, line);
+	}
+	return svg;
 }
 
 export function button(text: string, className = '', action?: (event: MouseEvent) => void, symbol?: Icon) {

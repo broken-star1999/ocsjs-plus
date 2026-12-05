@@ -12,6 +12,11 @@ import { groupedType } from './question-fields';
 export const logChanged = 'companion.records.changed';
 const recordPrefix = 'companion.record:';
 const actionKey = 'companion.record-action';
+const adoptionKey = 'companion.record-adopted';
+const MAX_RECORDS_PER_SESSION = 100;
+const MAX_TOTAL_RECORDS = 250;
+const actionBufferSize = 32;
+const adoptionWaitMs = 600;
 export const lastBridgeKey = 'companion.last-bridge';
 
 export interface Candidate {
@@ -53,6 +58,25 @@ type JobAction =
 	| { id: string; kind: 'skip' }
 	| { id: string; kind: 'adopt'; candidate: number }
 	| { id: string; kind: 'retry-image'; next: string; expires: number };
+
+interface ActionEnvelope {
+	nonce: string;
+	action: JobAction;
+}
+
+interface ActionMessage extends ActionEnvelope {
+	recent?: ActionEnvelope[];
+}
+
+interface AdoptionReceipt {
+	id: string;
+	expires: number;
+}
+
+function actionsIn(message: ActionMessage | undefined): ActionEnvelope[] {
+	if (!message) return [];
+	return message.recent ?? [{ nonce: message.nonce, action: message.action }];
+}
 
 export function canAdopt(record: JobRecord) {
 	return record.status === 'review' && Number(record.reviewUntil) > Date.now() && record.deadline > Date.now();
@@ -126,6 +150,7 @@ function setDetails(record: JobRecord, question: Question, info: SearchInformati
 export function createJobs() {
 	const active = new Map<string, { stop: AbortController; adopt?: (choice: number) => void }>();
 	const images = createImageCache();
+	const seenActions = new Set<string>();
 	const onAction = (action: JobAction) => {
 		if (action.kind === 'retry-image') {
 			const question = images.get(action.id);
@@ -138,32 +163,61 @@ export function createJobs() {
 		if (action.kind === 'skip') job?.stop.abort('skip');
 		else job?.adopt?.(action.candidate);
 	};
-	GM_addValueChangeListener(actionKey, (_key, _previous, request, remote) => {
-		if (remote && request?.action) onAction(request.action);
+	function acceptAction({ nonce, action }: ActionEnvelope) {
+		if (!action || seenActions.has(nonce)) return;
+		seenActions.add(nonce);
+		if (seenActions.size > 4 * actionBufferSize) {
+			const oldest = seenActions.values().next();
+			if (!oldest.done) seenActions.delete(oldest.value);
+		}
+		onAction(action);
+	}
+	GM_addValueChangeListener(actionKey, (_key, _previous, request: ActionMessage | undefined, remote) => {
+		if (remote) actionsIn(request).forEach(acceptAction);
 	});
-	const save = (record: JobRecord) => {
+	const save = (record: JobRecord, pruneHistory = false) => {
 		GM_setValue(recordPrefix + record.id, record);
+		if (pruneHistory) trimHistory();
 		notify(record);
 	};
 
 	function act(action: JobAction) {
-		onAction(action);
-		GM_setValue(actionKey, { nonce: crypto.randomUUID(), action });
+		const envelope = { nonce: crypto.randomUUID(), action };
+		acceptAction(envelope);
+		const previous = GM_getValue<ActionMessage | undefined>(actionKey, undefined);
+		const recent = [...actionsIn(previous).slice(1 - actionBufferSize), envelope];
+		// Keep the top-level action for listeners from older versions.
+		GM_setValue(actionKey, { ...envelope, recent });
 	}
 
-	let lastSession = '';
-	function trimHistory(session: RecordSession) {
-		if (lastSession === session.id) return;
-		lastSession = session.id;
+	function trimHistory() {
 		const records = readRecords();
 		const group = (record: JobRecord) => record.session?.id || 'legacy';
-		const keep = new Set([...new Set(records.map(group))].slice(0, 5));
-		for (const record of records) if (record.status === 'running' || canAdopt(record)) keep.add(group(record));
-		for (const record of records)
-			if (!keep.has(group(record))) {
+		const sessions = new Set([...new Set(records.map(group))].slice(0, 5));
+		const protectedIds = new Set<string>();
+		const counts = new Map<string, number>();
+		for (const record of records) {
+			if (record.status === 'running' || canAdopt(record)) {
+				const session = group(record);
+				sessions.add(session);
+				protectedIds.add(record.id);
+				counts.set(session, (counts.get(session) ?? 0) + 1);
+			}
+		}
+
+		let total = protectedIds.size;
+		for (const record of records) {
+			if (protectedIds.has(record.id)) continue;
+			const session = group(record);
+			const count = counts.get(session) ?? 0;
+			if (sessions.has(session) && count < MAX_RECORDS_PER_SESSION && total < MAX_TOTAL_RECORDS) {
+				counts.set(session, count + 1);
+				total++;
+			} else {
 				GM_deleteValue(recordPrefix + record.id);
 				images.remove(record.id);
 			}
+		}
 	}
 
 	async function run(
@@ -208,14 +262,13 @@ export function createJobs() {
 		if (active.size >= 16) {
 			record.status = 'error';
 			record.message = '同时查询的题目过多，请降低原版 OCS 的答题线程数。';
-			save(record);
+			save(record, true);
 			return { error: record.message };
 		}
 		active.set(id, job);
 		const timeout = setTimeout(() => stop.abort('timeout'), Math.max(0, deadline - started));
 		try {
-			save(record);
-			trimHistory(session);
+			save(record, true);
 			const info = await lookup(
 				settings,
 				{
@@ -262,7 +315,6 @@ export function createJobs() {
 			const holdUntil = Math.min(Date.now() + settings.reviewSeconds * 1000, deadline - 500);
 			if (via === 'ocs' && holdUntil > Date.now() && record.candidates.some((entry) => entry.handoff)) {
 				record.reviewUntil = holdUntil;
-				save(record);
 				const adopted = await new Promise<string | undefined>((resolve) => {
 					const finish = (answer?: string) => {
 						clearTimeout(timer);
@@ -277,12 +329,20 @@ export function createJobs() {
 						const answer = record.candidates[choice]?.handoff;
 						if (answer && holdUntil > Date.now()) finish(answer);
 					};
+					save(record);
 				});
 				if (stop.signal.aborted) throw new Error('已停止搜题。');
 				if (adopted) {
 					record.status = 'done';
 					record.message = '已将你选择的答案回传给原版 OCS';
-					return deliver(adopted);
+					const result = deliver(adopted);
+					const now = Date.now();
+					const receipts = GM_getValue<AdoptionReceipt[]>(adoptionKey, [])
+						.filter(({ expires }) => expires > now)
+						.slice(1 - actionBufferSize);
+					// A review record can become eligible for immediate pruning as soon as it is done.
+					GM_setValue(adoptionKey, [...receipts, { id, expires: now + 2 * adoptionWaitMs }]);
+					return result;
 				}
 			}
 			return { error: record.message };
@@ -301,7 +361,7 @@ export function createJobs() {
 			record.reviewUntil = undefined;
 			clearTimeout(timeout);
 			active.delete(id);
-			save(record);
+			save(record, true);
 		}
 	}
 
@@ -315,6 +375,27 @@ export function createJobs() {
 		},
 		canRetryImage(record: JobRecord) {
 			return record.imagePage === pageId() && Number(record.imageRetryUntil) > Date.now();
+		},
+		async adopt(id: string, candidate: number): Promise<'sent' | 'expired'> {
+			const key = recordPrefix + id;
+			const record = GM_getValue<JobRecord | undefined>(key, undefined);
+			if (!record || !canAdopt(record)) return 'expired';
+			const until = Date.now() + adoptionWaitMs;
+			act({ id, kind: 'adopt', candidate });
+			for (;;) {
+				const current = GM_getValue<JobRecord | undefined>(key, undefined);
+				if (current?.status === 'done') return 'sent';
+				if (
+					!current &&
+					GM_getValue<AdoptionReceipt[]>(adoptionKey, []).some(
+						(receipt) => receipt.id === id && receipt.expires > Date.now()
+					)
+				)
+					return 'sent';
+				const remaining = until - Date.now();
+				if (current?.status !== 'review' || !current.reviewUntil || remaining <= 0) return 'expired';
+				await new Promise((resolve) => setTimeout(resolve, Math.min(30, remaining)));
+			}
 		},
 		async retryImage(id: string) {
 			const next = crypto.randomUUID();
