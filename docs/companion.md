@@ -10,7 +10,7 @@
 
 搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
 
-**升级到 0.1.9** 时，模型、配对和已有记录会继续使用。在搭档的 **接入** 重新复制题库配置，替换原版里已有的搭档题库条目，即可使用新版的整题时限设置。[搭档 0.1.9 发布说明](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.1.9)
+**升级到 0.2.0** 时，模型、配对和已有记录会继续使用。新版重构了面板架构，支持跟随系统 / 浅色 / 深色外观切换、顶部待核对提醒与候选票型汇总（支持数字键快捷回传）、策略执行计划摘要、`Ctrl+V` 直接贴图，以及配对密钥重置与历史记录上限控制。[搭档 0.2.0 发布说明](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.0)
 
 1. 在油猴或脚本猫里安装 `ocs-plus-companion.user.js`，保留已安装的官方 OCS。使用独立的搭档时，停用整合版 OCS Plus，避免两个答题脚本同时运行。
 2. 刷新 HTTPS 课程页。打开左下角的 **搭档 → 模型**。首次使用直接选择提供商，以后点 **添加提供商** 可接入其他接口。填写接口和密钥，点击 **保存并读取模型**。从列表添加模型，或用 **手动添加模型** 输入模型 ID。用模型行里的 **测试** 可以验证接口。

@@ -267,6 +267,7 @@ textarea {
 	border-radius: 8px;
 	background: var(--input-bg);
 	color: var(--ink);
+	color-scheme: inherit;
 	transition: border-color 0.14s ease, box-shadow 0.14s ease;
 }
 input:not([type='checkbox']):focus,
@@ -283,11 +284,30 @@ textarea {
 	opacity: 1;
 }
 input[type='checkbox'] {
+	appearance: none;
+	display: inline-grid;
+	place-items: center;
 	width: 17px;
 	height: 17px;
 	margin: 0;
-	accent-color: var(--accent);
+	border: 1.5px solid var(--input-border);
+	border-radius: 5px;
+	background: var(--input-bg);
+	cursor: pointer;
 	flex: none;
+	transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+input[type='checkbox']:checked {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+input[type='checkbox']:checked::after {
+	content: '';
+	width: 9px;
+	height: 5px;
+	border-left: 2px solid #ffffff;
+	border-bottom: 2px solid #ffffff;
+	transform: rotate(-45deg) translate(1px, -1px);
 }
 progress {
 	display: block;
@@ -1274,9 +1294,11 @@ button > .glyph {
 }
 .receiver > .check input {
 	appearance: none;
+	display: block;
 	cursor: pointer;
 	width: 34px;
 	height: 20px;
+	border: 0;
 	background: var(--switch-off);
 	border-radius: 12px;
 	padding: 3px;
@@ -1287,13 +1309,17 @@ button > .glyph {
 	display: block;
 	width: 14px;
 	height: 14px;
+	border: 0;
 	border-radius: 50%;
 	background: var(--switch-knob);
+	transform: none;
 }
 .receiver > .check input:checked {
 	background: var(--accent);
 }
 .receiver > .check input:checked::after {
+	border: 0;
+	transform: none;
 	margin-left: auto;
 }
 .editor {
@@ -1942,9 +1968,11 @@ button > .glyph {
 	}
 }
 @media (forced-colors: active) {
+	input[type='checkbox'],
 	.receiver > .check input {
 		appearance: auto;
 	}
+	input[type='checkbox']::after,
 	.receiver > .check input::after {
 		display: none;
 	}
