@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { createOCSConfig } from '../bridge';
-import { pairingSecret, readSecret, rotatePairingSecret, Settings } from '../settings';
+import { pairingSecret, readSecret, readSettings, rotatePairingSecret, Settings } from '../settings';
 import type { UpdateState } from '../updates';
 import { copyText } from '../ui';
 import { Badge, CheckField, ConfirmState, Field, Icon } from '../components/primitives';
@@ -68,7 +68,7 @@ export function ConnectView({
 
 	const handleCopyConfig = async () => {
 		try {
-			const data = createOCSConfig(ensureSecret(), settings.bridgeWaitSeconds);
+			const data = createOCSConfig(ensureSecret(), readSettings().bridgeWaitSeconds);
 			await copyText(data);
 			onAnnounce('已复制，打开原版 OCS 的题库配置并粘贴。');
 		} catch {
