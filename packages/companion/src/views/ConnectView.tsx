@@ -12,6 +12,7 @@ const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '
 export interface ConnectViewProps {
 	settings: Settings;
 	received: number;
+	recordCount: number;
 	showConfig: boolean;
 	onToggleConfig: (next: boolean) => void;
 	onUpdateSettings: (change: (current: Settings) => Settings) => void;
@@ -27,6 +28,7 @@ export interface ConnectViewProps {
 export function ConnectView({
 	settings,
 	received,
+	recordCount,
 	showConfig,
 	onToggleConfig,
 	onUpdateSettings,
@@ -47,9 +49,10 @@ export function ConnectView({
 
 	const enabledModels = modelChoices(settings.providers).length;
 	const paired = Boolean(secret);
+	const connected = Boolean(received);
 	const title = !settings.enabled
 		? '已暂停接收题目'
-		: received
+		: connected
 		? '已收到原版 OCS 的题目'
 		: paired
 		? '等待原版 OCS 发来题目'
@@ -88,19 +91,76 @@ export function ConnectView({
 		});
 	};
 
+	const setupSteps = (
+		<ol class="steps">
+			<li class={enabledModels > 0 ? 'complete' : ''}>
+				<div class="grow">
+					<strong>设置模型</strong>
+					<p class="muted">{enabledModels ? `已启用 ${enabledModels} 个模型。` : '添加提供商并启用至少一个模型。'}</p>
+				</div>
+				<button
+					type="button"
+					class="secondary compact"
+					onClick={() => onGo('models')}
+				>
+					{enabledModels ? '管理模型' : '添加模型'}
+				</button>
+			</li>
+			<li class={connected ? 'complete' : ''}>
+				<div class="grow">
+					<strong>导入题库配置</strong>
+					<p class="muted">在原版「通用 → 全局设置 → 题库配置」粘贴并保存。</p>
+				</div>
+			</li>
+			<li class={connected ? 'complete' : ''}>
+				<div class="grow">
+					<strong>从原版试查一道题</strong>
+					<p class="muted">进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。</p>
+				</div>
+				{connected && (
+					<button
+						type="button"
+						class="quiet compact"
+						onClick={() => onGo('log')}
+					>
+						查看记录
+					</button>
+				)}
+			</li>
+		</ol>
+	);
+
 	return (
 		<div class="stack">
-			<section class="hero">
+			<section class={connected ? 'hero hero-compact' : 'hero'}>
 				<span
 					class="connection-art"
 					aria-hidden="true"
 				/>
 				<h2>{title}</h2>
 				<p>
-					{received
+					{connected
 						? `上次接收题目于 ${timeFormat.format(received)}。`
 						: '把搭档添加到原版题库，就能在课程页调用自己的模型。'}
 				</p>
+				{connected && (
+					<div class="hero-metrics">
+						<button
+							type="button"
+							class="metric-chip"
+							onClick={() => onGo('models')}
+						>
+							已启用 {enabledModels} 个模型
+						</button>
+						<button
+							type="button"
+							class="metric-chip"
+							onClick={() => onGo('log')}
+						>
+							已记录 {recordCount} 条查题
+						</button>
+					</div>
+				)}
 				<div class="actions">
 					<button
 						type="button"
@@ -149,47 +209,20 @@ export function ConnectView({
 				)}
 			</section>
 
-			<section class="card setup-card">
-				<h3>接入步骤</h3>
-				<ol class="steps">
-					<li class={enabledModels > 0 ? 'complete' : ''}>
-						<div class="grow">
-							<strong>设置模型</strong>
-							<p class="muted">
-								{enabledModels ? `已启用 ${enabledModels} 个模型。` : '添加提供商并启用至少一个模型。'}
-							</p>
-						</div>
-						<button
-							type="button"
-							class="secondary compact"
-							onClick={() => onGo('models')}
-						>
-							{enabledModels ? '管理模型' : '添加模型'}
-						</button>
-					</li>
-					<li class={received ? 'complete' : ''}>
-						<div class="grow">
-							<strong>导入题库配置</strong>
-							<p class="muted">在原版「通用 → 全局设置 → 题库配置」粘贴并保存。</p>
-						</div>
-					</li>
-					<li class={received ? 'complete' : ''}>
-						<div class="grow">
-							<strong>从原版试查一道题</strong>
-							<p class="muted">进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。</p>
-						</div>
-						{Boolean(received) && (
-							<button
-								type="button"
-								class="quiet compact"
-								onClick={() => onGo('log')}
-							>
-								查看记录
-							</button>
-						)}
-					</li>
-				</ol>
-			</section>
+			{connected ? (
+				<details class="card setup-card setup-collapsed">
+					<summary>
+						<Icon name="check" />
+						<span class="grow">已完成接入，展开查看接入步骤</span>
+					</summary>
+					{setupSteps}
+				</details>
+			) : (
+				<section class="card setup-card">
+					<h3>接入步骤</h3>
+					{setupSteps}
+				</section>
+			)}
 
 			<section class="card receiver">
 				<CheckField

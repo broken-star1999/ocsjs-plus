@@ -12,14 +12,248 @@ export type IconName =
 	| 'window'
 	| 'image'
 	| 'selection'
-	| 'plus';
+	| 'plus'
+	| 'sun'
+	| 'moon'
+	| 'monitor'
+	| 'bolt'
+	| 'alert'
+	| 'check';
 
 export function Icon({ name }: { name: IconName }) {
 	return (
-		<span
+		<svg
 			class={`glyph glyph-${name}`}
+			viewBox="0 0 24 24"
 			aria-hidden="true"
-		/>
+		>
+			{name === 'connect' && (
+				<>
+					<path d="M10 13a5 5 0 0 0 7.54.54l2.92-2.92a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+					<path d="M14 11a5 5 0 0 0-7.54-.54l-2.92 2.92a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+				</>
+			)}
+			{name === 'models' && (
+				<>
+					<rect
+						x="3.5"
+						y="3.5"
+						width="7"
+						height="7"
+						rx="1.8"
+					/>
+					<rect
+						x="13.5"
+						y="3.5"
+						width="7"
+						height="7"
+						rx="1.8"
+					/>
+					<rect
+						x="3.5"
+						y="13.5"
+						width="7"
+						height="7"
+						rx="1.8"
+					/>
+					<rect
+						x="13.5"
+						y="13.5"
+						width="7"
+						height="7"
+						rx="1.8"
+					/>
+				</>
+			)}
+			{name === 'strategy' && (
+				<>
+					<line
+						x1="4"
+						y1="7"
+						x2="20"
+						y2="7"
+					/>
+					<line
+						x1="4"
+						y1="17"
+						x2="20"
+						y2="17"
+					/>
+					<circle
+						cx="9"
+						cy="7"
+						r="2.5"
+						fill="var(--surface, #fff)"
+					/>
+					<circle
+						cx="15"
+						cy="17"
+						r="2.5"
+						fill="var(--surface, #fff)"
+					/>
+				</>
+			)}
+			{name === 'search' && (
+				<>
+					<circle
+						cx="11"
+						cy="11"
+						r="6.5"
+					/>
+					<path d="M20 20l-4.2-4.2" />
+				</>
+			)}
+			{name === 'log' && (
+				<>
+					<rect
+						x="5"
+						y="3.5"
+						width="14"
+						height="17"
+						rx="2.5"
+					/>
+					<line
+						x1="9"
+						y1="9"
+						x2="15"
+						y2="9"
+					/>
+					<line
+						x1="9"
+						y1="13"
+						x2="15"
+						y2="13"
+					/>
+					<line
+						x1="9"
+						y1="17"
+						x2="12.5"
+						y2="17"
+					/>
+				</>
+			)}
+			{name === 'copy' && (
+				<>
+					<rect
+						x="9"
+						y="9"
+						width="11"
+						height="11"
+						rx="2"
+					/>
+					<path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" />
+				</>
+			)}
+			{name === 'window' && (
+				<>
+					<rect
+						x="3"
+						y="4.5"
+						width="18"
+						height="15"
+						rx="2.5"
+					/>
+					<line
+						x1="3"
+						y1="9.5"
+						x2="21"
+						y2="9.5"
+					/>
+				</>
+			)}
+			{name === 'image' && (
+				<>
+					<rect
+						x="3"
+						y="4.5"
+						width="18"
+						height="15"
+						rx="2.5"
+					/>
+					<circle
+						cx="9"
+						cy="10"
+						r="1.6"
+					/>
+					<path d="M21 16.5l-4.8-4.8a1.2 1.2 0 0 0-1.7 0L7 19.5" />
+				</>
+			)}
+			{name === 'selection' && (
+				<>
+					<path d="M5 3H3v2M19 3h2v2M5 21H3v-2M10 3h4M3 10v4" />
+					<path d="M13 13l7 2.8-3.1 1.1-1.1 3.1L13 13z" />
+				</>
+			)}
+			{name === 'plus' && <path d="M12 5v14M5 12h14" />}
+			{name === 'sun' && (
+				<>
+					<circle
+						cx="12"
+						cy="12"
+						r="4"
+					/>
+					<path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+				</>
+			)}
+			{name === 'moon' && <path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.6 6.6 0 0 0 9.7 9.7z" />}
+			{name === 'monitor' && (
+				<>
+					<rect
+						x="3"
+						y="4.5"
+						width="18"
+						height="12"
+						rx="2"
+					/>
+					<path d="M8.5 20h7M12 16.5V20" />
+				</>
+			)}
+			{name === 'bolt' && <path d="M13 2.5L4.5 13.5H12L11 21.5L19.5 10.5H12L13 2.5z" />}
+			{name === 'alert' && (
+				<>
+					<circle
+						cx="12"
+						cy="12"
+						r="9"
+					/>
+					<line
+						x1="12"
+						y1="8"
+						x2="12"
+						y2="12.5"
+					/>
+					<circle
+						cx="12"
+						cy="16"
+						r="0.8"
+						fill="currentColor"
+					/>
+				</>
+			)}
+			{name === 'check' && <path d="M5 12.5l4.5 4.5 9.5-10" />}
+		</svg>
+	);
+}
+
+export function LogoMark() {
+	return (
+		<svg
+			class="logo-svg"
+			viewBox="0 0 32 32"
+			aria-hidden="true"
+		>
+			<circle
+				cx="12.6"
+				cy="16"
+				r="5.4"
+			/>
+			<circle
+				cx="19.4"
+				cy="16"
+				r="5.4"
+				opacity="0.82"
+			/>
+		</svg>
 	);
 }
 

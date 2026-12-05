@@ -15,7 +15,7 @@
 		"prebuild:companion": "tsc -p packages/companion",
 		"build:companion": "node scripts/build-companion.js",
 		"build:all": "npm run build && npm run build:companion",
-		"test:companion": "tsx tests/companion-backend.test.ts && node tests/companion-release.cjs && node tests/companion-browser.cjs",
+		"test:companion": "tsx tests/companion-backend.test.ts && node tests/companion-release.cjs && node tests/companion-ux.cjs && node tests/companion-browser.cjs",
 		"tsc": "pnpm lint && gulp -f ./scripts/tsc.js",
 		"lint": "pnpm format && eslint  ./packages --ext .ts,.tsx,.js,.jsx --fix",
 		"format": "prettier -c ./.prettierrc.json  **/*.ts  **/*.js  **/*.css  --write",

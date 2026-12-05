@@ -237,6 +237,47 @@ export function StrategyView({ settings, onUpdateSettings, onAnnounce }: Strateg
 		summary: '填空和简答先由参与模型分别作答，再交给总结模型核对。'
 	}[settings.subjective];
 
+	const choiceLabel = (key: string) => choices.find(([id]) => id === key)?.[1] || '';
+	const enabledBanks = settings.banks.filter((bank) => bank.enabled);
+	const needsSummary = advanced && (settings.rule.includes('summary') || settings.subjective === 'summary');
+	const hasVisionModel = settings.providers.sources.some((source) =>
+		source.models.some((model) => model.enabled && model.vision)
+	);
+	const planWarnings: string[] = [];
+	if (!advanced && !choiceLabel(settings.providers.selection)) planWarnings.push('尚未选择默认模型。');
+	if (advanced && calls < 2) planWarnings.push('联合答题至少需要 2 次作答。');
+	if (needsSummary && !choiceLabel(settings.summary)) planWarnings.push('当前规则需要总结模型，但尚未指定。');
+	if (advanced && settings.subjective === 'selected' && !choiceLabel(settings.subjectiveModel)) {
+		planWarnings.push('主观题选择了“采用指定模型”，但尚未选择优先模型。');
+	}
+	if (settings.bankFirst && !enabledBanks.length) planWarnings.push('已开启题库优先，但没有已启用的题库。');
+	if (settings.imageInput && !hasVisionModel) planWarnings.push('已允许题目图片，但当前启用模型均未开启图片输入。');
+
+	const planLines: string[] = [];
+	if (settings.bankFirst && enabledBanks.length) {
+		planLines.push(`先按顺序查询 ${enabledBanks.length} 个题库，查不到时再交由模型作答。`);
+	}
+	if (!advanced) {
+		const modelName = choiceLabel(settings.providers.selection);
+		planLines.push(modelName ? `每题请求 ${modelName} 1 次并直接采用结果。` : '普通模式：等待选择默认模型。');
+	} else {
+		const objDesc = settings.rule.includes('confidence')
+			? `${objectiveRules[settings.rule]}（≥ ${settings.threshold}%）`
+			: objectiveRules[settings.rule];
+		const subDesc =
+			settings.subjective === 'selected' && choiceLabel(settings.subjectiveModel)
+				? `采用 ${choiceLabel(settings.subjectiveModel)}`
+				: subjectiveRules[settings.subjective];
+		const summaryExtra = needsSummary ? `，总结最多额外 1 次（总计 ≤ ${calls + 1} 次）` : '';
+		planLines.push(`每题基础并行 ${calls} 次${summaryExtra}。`);
+		planLines.push(`客观题：${objDesc} · 主观题：${subDesc}。`);
+	}
+	planLines.push(
+		settings.reviewSeconds > 0
+			? `遇分歧时最长等待人工选择 ${settings.reviewSeconds} 秒，超时留空。`
+			: '遇分歧时不等待人工选择，直接留空。'
+	);
+
 	const moveBank = (id: string, offset: number) => {
 		onUpdateSettings((current) => {
 			const idx = current.banks.findIndex((item) => item.id === id);
@@ -648,6 +689,40 @@ export function StrategyView({ settings, onUpdateSettings, onAnnounce }: Strateg
 					/>
 				</Field>
 			</div>
+
+			<section
+				class="card plan-card"
+				aria-label="当前执行计划"
+			>
+				<div class="spread">
+					<h3>当前执行计划</h3>
+					<Badge
+						text={planWarnings.length ? `${planWarnings.length} 项待完善` : '配置就绪'}
+						state={planWarnings.length ? 'review' : 'positive'}
+					/>
+				</div>
+				<ul class="plan-list">
+					{planLines.map((line, index) => (
+						<li key={index}>{line}</li>
+					))}
+				</ul>
+				{planWarnings.length > 0 && (
+					<div
+						class="plan-warnings"
+						role="status"
+					>
+						{planWarnings.map((warning, index) => (
+							<p
+								key={index}
+								class="plan-warning"
+							>
+								<Icon name="alert" />
+								<span>{warning}</span>
+							</p>
+						))}
+					</div>
+				)}
+			</section>
 		</div>
 	);
 }

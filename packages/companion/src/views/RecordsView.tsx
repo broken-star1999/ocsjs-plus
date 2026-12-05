@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Candidate, JobRecord, canAdopt, clearRecords, createJobs } from '../jobs';
 import { safeHost, safeHttpUrl } from '../settings';
 import { copyText, errorMessage } from '../ui';
-import { Badge, ConfirmState, Disclosure, Field, Icon, ImageRetryState, PageHeading } from '../components/primitives';
+import { Badge, ConfirmState, Disclosure, Icon, ImageRetryState, PageHeading } from '../components/primitives';
 
 export type RecordFilter = 'all' | 'live' | 'review' | 'error';
 
@@ -21,21 +21,90 @@ const sessionTime = new Intl.DateTimeFormat('zh-CN', {
 	minute: '2-digit'
 });
 
-function Countdown({ until, onExpire }: { until: number; onExpire: () => void }) {
-	const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((until - Date.now()) / 1000)));
+function CountdownBar({
+	until,
+	started,
+	label,
+	onExpire
+}: {
+	until: number;
+	started: number;
+	label: string;
+	onExpire: () => void;
+}) {
+	const totalRef = useRef(Math.max(1000, until - Math.max(started, Date.now() - 60_000)));
+	const [remainingMs, setRemainingMs] = useState(() => Math.max(0, until - Date.now()));
 
 	useEffect(() => {
+		totalRef.current = Math.max(1000, until - Date.now());
 		const update = () => {
-			const next = Math.max(0, Math.ceil((until - Date.now()) / 1000));
-			setRemaining(next);
+			const next = Math.max(0, until - Date.now());
+			setRemainingMs(next);
 			if (next <= 0) onExpire();
 		};
 		update();
-		const id = setInterval(update, 1000);
+		const id = setInterval(update, 500);
 		return () => clearInterval(id);
 	}, [until, onExpire]);
 
-	return <strong data-until={String(until)}>{remaining} 秒</strong>;
+	const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+	const percent = Math.max(0, Math.min(100, (remainingMs / totalRef.current) * 100));
+
+	return (
+		<div class="review-note">
+			<div class="spread">
+				<span>
+					{label}
+					<strong data-until={String(until)}>{seconds} 秒</strong>
+				</span>
+			</div>
+			<div
+				class="countdown-track"
+				aria-hidden="true"
+			>
+				<span
+					class="countdown-fill"
+					style={{ width: `${percent.toFixed(1)}%` }}
+				/>
+			</div>
+		</div>
+	);
+}
+
+interface VoteGroup {
+	key: string;
+	answer: string;
+	count: number;
+	candidateIndex: number;
+	handoff?: string;
+	models: string[];
+}
+
+function groupVotes(candidates: Candidate[]): VoteGroup[] {
+	const map = new Map<string, VoteGroup>();
+	candidates.forEach((entry, index) => {
+		if (!entry.answer || entry.name.startsWith('总结 · ')) return;
+		const key = (entry.handoff || entry.answer).trim();
+		const existing = map.get(key);
+		if (existing) {
+			existing.count += 1;
+			if (!existing.handoff && entry.handoff) {
+				existing.handoff = entry.handoff;
+				existing.candidateIndex = index;
+			}
+			if (!existing.models.includes(entry.name)) existing.models.push(entry.name);
+		} else {
+			map.set(key, {
+				key,
+				answer: entry.answer,
+				count: 1,
+				candidateIndex: index,
+				handoff: entry.handoff,
+				models: [entry.name]
+			});
+		}
+	});
+	return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
 interface CandidateCardProps {
@@ -244,6 +313,55 @@ export function RecordsView({
 	const visible = subsets[recordFilter];
 	const current = visible.find((record) => record.id === activeRecord) || visible[0];
 
+	const handleAdopt = useCallback(
+		async (record: JobRecord, index: number) => {
+			const key = `${record.id}:${index}`;
+			if (adoptingKey) return;
+			setAdoptingKey(key);
+			try {
+				const outcome = await jobs.adopt(record.id, index);
+				onRefreshRecords();
+				if (outcome === 'expired') {
+					onAnnounce('该题等待已超时，未能回传。', true);
+					return;
+				}
+				const next = waitingIds.find((id) => id !== record.id) || '';
+				onSelectRecord(next);
+				if (!next && recordFilter === 'live') onFilterChange('all');
+			} finally {
+				setAdoptingKey('');
+			}
+		},
+		[adoptingKey, jobs, onAnnounce, onFilterChange, onRefreshRecords, onSelectRecord, recordFilter, waitingIds]
+	);
+
+	const answeredCount = current
+		? current.candidates.filter((entry) => entry.answer && !entry.name.startsWith('总结 · ')).length
+		: 0;
+	const voteGroups = useMemo(
+		() => (current && answeredCount >= 2 ? groupVotes(current.candidates) : []),
+		[current, answeredCount]
+	);
+	const adoptable = Boolean(current && canAdopt(current));
+
+	// Keyboard shortcuts 1-9 for instant candidate adoption when reviewing a live question.
+	useEffect(() => {
+		if (!current || !adoptable || !voteGroups.length) return;
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.metaKey || event.ctrlKey || event.altKey) return;
+			const target = event.composedPath()[0] as HTMLElement | undefined;
+			if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+			const index = Number(event.key) - 1;
+			if (!Number.isInteger(index) || index < 0 || index >= voteGroups.length) return;
+			const picked = voteGroups[index];
+			if (!picked?.handoff) return;
+			event.preventDefault();
+			handleAdopt(current, picked.candidateIndex);
+		};
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, [adoptable, current, handleAdopt, voteGroups]);
+
 	const handleClear = () => {
 		onConfirm({
 			title: '清除搜题记录',
@@ -259,25 +377,6 @@ export function RecordsView({
 				onRefreshRecords();
 			}
 		});
-	};
-
-	const handleAdopt = async (record: JobRecord, index: number) => {
-		const key = `${record.id}:${index}`;
-		if (adoptingKey) return;
-		setAdoptingKey(key);
-		try {
-			const outcome = await jobs.adopt(record.id, index);
-			onRefreshRecords();
-			if (outcome === 'expired') {
-				onAnnounce('该题等待已超时，未能回传。', true);
-				return;
-			}
-			const next = waitingIds.find((id) => id !== record.id) || '';
-			onSelectRecord(next);
-			if (!next && recordFilter === 'live') onFilterChange('all');
-		} finally {
-			setAdoptingKey('');
-		}
 	};
 
 	if (!records.length) {
@@ -354,8 +453,9 @@ export function RecordsView({
 				}
 			/>
 
-			<Field label="作业与页面">
+			<div class="records-toolbar">
 				<select
+					class="session-select"
 					aria-label="作业与页面"
 					value={activeSession}
 					onChange={(event) => {
@@ -373,19 +473,18 @@ export function RecordsView({
 						</option>
 					))}
 				</select>
-			</Field>
-
-			<small class="muted session-stats">
-				{group.length} 条查询
-				{tokens.length > 0 ? ` · 模型已报告 ${tokenTotal.toLocaleString('zh-CN')} token` : ''}
-			</small>
+				<small class="muted session-stats">
+					{group.length} 条查询
+					{tokens.length > 0 ? ` · 模型已报告 ${tokenTotal.toLocaleString('zh-CN')} token` : ''}
+				</small>
+			</div>
 
 			<div class="record-filters">
 				{(Object.keys(filterNames) as RecordFilter[]).map((id) => (
 					<button
 						key={id}
 						type="button"
-						class="filter"
+						class={id === 'live' && subsets.live.length ? 'filter filter-live' : 'filter'}
 						aria-pressed={id === recordFilter}
 						onClick={() => {
 							onFilterChange(id);
@@ -491,16 +590,66 @@ export function RecordsView({
 							<p class="muted">模型采用依据 · {current.decision}</p>
 						)}
 						{live ? (
-							<p class="review-note">
-								{current.reviewUntil ? '原版仍在等待，可回传 ' : '整题剩余 '}
-								<Countdown
-									until={current.reviewUntil || current.deadline}
-									onExpire={onRefreshRecords}
-								/>
-							</p>
+							<CountdownBar
+								until={current.reviewUntil || current.deadline}
+								started={current.started}
+								label={current.reviewUntil ? '原版仍在等待，可回传 ' : '整题剩余 '}
+								onExpire={onRefreshRecords}
+							/>
 						) : current.status === 'review' ? (
 							<p class="review-note">本次查询已结束，可查看或复制候选。</p>
 						) : null}
+
+						{voteGroups.length > 0 && (
+							<div
+								class="vote-summary"
+								aria-label="候选票型汇总"
+							>
+								<div class="spread">
+									<span class="vote-heading">票型汇总</span>
+									{adoptable && <small class="muted">按数字键 1–{Math.min(9, voteGroups.length)} 可快捷回传</small>}
+								</div>
+								{voteGroups.map((entry, idx) => {
+									const share = Math.round((entry.count / answeredCount) * 100);
+									const displayAnswer = entry.answer.length > 48 ? entry.answer.slice(0, 47) + '…' : entry.answer;
+									return (
+										<div
+											key={entry.key}
+											class="vote-option"
+										>
+											<div
+												class="vote-option-bar"
+												style={{ width: `${share}%` }}
+												aria-hidden="true"
+											/>
+											<div class="vote-option-row">
+												<div class="grow">
+													<div class="vote-option-head">
+														{adoptable && idx < 9 && <kbd class="shortcut">{idx + 1}</kbd>}
+														<strong class="answer-text">{displayAnswer}</strong>
+													</div>
+													<small class="muted">
+														{entry.count} / {answeredCount} 票（{share}%） · {entry.models.join('、')}
+													</small>
+												</div>
+												{adoptable && Boolean(entry.handoff) && (
+													<button
+														type="button"
+														class="primary compact"
+														disabled={Boolean(adoptingKey)}
+														onClick={() => {
+															handleAdopt(current, entry.candidateIndex);
+														}}
+													>
+														快速采用
+													</button>
+												)}
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						)}
 
 						{(nextWaiting || live || (!live && current.retry)) && (
 							<div class="actions">

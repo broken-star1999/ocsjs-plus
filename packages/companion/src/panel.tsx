@@ -14,7 +14,14 @@ import {
 } from './settings';
 import { companionRelease, createUpdateController, UpdateState } from './updates';
 import { attachWindowLayout } from './window-layout';
-import { ConfirmDialog, ConfirmState, Icon, ImageRetryDialog, ImageRetryState } from './components/primitives';
+import {
+	ConfirmDialog,
+	ConfirmState,
+	Icon,
+	ImageRetryDialog,
+	ImageRetryState,
+	LogoMark
+} from './components/primitives';
 import { ConnectView } from './views/ConnectView';
 import { ModelsView } from './views/ModelsView';
 import { RecordFilter, RecordsView } from './views/RecordsView';
@@ -30,6 +37,9 @@ const tabs = [
 	['log', '记录']
 ] as const;
 type Tab = (typeof tabs)[number][0];
+
+const themeOrder: ThemePreference[] = ['system', 'light', 'dark'];
+const themeLabels: Record<ThemePreference, string> = { system: '跟随系统', light: '浅色', dark: '深色' };
 
 function resolveTheme(preference: ThemePreference, systemDark: boolean): 'light' | 'dark' {
 	if (preference === 'dark') return 'dark';
@@ -98,14 +108,12 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	systemDarkRef.current = systemDark;
 	const focusUpdateRef = useRef(false);
 
-	// Sync host data-theme for Shadow DOM CSS tokens.
 	const resolvedTheme = resolveTheme(theme, systemDark);
 	useEffect(() => {
 		host.dataset.theme = resolvedTheme;
 		layoutRef.current?.syncTheme(theme);
 	}, [host, resolvedTheme, theme]);
 
-	// Watch system color-scheme preference.
 	useEffect(() => {
 		if (typeof window.matchMedia !== 'function') return;
 		const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -122,6 +130,11 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		},
 		[host]
 	);
+
+	const cycleTheme = useCallback(() => {
+		const next = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
+		handleThemeChange(next);
+	}, [handleThemeChange, theme]);
 
 	const announce = useCallback((message: string, error = false) => {
 		clearTimeout(noticeTimerRef.current);
@@ -152,7 +165,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 			.map(([id]) => id);
 	}, [waiting]);
 
-	// Expire waiting badges cleanly once per second only when waiting items exist.
 	useEffect(() => {
 		if (!waiting.size) return;
 		const id = setInterval(() => {
@@ -211,13 +223,12 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 			const logo = headerLogoRef.current;
 			if (panel && launcher) {
 				panel.hidden = !nextOpen;
-				const restoring = nextOpen && logo ? layoutRef.current?.restore(logo) : false;
+				if (nextOpen && logo) layoutRef.current?.restore(logo);
 				launcher.hidden = nextOpen;
 				launcher.setAttribute('aria-expanded', String(nextOpen));
 				layoutRef.current?.reflow();
 				if (nextOpen) {
-					if (!restoring) refreshRecords();
-					else refreshRecords();
+					refreshRecords();
 					closeRef.current?.focus();
 				} else {
 					launcher.focus();
@@ -228,7 +239,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		[refreshRecords]
 	);
 
-	// Attach battle-tested window layout engine once.
 	useEffect(() => {
 		const panel = panelRef.current;
 		const head = headRef.current;
@@ -247,7 +257,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		};
 	}, [handleThemeChange, show, syncLauncherState]);
 
-	// Attach headless update controller.
 	useEffect(() => {
 		const controller = createUpdateController((next) => setUpdateState(next));
 		updateControllerRef.current = controller;
@@ -257,7 +266,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		};
 	}, []);
 
-	// Focus update section after clicking header version chip.
 	useEffect(() => {
 		if (!focusUpdateRef.current || tab !== 'connect') return;
 		focusUpdateRef.current = false;
@@ -267,7 +275,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		section.querySelector('button')?.focus({ preventScroll: true });
 	}, [tab, updateState]);
 
-	// Escape key in ShadowRoot closes the panel.
 	useEffect(() => {
 		const onKeyDown = (event: Event) => {
 			if ((event as KeyboardEvent).key === 'Escape' && openRef.current) show(false);
@@ -276,7 +283,6 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		return () => shadowRoot.removeEventListener('keydown', onKeyDown);
 	}, [shadowRoot, show]);
 
-	// Cross-tab & cross-frame GM storage listeners.
 	useEffect(() => {
 		let raf = 0;
 		const logListener = GM_addValueChangeListener(logChanged, (_key, _old, change) => {
@@ -338,6 +344,9 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		.join(' ');
 
 	const versionTitle = updateState.newer ? `发现搭档 v${updateState.newer}` : '查看搭档版本与更新';
+	const themeIcon = theme === 'system' ? 'monitor' : theme === 'light' ? 'sun' : 'moon';
+	const themeTitle = `外观：${themeLabels[theme]}（点击切换）`;
+	const showUrgentBanner = waitingCount > 0 && tab !== 'log';
 
 	const toggleExpand = useCallback((key: string, isOpen: boolean) => {
 		setExpanded((prev) => {
@@ -366,7 +375,9 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 					show(true);
 				}}
 			>
-				<span class="logo" />
+				<span class="logo">
+					<LogoMark />
+				</span>
 				<span class="launcher-label">搭档</span>
 				<span
 					class="review-count"
@@ -389,7 +400,9 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 					<span
 						ref={headerLogoRef}
 						class="logo"
-					/>
+					>
+						<LogoMark />
+					</span>
 					<h1 class="grow">
 						OCS Plus <span>搭档</span>
 					</h1>
@@ -411,6 +424,15 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 						{updateState.newer ? '有新版' : 'v' + companionRelease.current}
 					</button>
 					<span class={connectionClass}>{connectionText}</span>
+					<button
+						type="button"
+						class="theme-chip"
+						aria-label="切换外观主题"
+						title={themeTitle}
+						onClick={cycleTheme}
+					>
+						<Icon name={themeIcon} />
+					</button>
 					<button
 						type="button"
 						class="close minimize"
@@ -459,85 +481,111 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 							>
 								<Icon name={id} />
 								{label}
+								{id === 'log' && waitingCount > 0 && (
+									<span
+										class="nav-dot"
+										aria-hidden="true"
+									/>
+								)}
 							</button>
 						))}
 					</nav>
 
-					<main
-						ref={contentRef}
-						class="content"
-					>
-						{tab === 'connect' && (
-							<ConnectView
-								settings={settings}
-								received={received}
-								showConfig={showConfig}
-								onToggleConfig={setShowConfig}
-								onUpdateSettings={handleUpdateSettings}
-								onGo={go}
-								onAnnounce={announce}
-								onConfirm={setConfirmState}
-								update={updateState}
-								onCheckUpdate={() => {
-									updateControllerRef.current?.checkVersion(true);
-								}}
-								onSetAutoUpdate={(enabled) => updateControllerRef.current?.setAuto(enabled)}
-								updateCardRef={updateCardRef}
-							/>
+					<div class="main-column">
+						{showUrgentBanner && (
+							<div
+								class="urgent-banner"
+								role="status"
+							>
+								<Icon name="bolt" />
+								<span class="grow">有 {waitingCount} 道题等待人工核对回传</span>
+								<button
+									type="button"
+									class="primary compact"
+									onClick={() => openReview(waitingIds[0])}
+								>
+									立即核对
+								</button>
+							</div>
 						)}
-						{tab === 'models' && (
-							<ModelsView
-								settings={settings}
-								onUpdateSettings={handleUpdateSettings}
-								onAnnounce={announce}
-								onConfirm={setConfirmState}
-							/>
-						)}
-						{tab === 'strategy' && (
-							<StrategyView
-								settings={settings}
-								onUpdateSettings={handleUpdateSettings}
-								onAnnounce={announce}
-							/>
-						)}
-						{tab === 'search' && (
-							<SearchView
-								settings={settings}
-								draft={searchDraft}
-								onDraftChange={setSearchDraft}
-								jobs={jobs}
-								onSubmitted={() => {
-									setActiveRecord('');
-									setRecordFilter('all');
-									setSessionFilter('');
-									go('log');
-								}}
-								onAnnounce={announce}
-							/>
-						)}
-						{tab === 'log' && (
-							<RecordsView
-								records={records}
-								waitingIds={waitingIds}
-								activeRecord={activeRecord}
-								recordFilter={recordFilter}
-								sessionFilter={sessionFilter}
-								expanded={expanded}
-								jobs={jobs}
-								onSelectRecord={setActiveRecord}
-								onFilterChange={setRecordFilter}
-								onSessionChange={setSessionFilter}
-								onToggleExpand={toggleExpand}
-								onClearExpanded={() => setExpanded(new Set())}
-								onOpenReview={openReview}
-								onRefreshRecords={refreshRecords}
-								onGoSearch={() => go('search')}
-								onAnnounce={announce}
-								onConfirm={setConfirmState}
-								onAttachRetryImages={setRetryDialog}
-							/>
-						)}
-					</main>
+
+						<main
+							ref={contentRef}
+							class="content"
+						>
+							{tab === 'connect' && (
+								<ConnectView
+									settings={settings}
+									received={received}
+									recordCount={records.length}
+									showConfig={showConfig}
+									onToggleConfig={setShowConfig}
+									onUpdateSettings={handleUpdateSettings}
+									onGo={go}
+									onAnnounce={announce}
+									onConfirm={setConfirmState}
+									update={updateState}
+									onCheckUpdate={() => {
+										updateControllerRef.current?.checkVersion(true);
+									}}
+									onSetAutoUpdate={(enabled) => updateControllerRef.current?.setAuto(enabled)}
+									updateCardRef={updateCardRef}
+								/>
+							)}
+							{tab === 'models' && (
+								<ModelsView
+									settings={settings}
+									onUpdateSettings={handleUpdateSettings}
+									onAnnounce={announce}
+									onConfirm={setConfirmState}
+								/>
+							)}
+							{tab === 'strategy' && (
+								<StrategyView
+									settings={settings}
+									onUpdateSettings={handleUpdateSettings}
+									onAnnounce={announce}
+								/>
+							)}
+							{tab === 'search' && (
+								<SearchView
+									settings={settings}
+									draft={searchDraft}
+									onDraftChange={setSearchDraft}
+									jobs={jobs}
+									onSubmitted={() => {
+										setActiveRecord('');
+										setRecordFilter('all');
+										setSessionFilter('');
+										go('log');
+									}}
+									onAnnounce={announce}
+								/>
+							)}
+							{tab === 'log' && (
+								<RecordsView
+									records={records}
+									waitingIds={waitingIds}
+									activeRecord={activeRecord}
+									recordFilter={recordFilter}
+									sessionFilter={sessionFilter}
+									expanded={expanded}
+									jobs={jobs}
+									onSelectRecord={setActiveRecord}
+									onFilterChange={setRecordFilter}
+									onSessionChange={setSessionFilter}
+									onToggleExpand={toggleExpand}
+									onClearExpanded={() => setExpanded(new Set())}
+									onOpenReview={openReview}
+									onRefreshRecords={refreshRecords}
+									onGoSearch={() => go('search')}
+									onAnnounce={announce}
+									onConfirm={setConfirmState}
+									onAttachRetryImages={setRetryDialog}
+								/>
+							)}
+						</main>
+					</div>
 				</div>
 			</aside>
 

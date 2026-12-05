@@ -50,6 +50,40 @@ export function SearchView({ settings, draft, onDraftChange, jobs, onSubmitted, 
 	const [pending, setPending] = useState(false);
 	const fileRef = useRef<HTMLInputElement>(null);
 
+	const appendFiles = async (files: File[], pasted = false) => {
+		if (!files.length) return;
+		if (files.some((item) => item.type === 'image/svg+xml')) {
+			onAnnounce('暂不支持 SVG 图片，请改用 PNG、JPG、WebP 或 GIF。', true);
+			return;
+		}
+		if (files.length + draft.selection.images.length > imageLimit || files.some((item) => item.size > 5_000_000)) {
+			onAnnounce('每题最多 8 张，每个上传文件最多 5 MB。', true);
+			return;
+		}
+		try {
+			const appended: { marker: string; url: string }[] = [];
+			let nextNum = Math.max(0, ...draft.selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]) || 0));
+			for (const image of files) {
+				const url = await readFileImage(image);
+				nextNum += 1;
+				appended.push({ marker: `[图片${nextNum}]`, url });
+			}
+			onDraftChange((prev) => {
+				const markers = appended.map((item) => item.marker).join(' ');
+				return {
+					...prev,
+					selection: {
+						text: prev.selection.text ? `${prev.selection.text} ${markers}` : markers,
+						images: [...prev.selection.images, ...appended]
+					}
+				};
+			});
+			if (pasted) onAnnounce(`已粘贴 ${appended.length} 张剪贴板图片。`);
+		} catch (error) {
+			onAnnounce(errorMessage(error), true);
+		}
+	};
+
 	const handlePickSelection = () => {
 		const found = selectedText();
 		if (!found) {
@@ -62,33 +96,19 @@ export function SearchView({ settings, draft, onDraftChange, jobs, onSubmitted, 
 	const handleFiles = async (event: TargetedEvent<HTMLInputElement>) => {
 		const input = event.currentTarget;
 		const files = Array.from(input.files || []);
-		if (files.length + draft.selection.images.length > imageLimit || files.some((item) => item.size > 5_000_000)) {
-			onAnnounce('每题最多 8 张，每个上传文件最多 5 MB。', true);
-			input.value = '';
-			return;
-		}
-		try {
-			const appended: { marker: string; url: string }[] = [];
-			let nextNum = Math.max(0, ...draft.selection.images.map((item) => Number(item.marker.match(/\d+/)?.[0]) || 0));
-			for (const image of files) {
-				const url = await readFileImage(image);
-				nextNum += 1;
-				appended.push({ marker: `[图片${nextNum}]`, url });
-			}
-			input.value = '';
-			onDraftChange((prev) => {
-				const markers = appended.map((item) => item.marker).join(' ');
-				return {
-					...prev,
-					selection: {
-						text: prev.selection.text ? `${prev.selection.text} ${markers}` : markers,
-						images: [...prev.selection.images, ...appended]
-					}
-				};
-			});
-		} catch (error) {
-			onAnnounce(errorMessage(error), true);
-		}
+		input.value = '';
+		await appendFiles(files, false);
+	};
+
+	const handlePaste = (event: ClipboardEvent) => {
+		const items = Array.from(event.clipboardData?.items || []);
+		const images = items
+			.filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+			.map((item) => item.getAsFile())
+			.filter((file): file is File => Boolean(file));
+		if (!images.length) return;
+		event.preventDefault();
+		appendFiles(images, true);
 	};
 
 	const handleRemoveImage = (marker: string) => {
@@ -126,13 +146,16 @@ export function SearchView({ settings, draft, onDraftChange, jobs, onSubmitted, 
 		<div class="stack">
 			<PageHeading
 				title="手动搜题"
-				info="粘贴题干，或从课程页面划选文字和图片。"
+				info="粘贴题干或截图，也可以直接读取网页划选。"
 			/>
 			<form
 				class="search-form"
 				onSubmit={handleSubmit}
 			>
-				<div class="composer">
+				<div
+					class="composer"
+					onPaste={handlePaste}
+				>
 					<Field label="题目">
 						<textarea
 							aria-label="题目"
@@ -185,6 +208,7 @@ export function SearchView({ settings, draft, onDraftChange, jobs, onSubmitted, 
 							<Icon name="image" />
 							添加图片
 						</button>
+						<small class="muted paste-hint">支持 Ctrl+V 直接贴图</small>
 						<input
 							ref={fileRef}
 							type="file"
