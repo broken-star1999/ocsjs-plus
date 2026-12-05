@@ -116,18 +116,42 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 		});
 
 		const urlPrototype = URL.prototype;
-		const previousURL = urlPrototype.toString;
-		const restoreURL = () => {
-			if (urlPrototype.toString === toLocalURL) urlPrototype.toString = previousURL;
-		};
-		function toLocalURL(this: URL) {
-			const value = previousURL.call(this);
-			if (value !== url) return value;
-			restoreURL();
-			return localUrl;
+		const urlRegistry = Symbol.for(prefix + ':urls');
+		type URLLease = { url: string; localUrl: string; release: () => void };
+		type URLRoutes = { previous: URL['toString']; stringify: URL['toString']; pending: URLLease[] };
+		let urlRoutes = Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value as URLRoutes | undefined;
+		if (!urlRoutes || urlPrototype.toString !== urlRoutes.stringify) {
+			const previous = urlPrototype.toString;
+			const pending: URLLease[] = [];
+			function stringify(this: URL) {
+				const value = previous.call(this);
+				// OCS stringifies the request URL immediately after invoking its field handler.
+				for (let i = pending.length - 1; i >= 0; i--) {
+					const lease = pending[i];
+					if (lease.url === value) {
+						lease.release();
+						return lease.localUrl;
+					}
+				}
+				return value;
+			}
+			urlRoutes = { previous, stringify, pending };
+			Object.defineProperty(urlPrototype, urlRegistry, { value: urlRoutes, configurable: true });
+			urlPrototype.toString = stringify;
 		}
-		urlPrototype.toString = toLocalURL;
-		queueMicrotask(restoreURL);
+		const { pending, previous, stringify } = urlRoutes;
+		const urlLease: URLLease = { url, localUrl, release: releaseURL };
+		function releaseURL() {
+			const index = pending.indexOf(urlLease);
+			if (index === -1) return;
+			pending.splice(index, 1);
+			if (pending.length) return;
+			if (urlPrototype.toString === stringify) urlPrototype.toString = previous;
+			if (Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value === urlRoutes)
+				Reflect.deleteProperty(urlPrototype, urlRegistry);
+		}
+		pending.push(urlLease);
+		queueMicrotask(releaseURL);
 
 		async function askCompanion() {
 			const wire = transport(secret, prefix);

@@ -1,5 +1,6 @@
-/* global GM_getValue, GM_setValue, GM_addValueChangeListener */
+/* global GM_getValue, GM_setValue, GM_addValueChangeListener, GM_removeValueChangeListener */
 import gt from 'semver/functions/gt';
+import prerelease from 'semver/functions/prerelease';
 import valid from 'semver/functions/valid';
 import { getStableUserscriptVersion } from '../../scripts/src/utils/plus-update';
 import { button, check, el, errorMessage } from './ui';
@@ -16,39 +17,30 @@ interface UpdateCheck {
 	version?: string;
 }
 
-export function createUpdateSection(indicate: (newer?: string) => void) {
+export interface UpdateState {
+	current: string;
+	latest?: string;
+	newer?: string;
+	busy: boolean;
+	error: string;
+	auto: boolean;
+	installer: string;
+	isPrerelease: boolean;
+	statusText: string;
+}
+
+export function createUpdateController(onChange: (state: UpdateState) => void) {
 	const { current, meta, namespace, installer } = companionRelease;
-	const auto = check('自动检查新版本', true, '进入或返回课程页时检查，成功后 24 小时内复用结果。');
-	const manual = button('检查更新', 'secondary compact', () => checkVersion(true));
-	const install = el('a', 'update-install', '更新搭档');
-	install.href = installer;
-	install.target = '_blank';
-	install.rel = 'noopener noreferrer';
-	const status = el('p', 'muted');
-	status.setAttribute('role', 'status');
-	const section = el(
-		'section',
-		'card update-card',
-		el('div', 'spread', el('h3', '', '版本更新'), el('span', 'badge', 'v' + current)),
-		current.includes('-') && el('small', 'muted', '当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。'),
-		status,
-		el('div', 'actions', manual, install),
-		auto.view
-	);
-	section.setAttribute('aria-label', '搭档版本更新');
+	const isPrerelease = prerelease(current) !== null;
 	let busy = false;
 	let error = '';
+	let disposed = false;
 	const cached = () => GM_getValue<UpdateCheck>(cacheKey, {});
 
-	function render() {
-		const latest = valid(cached().version);
+	function getState(): UpdateState {
+		const latest = valid(cached().version) ?? undefined;
 		const newer = latest && gt(latest, current) ? latest : undefined;
-		indicate(newer);
-		manual.disabled = busy;
-		install.hidden = !newer;
-		install.textContent = newer ? '更新到 v' + newer : '更新搭档';
-		auto.control.checked = GM_getValue(autoKey, true);
-		status.textContent = busy
+		const statusText = busy
 			? '正在检查…'
 			: error ||
 			  (newer
@@ -58,6 +50,21 @@ export function createUpdateSection(indicate: (newer?: string) => void) {
 					: latest
 					? '公开版本为 v' + latest
 					: '尚未检查');
+		return {
+			current,
+			latest,
+			newer,
+			busy,
+			error,
+			auto: GM_getValue(autoKey, true),
+			installer,
+			isPrerelease,
+			statusText
+		};
+	}
+
+	function publish() {
+		if (!disposed) onChange(getState());
 	}
 
 	async function checkVersion(manualCheck = false) {
@@ -66,6 +73,7 @@ export function createUpdateSection(indicate: (newer?: string) => void) {
 		const recent = (stamp: number | undefined, span: number) =>
 			stamp !== undefined && stamp <= now && now - stamp < span;
 		if (
+			disposed ||
 			busy ||
 			(!manualCheck &&
 				(!GM_getValue(autoKey, true) || recent(previous.checked, 24 * hour) || recent(previous.attempted, hour)))
@@ -74,7 +82,7 @@ export function createUpdateSection(indicate: (newer?: string) => void) {
 		busy = true;
 		error = '';
 		GM_setValue(cacheKey, { ...previous, attempted: now });
-		render();
+		publish();
 		try {
 			const version = await getStableUserscriptVersion(meta, namespace);
 			if (!version) throw new Error('暂时找不到搭档版本文件，请稍后再试。');
@@ -83,29 +91,81 @@ export function createUpdateSection(indicate: (newer?: string) => void) {
 			error = errorMessage(failure);
 		} finally {
 			busy = false;
-			render();
+			publish();
 		}
 	}
 
-	auto.control.onchange = () => {
-		GM_setValue(autoKey, auto.control.checked);
-		if (auto.control.checked) checkVersion();
-	};
-	GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
+	function setAuto(enabled: boolean) {
+		if (disposed) return;
+		GM_setValue(autoKey, enabled);
+		publish();
+		if (enabled) checkVersion();
+	}
+
+	const cacheListener = GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
 		if (remote) {
 			error = '';
-			render();
+			publish();
 		}
 	});
-	GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
-		if (remote) render();
+	const autoListener = GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
+		if (remote) publish();
 	});
 	const onVisible = () => {
 		if (document.visibilityState === 'visible') checkVersion();
 	};
 	document.addEventListener('visibilitychange', onVisible);
 	window.addEventListener('pageshow', onVisible);
-	render();
+	publish();
 	onVisible();
+
+	return {
+		getState,
+		checkVersion,
+		setAuto,
+		dispose() {
+			if (disposed) return;
+			disposed = true;
+			if (typeof GM_removeValueChangeListener === 'function') {
+				GM_removeValueChangeListener(cacheListener);
+				GM_removeValueChangeListener(autoListener);
+			}
+			document.removeEventListener('visibilitychange', onVisible);
+			window.removeEventListener('pageshow', onVisible);
+		}
+	};
+}
+
+export function createUpdateSection(indicate: (newer?: string) => void) {
+	const { current } = companionRelease;
+	const auto = check('自动检查新版本', true, '进入或返回课程页时检查，成功后 24 小时内复用结果。');
+	const manual = button('检查更新', 'secondary compact', () => controller.checkVersion(true));
+	const install = el('a', 'update-install', '更新搭档');
+	install.target = '_blank';
+	install.rel = 'noopener noreferrer';
+	const status = el('p', 'muted');
+	status.setAttribute('role', 'status');
+	const prereleaseNote = el('small', 'muted', '当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。');
+	const section = el(
+		'section',
+		'card update-card',
+		el('div', 'spread', el('h3', '', '版本更新'), el('span', 'badge', 'v' + current)),
+		prereleaseNote,
+		status,
+		el('div', 'actions', manual, install),
+		auto.view
+	);
+	section.setAttribute('aria-label', '搭档版本更新');
+	const controller = createUpdateController((state) => {
+		indicate(state.newer);
+		prereleaseNote.hidden = !state.isPrerelease;
+		manual.disabled = state.busy;
+		install.href = state.installer;
+		install.hidden = !state.newer;
+		install.textContent = state.newer ? '更新到 v' + state.newer : '更新搭档';
+		auto.control.checked = state.auto;
+		status.textContent = state.statusText;
+	});
+	auto.control.onchange = () => controller.setAuto(auto.control.checked);
 	return section;
 }
