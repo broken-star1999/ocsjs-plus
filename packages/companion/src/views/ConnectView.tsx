@@ -241,7 +241,13 @@ export function ConnectView({
 						max={180}
 						required
 						value={waitDraft}
-						onInput={(event) => setWaitDraft(event.currentTarget.value)}
+						onInput={(event) => {
+							const control = event.currentTarget;
+							setWaitDraft(control.value);
+							if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+								onUpdateSettings((current) => ({ ...current, bridgeWaitSeconds: control.valueAsNumber }));
+							}
+						}}
 						onChange={(event) => {
 							const control = event.currentTarget;
 							if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;

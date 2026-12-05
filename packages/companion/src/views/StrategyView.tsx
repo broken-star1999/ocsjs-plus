@@ -372,6 +372,17 @@ export function StrategyView({ settings, onUpdateSettings, onAnnounce }: Strateg
 												min={1}
 												max={8}
 												value={assignment.threads}
+												onInput={(event) => {
+													const control = event.currentTarget;
+													if (!control.checkValidity() || !Number.isInteger(control.valueAsNumber)) return;
+													const threads = control.valueAsNumber;
+													onUpdateSettings((current) => ({
+														...current,
+														participants: current.participants.map((model) =>
+															model.key === assignment.key ? { ...model, threads } : model
+														)
+													}));
+												}}
 												onChange={(event) => {
 													const control = event.currentTarget;
 													if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
@@ -462,7 +473,13 @@ export function StrategyView({ settings, onUpdateSettings, onAnnounce }: Strateg
 											min={51}
 											max={100}
 											value={thresholdDraft}
-											onInput={(event) => setThresholdDraft(event.currentTarget.value)}
+											onInput={(event) => {
+												const control = event.currentTarget;
+												setThresholdDraft(control.value);
+												if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+													patch({ threshold: control.valueAsNumber });
+												}
+											}}
 											onChange={(event) => {
 												const control = event.currentTarget;
 												if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
@@ -680,7 +697,13 @@ export function StrategyView({ settings, onUpdateSettings, onAnnounce }: Strateg
 						min={0}
 						max={45}
 						value={reviewDraft}
-						onInput={(event) => setReviewDraft(event.currentTarget.value)}
+						onInput={(event) => {
+							const control = event.currentTarget;
+							setReviewDraft(control.value);
+							if (control.checkValidity() && Number.isInteger(control.valueAsNumber)) {
+								patch({ reviewSeconds: control.valueAsNumber });
+							}
+						}}
 						onChange={(event) => {
 							const control = event.currentTarget;
 							if (!control.reportValidity() || !Number.isInteger(control.valueAsNumber)) return;
