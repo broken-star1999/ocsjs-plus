@@ -12,7 +12,14 @@ import {
 	themeKey,
 	updateSettings
 } from './settings';
-import { companionRelease, createUpdateController, UpdateState } from './updates';
+import {
+	companionRelease,
+	createUpdateController,
+	dismissedUpdateKey,
+	dismissUpdateVersion,
+	readDismissedUpdate,
+	UpdateState
+} from './updates';
 import { attachWindowLayout } from './window-layout';
 import {
 	ConfirmDialog,
@@ -20,7 +27,8 @@ import {
 	Icon,
 	ImageRetryDialog,
 	ImageRetryState,
-	LogoMark
+	LogoMark,
+	UpdatePopup
 } from './components/primitives';
 import { ConnectView } from './views/ConnectView';
 import { ModelsView } from './views/ModelsView';
@@ -91,6 +99,9 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		return map;
 	});
 	const [minimized, setMinimized] = useState(false);
+	const [dismissedUpdate, setDismissedUpdate] = useState(() => readDismissedUpdate());
+	const [closedUpdateSession, setClosedUpdateSession] = useState('');
+	const [forceShowUpdate, setForceShowUpdate] = useState(false);
 
 	const panelRef = useRef<HTMLElement>(null);
 	const headRef = useRef<HTMLElement>(null);
@@ -314,6 +325,12 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		const themeListener = GM_addValueChangeListener(themeKey, (_key, _old, _value, remote) => {
 			if (remote) setTheme(readTheme());
 		});
+		const dismissedListener = GM_addValueChangeListener(dismissedUpdateKey, (_key, _old, _value, remote) => {
+			if (remote) {
+				setDismissedUpdate(readDismissedUpdate());
+				setForceShowUpdate(false);
+			}
+		});
 		return () => {
 			if (raf) cancelAnimationFrame(raf);
 			if (typeof GM_removeValueChangeListener === 'function') {
@@ -321,6 +338,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 				GM_removeValueChangeListener(bridgeListener);
 				GM_removeValueChangeListener(settingsListener);
 				GM_removeValueChangeListener(themeListener);
+				GM_removeValueChangeListener(dismissedListener);
 			}
 		};
 	}, []);
@@ -347,6 +365,10 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	const themeIcon = theme === 'system' ? 'monitor' : theme === 'light' ? 'sun' : 'moon';
 	const themeTitle = `外观：${themeLabels[theme]}（点击切换）`;
 	const showUrgentBanner = waitingCount > 0 && tab !== 'log';
+	const showUpdatePopup = Boolean(
+		updateState.newer &&
+			(forceShowUpdate || (dismissedUpdate !== updateState.newer && closedUpdateSession !== updateState.newer))
+	);
 
 	const toggleExpand = useCallback((key: string, isOpen: boolean) => {
 		setExpanded((prev) => {
@@ -526,6 +548,8 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 									onConfirm={setConfirmState}
 									update={updateState}
 									onCheckUpdate={() => {
+										setForceShowUpdate(true);
+										setClosedUpdateSession('');
 										updateControllerRef.current?.checkVersion(true);
 									}}
 									onSetAutoUpdate={(enabled) => updateControllerRef.current?.setAuto(enabled)}
@@ -597,6 +621,20 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 				<ImageRetryDialog
 					state={retryDialog}
 					onClose={() => setRetryDialog(null)}
+				/>
+				<UpdatePopup
+					update={updateState}
+					visible={showUpdatePopup}
+					onClose={() => {
+						setForceShowUpdate(false);
+						if (updateState.newer) setClosedUpdateSession(updateState.newer);
+					}}
+					onIgnore={(version) => {
+						dismissUpdateVersion(version);
+						setDismissedUpdate(version);
+						setClosedUpdateSession(version);
+						setForceShowUpdate(false);
+					}}
 				/>
 			</div>
 		</>

@@ -1,5 +1,6 @@
 import type { ComponentChildren, TargetedEvent } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { companionRelease, UpdateState } from '../updates';
 import { errorMessage } from '../ui';
 
 export type IconName =
@@ -406,6 +407,87 @@ function readFileImage(file: File): Promise<string> {
 		reader.onerror = () => reject(new Error('无法读取所选图片。'));
 		reader.readAsDataURL(file);
 	});
+}
+
+export function UpdatePopup({
+	update,
+	visible,
+	onClose,
+	onIgnore
+}: {
+	update: UpdateState;
+	visible: boolean;
+	onClose: () => void;
+	onIgnore: (version: string) => void;
+}) {
+	if (!visible || !update.newer) return null;
+	const nextVersion = update.newer;
+	const releaseUrl = `${companionRelease.namespace.replace(/\/companion$/, '')}/releases/tag/companion-v${nextVersion}`;
+
+	return (
+		<section
+			class="update-popup"
+			role="dialog"
+			aria-label="发现新版本"
+		>
+			<div class="update-popup-head">
+				<span
+					class="update-popup-icon"
+					aria-hidden="true"
+				>
+					<Icon name="bolt" />
+				</span>
+				<div class="grow">
+					<h3>发现搭档新版本</h3>
+					<div class="update-version-diff">
+						<span class="badge">v{update.current}</span>
+						<span
+							class="muted"
+							aria-hidden="true"
+						>
+							→
+						</span>
+						<span class="badge violet">v{nextVersion}</span>
+					</div>
+				</div>
+				<button
+					type="button"
+					class="close"
+					aria-label="关闭更新提示"
+					title="稍后提醒"
+					onClick={onClose}
+				>
+					×
+				</button>
+			</div>
+			<p class="muted">覆盖安装后会保留已配置的模型、配对密钥与搜题记录。</p>
+			<div class="actions">
+				<a
+					class="update-install"
+					href={update.installer}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					立即更新
+				</a>
+				<a
+					class="update-notes-link"
+					href={releaseUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					更新说明
+				</a>
+				<button
+					type="button"
+					class="quiet compact"
+					onClick={() => onIgnore(nextVersion)}
+				>
+					忽略此版本
+				</button>
+			</div>
+		</section>
+	);
 }
 
 export interface ImageRetryState {

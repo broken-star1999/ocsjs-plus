@@ -485,6 +485,92 @@ button > .glyph {
 .update-card .actions {
 	margin-block: 4px;
 }
+.update-popup {
+	position: fixed;
+	right: max(18px, env(safe-area-inset-right));
+	bottom: max(18px, env(safe-area-inset-bottom));
+	z-index: 2147483003;
+	width: min(340px, calc(100vw - 24px));
+	display: grid;
+	gap: 10px;
+	padding: 15px 16px;
+	border: 1px solid var(--accent-border);
+	border-top: 3px solid var(--accent);
+	border-radius: 15px;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: var(--shadow-panel);
+	animation: popup-rise 0.2s ease-out;
+}
+.update-popup-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+}
+.update-popup-icon {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 10px;
+	background: var(--accent-faint);
+	color: var(--accent);
+}
+.update-popup-head h3 {
+	font-size: 14.5px;
+	line-height: 1.3;
+}
+.update-popup-head .close {
+	width: 26px;
+	min-height: 26px;
+	padding: 0;
+	color: var(--muted);
+	font: 19px/1 system-ui, sans-serif;
+	border-radius: 6px;
+}
+.update-popup-head .close:hover {
+	color: var(--ink);
+	background: var(--surface-hover);
+}
+.update-version-diff {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 4px;
+}
+.update-popup p {
+	font-size: 12.5px;
+	line-height: 1.5;
+}
+.update-notes-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 32px;
+	padding: 4px 10px;
+	border: 1px solid var(--line-strong);
+	border-radius: 8px;
+	background: var(--surface-elevated);
+	color: var(--ink);
+	font-size: 12.5px;
+	font-weight: 600;
+	text-decoration: none;
+}
+.update-notes-link:hover {
+	color: var(--accent-dark);
+	border-color: var(--accent-border);
+	background: var(--accent-faint);
+}
+@keyframes popup-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
 .launcher > * {
 	pointer-events: none;
 }
@@ -1966,6 +2052,9 @@ button > .glyph {
 	.receiver > .check input {
 		transition: none;
 	}
+	.update-popup {
+		animation: none;
+	}
 }
 @media (forced-colors: active) {
 	input[type='checkbox'],
@@ -1988,6 +2077,13 @@ button > .glyph {
 	.panel {
 		left: max(8px, env(safe-area-inset-left));
 		bottom: max(8px, env(safe-area-inset-bottom));
+	}
+	.update-popup {
+		left: max(8px, env(safe-area-inset-left));
+		right: max(8px, env(safe-area-inset-right));
+		top: max(8px, env(safe-area-inset-top));
+		bottom: auto;
+		width: auto;
 	}
 	.panel {
 		width: calc(100vw - 16px);

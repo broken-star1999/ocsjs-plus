@@ -10,7 +10,17 @@ declare const __COMPANION_RELEASE__: { current: string; namespace: string; meta:
 export const companionRelease = __COMPANION_RELEASE__;
 const autoKey = 'companion.update.auto';
 const cacheKey = 'companion.update.check';
+export const dismissedUpdateKey = 'companion.update.dismissed';
 const hour = 3_600_000;
+
+export function readDismissedUpdate(): string {
+	const value = GM_getValue<unknown>(dismissedUpdateKey, '');
+	return typeof value === 'string' ? value : '';
+}
+
+export function dismissUpdateVersion(version: string): void {
+	GM_setValue(dismissedUpdateKey, version);
+}
 interface UpdateCheck {
 	attempted?: number;
 	checked?: number;
