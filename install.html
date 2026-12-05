@@ -6,7 +6,8 @@
   <meta name="description" content="安装 OCS Plus 搭档版或整合版，查看接入指南和版本记录。" data-en-content="Install OCS Plus Companion or Integrated and find the setup guides and release history.">
   <meta name="theme-color" content="#fcfbff">
   <title data-en="Install · OCS Plus">安装 · OCS Plus</title>
-  <link rel="stylesheet" href="./style.css?v=3">
+  <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./style.css?v=4">
   <script src="./app.js?v=3" defer></script>
 </head>
 <body>
@@ -19,6 +20,14 @@
         <a href="./#workflow" data-local data-en="How it works">使用流程</a>
         <a href="./#help" data-local data-en="FAQ">常见问题</a>
         <a href="https://github.com/broken-star1999/ocsjs-plus">GitHub</a>
+        <label class="theme-picker" hidden>
+          <span class="theme-mark" aria-hidden="true"></span>
+          <select id="theme" aria-label="色彩主题" data-en-label="Color theme">
+            <option value="system" data-en="System">跟随系统</option>
+            <option value="light" data-en="Light">浅色</option>
+            <option value="dark" data-en="Dark">深色</option>
+          </select>
+        </label>
         <a id="language" class="lang" href="?lang=en" hreflang="en" lang="en">English</a>
         <a class="button primary nav-install" href="./install.html" data-local aria-current="page" data-en="Install">安装</a>
       </nav>
