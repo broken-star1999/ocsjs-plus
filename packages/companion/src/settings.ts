@@ -1,9 +1,12 @@
-/* global GM_getValue, GM_setValue */
+/* global GM_getValue, GM_setValue, GM_deleteValue */
 import type { AIEnsembleRule, AISubjectiveRule } from '../../core/src/core/answer-wrapper/ai-ensemble';
 import type { AIModelThreads, AIProviderState } from '../../core/src/core/answer-wrapper/ai-providers';
 
 export const settingsKey = 'companion.settings';
+export const themeKey = 'companion.theme';
 const secretKey = 'companion.pairing';
+
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 export interface Bank {
 	id: string;
@@ -91,11 +94,46 @@ export function readSecret(): string {
 export function pairingSecret(): string {
 	const existing = readSecret();
 	if (/^[\da-f]{64}$/.test(existing)) return existing;
+	return rotatePairingSecret();
+}
+
+export function rotatePairingSecret(): string {
 	const secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) => n.toString(16).padStart(2, '0')).join(
 		''
 	);
 	GM_setValue(secretKey, secret);
 	return secret;
+}
+
+export function safeHttpUrl(input: string): string | undefined {
+	try {
+		const url = new URL(input);
+		if (url.protocol === 'http:' || url.protocol === 'https:') return url.href;
+	} catch {
+		return undefined;
+	}
+}
+
+export function safeHost(input: string): string {
+	try {
+		return new URL(input).host || input;
+	} catch {
+		return input;
+	}
+}
+
+function normalizeTheme(theme: unknown): ThemePreference {
+	return theme === 'light' || theme === 'dark' ? theme : 'system';
+}
+
+export function readTheme(): ThemePreference {
+	return normalizeTheme(GM_getValue(themeKey, 'system'));
+}
+
+export function saveTheme(theme: ThemePreference): ThemePreference {
+	const normalized = normalizeTheme(theme);
+	GM_setValue(themeKey, normalized);
+	return normalized;
 }
 
 export function checkEndpoint(input: string): URL {
@@ -114,4 +152,8 @@ export function checkEndpoint(input: string): URL {
 
 export function bankKey(bank: Bank): string {
 	return `companion.bank-key:${bank.id}:${bank.endpoint}`;
+}
+
+export function cleanupChangedBankKey(previous: Bank | undefined, next: Bank): void {
+	if (previous && previous.endpoint !== next.endpoint) GM_deleteValue(bankKey(previous));
 }

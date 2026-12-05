@@ -1,4 +1,5 @@
 /* global GM_getValue, GM_setValue */
+import type { ThemePreference } from './settings';
 import { button, el, input } from './ui';
 
 type Point = { x: number; y: number };
@@ -8,6 +9,11 @@ type Mini = Point & { side?: 'left' | 'right' };
 type Layout = { panel?: Point & Partial<Size>; launcher?: Point; zoom?: number; icon?: Mini; minimized?: boolean };
 const key = 'companion.windowLayout';
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(n, high));
+
+export interface WindowLayoutOptions {
+	theme: ThemePreference;
+	onThemeChange: (next: ThemePreference) => void;
+}
 
 function point(value?: Point) {
 	return value && Number.isFinite(value.x) && Number.isFinite(value.y) ? value : undefined;
@@ -65,7 +71,8 @@ export function attachWindowLayout(
 	panel: HTMLElement,
 	head: HTMLElement,
 	launcher: HTMLButtonElement,
-	updateLauncher: () => void
+	updateLauncher: () => void,
+	options?: WindowLayoutOptions
 ) {
 	const read = (): Layout => GM_getValue(key, {}) || {};
 	const layout = read();
@@ -85,17 +92,48 @@ export function attachWindowLayout(
 	toggle.setAttribute('aria-label', '窗口设置');
 	toggle.append(el('span', 'window-label', '窗口'));
 	toggle.setAttribute('aria-expanded', 'false');
-	toggle.title = '窗口设置 · 缩放与布局';
+	toggle.title = '窗口设置 · 外观、缩放与布局';
 	head.insertBefore(toggle, head.querySelector('.minimize') || head.lastElementChild);
 	head.tabIndex = 0;
-	head.title = '拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。';
+	head.setAttribute('aria-description', '拖动标题栏移动窗口。聚焦后用方向键移动，按住 Shift 可调整大小。');
+
 	const slider = input(String(zoom), '', 'range');
 	slider.min = '70';
 	slider.max = '160';
 	slider.setAttribute('aria-label', '内容缩放');
 	const percent = el('output');
 	const resetButton = button('恢复默认', 'quiet compact', reset);
-	const tools = el('div', 'window-tools', el('label', '', '内容缩放', slider, percent), resetButton);
+	const zoomRow = el('div', 'window-tools-row', el('label', '', '内容缩放', slider, percent), resetButton);
+
+	const themeButtons = new Map<ThemePreference, HTMLButtonElement>();
+	let themeRow: HTMLElement | undefined;
+	if (options) {
+		const group = el('div', 'theme-segment');
+		group.setAttribute('role', 'group');
+		group.setAttribute('aria-label', '外观主题');
+		const entries: [ThemePreference, string][] = [
+			['system', '跟随系统'],
+			['light', '浅色'],
+			['dark', '深色']
+		];
+		for (const [value, label] of entries) {
+			const item = button(label, 'theme-option', () => {
+				syncTheme(value);
+				options.onThemeChange(value);
+			});
+			item.setAttribute('aria-pressed', String(options.theme === value));
+			themeButtons.set(value, item);
+			group.append(item);
+		}
+		themeRow = el('div', 'window-tools-row theme-row', el('span', 'tools-label', '外观'), group);
+	}
+	function syncTheme(next: ThemePreference) {
+		for (const [value, item] of themeButtons) {
+			item.setAttribute('aria-pressed', String(value === next));
+		}
+	}
+
+	const tools = el('div', 'window-tools', zoomRow, themeRow);
 	tools.hidden = true;
 	head.after(tools);
 	function save(change: Layout) {
@@ -190,20 +228,19 @@ export function attachWindowLayout(
 		reflow();
 	}
 	let suppressLauncherClick = false;
-	launcher.addEventListener(
-		'click',
-		(event) => {
-			if (suppressLauncherClick && event.detail) {
-				event.preventDefault();
-				event.stopImmediatePropagation();
-			}
-			suppressLauncherClick = false;
-		},
-		true
-	);
+	const onLauncherClick = (event: MouseEvent) => {
+		if (suppressLauncherClick && event.detail) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}
+		suppressLauncherClick = false;
+	};
+	launcher.addEventListener('click', onLauncherClick, true);
+
 	let active = false;
+	const cleanups: (() => void)[] = [];
 	function enableDrag(handle: HTMLElement, edge: string) {
-		handle.addEventListener('pointerdown', (event) => {
+		const onPointerDown = (event: PointerEvent) => {
 			if (active || !event.isPrimary || event.button !== 0) return;
 			if (handle === head && (event.target as Element).closest('button')) return;
 			const isLauncher = handle === launcher;
@@ -215,10 +252,9 @@ export function attachWindowLayout(
 			const pressY = event.clientY;
 			const id = event.pointerId;
 			let moved = false;
+			let captured = false;
 			if (isLauncher) suppressLauncherClick = false;
 			active = true;
-			// Direct contact already has implicit capture. Preserve the original tap target.
-			if (event.pointerType === 'mouse') handle.setPointerCapture(id);
 			const move = (e: PointerEvent) => {
 				if (e.pointerId !== id) return;
 				const dx = e.clientX - pressX;
@@ -233,10 +269,10 @@ export function attachWindowLayout(
 			};
 			const finish = (e: PointerEvent) => {
 				if (e.pointerId !== id) return;
-				handle.removeEventListener('pointermove', move);
-				handle.removeEventListener('pointerup', finish);
-				handle.removeEventListener('pointercancel', finish);
-				handle.removeEventListener('lostpointercapture', finish);
+				window.removeEventListener('pointermove', move);
+				window.removeEventListener('pointerup', finish);
+				window.removeEventListener('pointercancel', finish);
+				if (captured) handle.removeEventListener('lostpointercapture', finish);
 				active = false;
 				if (!moved) {
 					// A touch drag followed by a tap can produce pointerup without a compatibility click.
@@ -256,22 +292,34 @@ export function attachWindowLayout(
 					save({ icon: mini, minimized: true });
 				} else save(isLauncher ? { launcher: launcherPoint } : { panel: panelRect });
 			};
-			handle.addEventListener('pointermove', move);
-			handle.addEventListener('pointerup', finish);
-			handle.addEventListener('pointercancel', finish);
-			handle.addEventListener('lostpointercapture', finish);
-		});
+			window.addEventListener('pointermove', move);
+			window.addEventListener('pointerup', finish);
+			window.addEventListener('pointercancel', finish);
+			if (event.pointerType === 'mouse') {
+				try {
+					handle.setPointerCapture(id);
+					captured = true;
+					handle.addEventListener('lostpointercapture', finish);
+				} catch {
+					// Pointer capture can throw on detached/synthetic pointers; window listeners still handle drag.
+				}
+			}
+		};
+		handle.addEventListener('pointerdown', onPointerDown);
+		cleanups.push(() => handle.removeEventListener('pointerdown', onPointerDown));
 	}
 	enableDrag(head, '');
 	enableDrag(launcher, '');
+	const handles: HTMLElement[] = [];
 	for (const edge of ['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw']) {
 		const handle = el('span', 'resize-handle');
 		handle.dataset.edge = edge;
 		handle.setAttribute('aria-hidden', 'true');
 		panel.append(handle);
+		handles.push(handle);
 		enableDrag(handle, edge);
 	}
-	head.addEventListener('keydown', (event) => {
+	const onKeyDown = (event: KeyboardEvent) => {
 		if (event.target !== head || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
 		event.preventDefault();
 		const rect = panel.getBoundingClientRect();
@@ -282,11 +330,29 @@ export function attachWindowLayout(
 			: fit({ x: rect.x + dx, y: rect.y + dy, width: rect.width, height: rect.height }, 308, 220);
 		reflow();
 		save({ panel: panelRect });
-	});
+	};
+	head.addEventListener('keydown', onKeyDown);
 	window.addEventListener('resize', reflow);
 	window.visualViewport?.addEventListener('resize', reflow);
 	window.visualViewport?.addEventListener('scroll', reflow);
 	applyZoom();
 	reflow();
-	return { reflow, reset, minimize, restore };
+	return {
+		reflow,
+		reset,
+		minimize,
+		restore,
+		syncTheme,
+		dispose() {
+			toggle.remove();
+			tools.remove();
+			for (const handle of handles) handle.remove();
+			for (const cleanup of cleanups) cleanup();
+			launcher.removeEventListener('click', onLauncherClick, true);
+			head.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('resize', reflow);
+			window.visualViewport?.removeEventListener('resize', reflow);
+			window.visualViewport?.removeEventListener('scroll', reflow);
+		}
+	};
 }

@@ -17,6 +17,14 @@ export const imageLimit = 8;
 const imageBytesLimit = 12_000_000;
 const supportedType = ['single', 'multiple', 'judgement', 'completion', 'unknown', 'common_options', 'line'];
 
+function rejectSvgDataImages(images: Iterable<unknown>) {
+	for (const image of images) {
+		if (typeof image === 'string' && /^\s*data:image\/svg\+xml[;,]/i.test(image)) {
+			throw new Error('搭档不支持内嵌 SVG 图片，请将图片转为 PNG 或 JPEG 后再搜题。');
+		}
+	}
+}
+
 function inlineOptionItems(question: Question): Question['option_items'] {
 	if (question.option_items !== undefined || question.options?.trim()) return;
 	if (!['single', 'multiple', 'judgement'].includes(resolveAIQuestionType(question))) return;
@@ -49,6 +57,7 @@ export function checkQuestion(raw: Question): Question {
 		throw new Error('题干或选项长度超过 20,000 字符。');
 	}
 	const images = raw.images || [];
+	if (Array.isArray(images)) rejectSvgDataImages(images);
 	if (
 		!Array.isArray(images) ||
 		images.length > imageLimit ||
@@ -93,6 +102,7 @@ export async function prepareManualQuestion(
 	const find = (text: string) => [...text.matchAll(/\[图片\d+\]/g)].flatMap(([label]) => used.get(label) || []);
 	const found = new Set([...find(selection.text), ...find(options)]);
 	if (found.size > imageLimit) throw new Error('每题最多 8 张图片，请先移除多余图片。');
+	rejectSvgDataImages(found);
 	const { env } = await buildAnswererEnv({
 		type,
 		title: expand(selection.text),

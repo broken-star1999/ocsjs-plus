@@ -3,6 +3,8 @@
 		"target": "es2020",
 		"module": "esnext",
 		"moduleResolution": "node",
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact",
 		"resolveJsonModule": true,
 		"baseUrl": ".",
 		"paths": { "@ocsjs/core": ["../core/src/index.ts"] },
@@ -13,5 +15,5 @@
 		"esModuleInterop": true,
 		"types": ["node", "tampermonkey"]
 	},
-	"include": ["src/**/*.ts"]
+	"include": ["src/**/*.ts", "src/**/*.tsx"]
 }

@@ -1,6 +1,6 @@
-const { mkdir, writeFile } = require('node:fs/promises');
+const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const path = require('node:path');
-const { build } = require('esbuild');
+const { build, transform } = require('esbuild');
 const { version } = require('../packages/companion/package.json');
 const { repository } = require('../packages/scripts/src/config/plus-repository.json');
 
@@ -104,7 +104,20 @@ const header = [
 			})
 		},
 		charset: 'utf8',
-		loader: { '.css': 'text' },
+		jsx: 'automatic',
+		jsxImportSource: 'preact',
+		plugins: [
+			{
+				name: 'minified-css-text',
+				setup(builder) {
+					builder.onLoad({ filter: /\.css$/ }, async (args) => {
+						const source = await readFile(args.path, 'utf8');
+						const { code } = await transform(source, { loader: 'css', minify: true });
+						return { contents: code, loader: 'text' };
+					});
+				}
+			}
+		],
 		external: ['node-fetch'],
 		banner: { js: header },
 		write: false
