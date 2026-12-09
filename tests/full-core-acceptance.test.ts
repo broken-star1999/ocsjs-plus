@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { buildAIRequest, searchAIAnswer } from '../packages/core/src/core/answer-wrapper/ai';
 import { searchAIEnsemble } from '../packages/core/src/core/answer-wrapper/ai-ensemble';
+import { $ } from '../packages/core/src/utils/common';
 import { createImageSuggestion, buildAnswererEnv } from '../packages/scripts/src/utils/answerer-env';
 import { createCommonAnswerer } from '../packages/scripts/src/utils/work';
 import { OCSWorker } from '../packages/core/src/core/worker/worker';
@@ -58,6 +60,60 @@ async function test(name: string, action: () => void | Promise<void>) {
 	console.log('PASS ' + name);
 }
 async function main() {
+	await test('onresize runs while connected and releases its listener when the shadow host is detached', async () => {
+		const host = document.createElement('div');
+		const wrapper = document.createElement('div');
+		const child = document.createElement('div');
+		wrapper.append(child);
+		host.attachShadow({ mode: 'open' }).append(wrapper);
+		document.body.append(host);
+		const add = mock.method(window, 'addEventListener');
+		const remove = mock.method(window, 'removeEventListener');
+		const handler = mock.fn();
+		try {
+			$.onresize(child, handler);
+			const [type, listener] = add.mock.calls[0].arguments;
+			assert.equal(type, 'resize');
+			await $.sleep(230);
+			assert.deepEqual(handler.mock.calls.map((call) => call.arguments), [[child]]);
+
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 2);
+
+			host.remove();
+			assert.equal(child.parentNode, wrapper);
+			assert.equal(child.isConnected, false);
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 2);
+			assert.deepEqual(remove.mock.calls.map((call) => call.arguments), [['resize', listener]]);
+		} finally {
+			for (const call of add.mock.calls) window.removeEventListener(...call.arguments);
+			add.mock.restore();
+			remove.mock.restore();
+			host.remove();
+		}
+	});
+	await test('onresize leaves no listener or pending callback when called before mount', async () => {
+		const wrapper = document.createElement('div');
+		const child = document.createElement('div');
+		wrapper.append(child);
+		const add = mock.method(window, 'addEventListener');
+		const handler = mock.fn();
+		try {
+			$.onresize(child, handler);
+			assert.equal(add.mock.callCount(), 0);
+			document.body.append(wrapper);
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 0);
+		} finally {
+			for (const call of add.mock.calls) window.removeEventListener(...call.arguments);
+			add.mock.restore();
+			wrapper.remove();
+		}
+	});
 	runtime.GM_getValue = () => 'retained-key-must-not-leak';
 	await test('inline JPEG retains its real media type and exact bytes', async () => {
 		const result = await createImageSuggestion('inline JPEG', '', [jpeg]);
