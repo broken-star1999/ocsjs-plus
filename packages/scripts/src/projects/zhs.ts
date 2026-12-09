@@ -2311,34 +2311,50 @@ export const ZHSProject = Project.create({
 				const doJob = async () => {
 					await waitForCaptcha();
 
-					const [isTopVideoJob, isIframeVideoJob] = [$qs('.video-js'), $qs('#previewIframe')];
+					const [isTopVideoJob, isIframeJob] = [$qs('.video-js'), $qs('#previewIframe')];
 
-					if (!isTopVideoJob && !isIframeVideoJob) {
+					if (!isTopVideoJob && !isIframeJob) {
 						$message.warn('当前章节不支持学习，即将跳转下一节');
 						await $.sleep(3000);
 						await next();
 						return;
 					}
 
-					if (isIframeVideoJob) {
-						try {
-							const duration = await waitFor(() => $store.get('hikev2_polymas_video_duration'), {
-								timeout_seconds: 10,
-								timeout_message: '等待视频时长信息超时'
-							});
-							const durationSeconds = parseFloat(duration || '3');
-							await waitFor(() => $store.get('hikev2_polymas_video') === 'end', {
-								timeout_seconds: Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds + 3 : 3,
-								timeout_message: '等待视频播放完成超时'
-							});
-						} catch (e) {
-							// waitFor 超时现在会抛异常：播放状态信号可能丢失，不能直接卡住，提示后继续跳转下一节
-							$message.warn('视频播放状态等待超时，直接跳转下一节（' + String(e) + '）');
+					if (isIframeJob) {
+						const type = await waitFor(() => $store.get('hikev2_polymas_type'), {
+							timeout_seconds: 10,
+							timeout_message: '等待任务类型超时'
+						}).catch((e) => {
+							$message.warn('任务类型等待超时，直接跳转下一节（' + String(e) + '）');
+						});
+
+						if (type === 'media') {
+							try {
+								const duration = await waitFor(() => $store.get('hikev2_polymas_video_duration'), {
+									timeout_seconds: 10,
+									timeout_message: '等待视频时长信息超时'
+								});
+								const durationSeconds = parseFloat(duration || '3');
+								const playbackWait = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds + 3 : 3;
+								// 等待长视频播放时长，再短暂轮询完成信号，避免超过 waitFor 的 1000 秒限制。
+								await $.sleep(playbackWait * 1000);
+								await waitFor(() => $store.get('hikev2_polymas_video') === 'end', {
+									timeout_seconds: 10,
+									timeout_message: '等待视频播放完成超时'
+								});
+							} catch (e) {
+								// waitFor 超时现在会抛异常：播放状态信号可能丢失，不能直接卡住，提示后继续跳转下一节
+								$message.warn('视频播放状态等待超时，直接跳转下一节（' + String(e) + '）');
+							}
+							await $.sleep(3000);
+							$message.info('即将自动跳转下一节');
+							// 再次点击右侧当前小节，更新完整状态，防止下一章被锁无法切换
+							processor.getCurrentHandel()?.click();
+						} else if (type) {
+							await $.sleep(3000);
+							$message.info('当前任务无视频任务、即将自动跳转下一节');
 						}
-						await $.sleep(3000);
-						// 再次点击右侧当前小节，更新完整状态，防止下一章被锁无法切换
-						$message.info('即将自动跳转下一节');
-						processor.getCurrentHandel()?.click();
+
 						await $.sleep(3000);
 						await next();
 					} else if (isTopVideoJob) {
@@ -2417,8 +2433,14 @@ export const ZHSProject = Project.create({
 			hideInPanel: true,
 			matches: [['AI教学中心视频', '/resource/online/preview']],
 			async oncomplete(...args) {
+				// 确保字符串顺序和下方 [xxx] 解构顺序一致。
+				const jobs = ['.pdf-preview', '.media-preview'];
+				await waitForElement(jobs.join(', '));
+				const [pdf, media] = jobs.map((j) => $qs(j));
 				$store.set('hikev2_polymas_video', '');
 				$store.set('hikev2_polymas_video_duration', '');
+				$store.set('hikev2_polymas_type', pdf ? 'pdf' : media ? 'media' : 'unknown');
+				if (pdf || !media) return;
 
 				const changePlaybackRate = async (val: string) => {
 					const getRateMenu = () => $qs('.media-preview__rate-menu');
