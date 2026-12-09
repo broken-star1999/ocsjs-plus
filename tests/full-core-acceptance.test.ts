@@ -75,7 +75,10 @@ async function main() {
 			const [type, listener] = add.mock.calls[0].arguments;
 			assert.equal(type, 'resize');
 			await $.sleep(230);
-			assert.deepEqual(handler.mock.calls.map((call) => call.arguments), [[child]]);
+			assert.deepEqual(
+				handler.mock.calls.map((call) => call.arguments),
+				[[child]]
+			);
 
 			window.dispatchEvent(new window.Event('resize'));
 			await $.sleep(230);
@@ -87,7 +90,10 @@ async function main() {
 			window.dispatchEvent(new window.Event('resize'));
 			await $.sleep(230);
 			assert.equal(handler.mock.callCount(), 2);
-			assert.deepEqual(remove.mock.calls.map((call) => call.arguments), [['resize', listener]]);
+			assert.deepEqual(
+				remove.mock.calls.map((call) => call.arguments),
+				[['resize', listener]]
+			);
 		} finally {
 			for (const call of add.mock.calls) window.removeEventListener(...call.arguments);
 			add.mock.restore();
