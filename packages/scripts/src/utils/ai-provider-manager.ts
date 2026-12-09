@@ -109,8 +109,11 @@ const style = `
 `;
 /* eslint-enable max-len */
 
+let activeProviderModal: HTMLDivElement | undefined;
+
 /** Independent, code-native workbench: source connections, configured models, then task selection. */
 export function openAIProviderManager(options: AIProviderManagerOptions) {
+	if (activeProviderModal?.isConnected) return;
 	let selectedId = options.read().sources[0]?.id || '';
 	let draft: AIProviderSource | undefined;
 	let dirty = false;
@@ -368,15 +371,21 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 					const key = aiModelKey(source.id, model.id);
 					const toggle = h('input', { type: 'checkbox', checked: model.enabled, ariaLabel: '启用 ' + model.id });
 					toggle.onchange = () => {
-						saveDraft();
-						options.write(saveAIModel(options.read(), source.id, { ...model, enabled: toggle.checked }));
-						draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-						render();
-						notify(
-							toggle.checked
-								? '模型已启用，可用于普通模式或高级模式。'
-								: '模型已停用；普通模式的对应选择已清空，高级模式也需要检查参与模型。'
-						);
+						const nextEnabled = toggle.checked;
+						try {
+							saveDraft();
+							options.write(saveAIModel(options.read(), source.id, { ...model, enabled: nextEnabled }));
+							draft = clone(options.read().sources.find((item) => item.id === source.id)!);
+							render();
+							notify(
+								nextEnabled
+									? '模型已启用，可用于普通模式或高级模式。'
+									: '模型已停用；普通模式的对应选择已清空，高级模式也需要检查参与模型。'
+							);
+						} catch (error) {
+							toggle.checked = model.enabled;
+							notify(error instanceof Error ? error.message : String(error), true);
+						}
 					};
 					return h('div', { className: 'model-row' }, [
 						h('div', { className: 'model-name' }, [
@@ -619,6 +628,13 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 	// No provider is also a valid initial state.
 	if (!selectedId) draft = undefined;
 	render();
+	const releaseModal = () => {
+		if (activeProviderModal === modal) activeProviderModal = undefined;
+	};
+	const closeModal = () => {
+		modal?.remove();
+		releaseModal();
+	};
 	const modal: HTMLDivElement | undefined = $modal.simple({
 		title: '模型提供商',
 		// All dismissals must use the footer's unsaved-draft confirmation.
@@ -626,11 +642,13 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		width: 1000,
 		modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box' },
 		content: root,
+		onClose: releaseModal,
 		footer: h('div', {}, [
 			button('关闭', () => {
-				if (dirty) confirm('放弃未保存的提供商修改并关闭？', () => modal?.remove());
-				else modal?.remove();
+				if (dirty) confirm('放弃未保存的提供商修改并关闭？', closeModal);
+				else closeModal();
 			})
 		])
 	});
+	activeProviderModal = modal;
 }

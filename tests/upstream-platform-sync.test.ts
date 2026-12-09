@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { $qs, $qsa } from 'easy-us';
 
 /** Execute the real merged helpers without starting a platform, navigating, or sending requests. */
 function sourceFile(relative: string) {
@@ -38,7 +39,7 @@ const source = [
 	declaration(cx, 'getCXSharedOption', 'function'),
 	declaration(work, 'extractTextWithImages', 'function'),
 	declaration(work, 'removeRedundantWords', 'function'),
-	declaration(ykt, 'YKT_BLANK_INPUT_SELECTOR', 'variable'),
+	declaration(ykt, 'selectors', 'variable'),
 	declaration(ykt, 'cloneYktForTextExtract', 'function'),
 	declaration(ykt, 'extractYktTitleText', 'function'),
 	declaration(ykt, 'optionExtract', 'variable'),
@@ -47,7 +48,7 @@ const source = [
 	declaration(study, 'waitForElement', 'function'),
 	'globalThis.helpers = { getCXSharedOption, cloneYktForTextExtract, extractYktTitleText, optionExtract, parseYktQuestionType, waitFor, waitForElement };'
 ].join('\n');
-const context: any = { Node, document, setInterval, clearInterval, setTimeout, clearTimeout };
+const context: any = { Node, document, $qs, $qsa, setInterval, clearInterval, setTimeout, clearTimeout };
 vm.runInNewContext(
 	ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } })
 		.outputText,
@@ -73,7 +74,7 @@ function zhsVideoCallbacks() {
 			assert.ok(handler);
 			oncomplete = handler.getText(file);
 		}
-		if (ts.isIfStatement(node) && node.expression.getText(file) === 'isIframeVideoJob')
+		if (ts.isIfStatement(node) && node.expression.getText(file) === 'isIframeJob')
 			iframeBranch = node.thenStatement.getText(file);
 		ts.forEachChild(node, visit);
 	};
@@ -86,22 +87,33 @@ function zhsVideoCallbacks() {
 
 const zhsCallbacks = zhsVideoCallbacks();
 
-function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) {
+function zhsProbe(duration: string, mediaFails = false, type: 'media' | 'pdf' = 'media') {
 	const store = new Map<string, string>([
+		['hikev2_polymas_type', type],
 		['hikev2_polymas_video_duration', duration],
 		['hikev2_polymas_video', 'end']
 	]);
+	const preview = element(`<div class="${type}-preview"></div>`);
 	const waits: { timeout_seconds: number; timeout_message: string }[] = [];
+	const sleeps: number[] = [];
 	const warnings: string[] = [];
 	let nextCount = 0;
 	const navigation: string[] = [];
 	let videoActions: any;
 	const probe: any = {
+		$qs: (selector: string) => $qs(preview, selector),
+		$qsa,
 		$store: { get: (key: string) => store.get(key), set: (key: string, value: string) => store.set(key, value) },
 		waitFor: async (predicate: () => unknown, options: { timeout_seconds: number; timeout_message: string }) => {
 			waits.push(options);
-			if (signalTimesOut) throw new Error(options.timeout_message);
-			return predicate();
+			const result = await predicate();
+			if (!result) throw new Error(options.timeout_message);
+			return result;
+		},
+		waitForElement: async (selector: string) => {
+			const target = $qs(preview, selector);
+			assert.ok(target, 'the preview fixture matches the iframe selector');
+			return target;
 		},
 		waitForMedia: () =>
 			mediaFails ? Promise.reject(new Error('local media failure')) : Promise.resolve({ duration: 120 }),
@@ -113,7 +125,7 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 		ZHSProject: { scripts: { hike_v2: { cfg: { hikePlaybackRate: '1' }, onConfigChange: () => {} } } },
 		processor: { getCurrentHandel: () => ({ click: () => navigation.push('current') }) },
 		$message: { info: () => {}, warn: (message: string) => warnings.push(message) },
-		$: { sleep: async () => {} },
+		$: { sleep: async (ms: number) => void sleeps.push(ms) },
 		next: async () => {
 			navigation.push('next');
 			nextCount++;
@@ -125,6 +137,7 @@ function zhsProbe(duration: string, mediaFails = false, signalTimesOut = false) 
 		probe,
 		store,
 		waits,
+		sleeps,
 		warnings,
 		navigation,
 		nextCount: () => nextCount,
@@ -263,30 +276,49 @@ async function main() {
 		videoActions().onplay();
 		assert.equal(store.get('hikev2_polymas_video_duration'), '120');
 	});
-	await test('parent iframe signal and playback waits use seconds rather than milliseconds', async () => {
-		const { probe, waits, nextCount, navigation } = zhsProbe('120');
+	await test('long iframe videos wait for playback without exceeding the completion polling timeout', async () => {
+		const { probe, waits, sleeps, nextCount, navigation } = zhsProbe('1800');
 		await probe.parent();
+		assert.equal(sleeps[0], 1_803_000);
 		assert.deepEqual(
 			waits.map((wait) => wait.timeout_seconds),
-			[10, 120]
+			[10, 10, 10]
 		);
 		assert.equal(nextCount(), 1);
 		assert.deepEqual(navigation, ['current', 'next']);
 	});
 	await test('invalid iframe media durations retain a bounded fallback', async () => {
 		for (const duration of ['Infinity', 'NaN', '-5', '0']) {
-			const { probe, waits } = zhsProbe(duration);
+			const { probe, sleeps } = zhsProbe(duration);
 			await probe.parent();
-			assert.equal(waits[1].timeout_seconds, 3);
+			assert.equal(sleeps[0], 3000);
 		}
 	});
 	await test('missing iframe duration signal warns and continues once after its bounded timeout', async () => {
-		const { probe, waits, warnings, nextCount } = zhsProbe('', false, true);
+		const { probe, waits, warnings, nextCount } = zhsProbe('');
 		await probe.parent();
-		assert.equal(waits.length, 1);
-		assert.equal(waits[0].timeout_seconds, 10);
+		assert.equal(waits.length, 2);
+		assert.equal(waits[1].timeout_seconds, 10);
 		assert.equal(warnings.length, 1);
 		assert.equal(nextCount(), 1);
+	});
+	await test('PDF previews report their type and advance without waiting for media', async () => {
+		const { probe, store, waits, navigation } = zhsProbe('', false, 'pdf');
+		store.delete('hikev2_polymas_type');
+		probe.waitForMedia = () => assert.fail('a PDF preview must not start media playback');
+		await probe.child.oncomplete();
+		assert.equal(store.get('hikev2_polymas_type'), 'pdf');
+		await probe.parent();
+		assert.equal(waits.length, 1);
+		assert.deepEqual(navigation, ['next']);
+	});
+	await test('missing iframe task type warns and advances once', async () => {
+		const { probe, store, waits, warnings, navigation } = zhsProbe('');
+		store.delete('hikev2_polymas_type');
+		await probe.parent();
+		assert.equal(waits.length, 1);
+		assert.equal(warnings.length, 1);
+		assert.deepEqual(navigation, ['next']);
 	});
 	console.log(`Upstream platform integration: ${checks} scenarios passed.`);
 }

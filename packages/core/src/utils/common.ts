@@ -52,17 +52,15 @@ export const $ = {
 	},
 
 	/**
-	 * 监听页面宽度变化
-	 * @param el 任意元素，如果此元素被移除，则不执行 resize 回调
+	 * 监听窗口尺寸变化
+	 * @param el 已连接到文档的元素。元素或其祖先脱离文档后，在下一次尺寸检查时移除监听器。
 	 * @param handler resize 回调
 	 */
 	onresize<E extends HTMLElement>(el: E, handler: (el: E) => void) {
+		if (!el.isConnected) return;
+
 		const resize = debounce(() => {
-			/**
-			 * 如果元素被删除，则移除监听器
-			 * 不使用 el.parentElement 是因为如果是顶级元素，例如 shadowRoot 中的一级子元素， el.parentNode 不为空，但是 el.parentElement 为空
-			 */
-			if (el.parentNode === null) {
+			if (!el.isConnected) {
 				window.removeEventListener('resize', resize);
 			} else {
 				handler(el);
