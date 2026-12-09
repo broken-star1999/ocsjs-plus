@@ -2156,7 +2156,11 @@ export const CommonProject = Project.create({
 				CommonProject.scripts.workResults.on('work-state-change', syncSearchMessage);
 				CommonProject.scripts.workResults.on('work-current-result-change', async (cur) => {
 					if (cur.searching && searchMessage?.isConnected && settings.cfg.showSearchLog) {
-						searchMessage.innerHTML = loadingSpinSvg + ` 正在搜题 ${formatQuestionForMessage(cur.question)}`;
+						const spinner = h('span', { innerHTML: loadingSpinSvg });
+						searchMessage.replaceChildren(
+							...(spinner.firstElementChild ? [spinner.firstElementChild] : []),
+							` 正在搜题 ${formatQuestionForMessage(cur.question)}`
+						);
 					} else if (cur.resolved && cur.searchInfos.some((info) => info.ensemble)) {
 						const results = await CommonProject.scripts.workResults.methods.getResults();
 						const pending =

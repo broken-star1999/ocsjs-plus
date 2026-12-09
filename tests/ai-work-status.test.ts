@@ -143,4 +143,33 @@ test('summary component follows configuration changes without overwriting settin
 	update();
 	assert.equal(stopped, true);
 });
+test('summary component survives config updates fired before initial mount', () => {
+	let options = { aiEnabled: true, answererWrappers: createAIAnswererWrappers(state), thread: 1 };
+	let update = () => {};
+	let stopped = false;
+	const root = createAIWorkSummary({
+		read: () => options,
+		observe: (callback) => {
+			update = callback;
+			return () => {
+				stopped = true;
+			};
+		}
+	});
+	// Config migration or change before DOM mount must not unsubscribe.
+	options = { ...options, answererWrappers: createAIAnswererWrappers(state, true, assignments), thread: 2 };
+	update();
+	assert.equal(stopped, false);
+	assert.match(root.textContent!, /高级模式 · 已就绪/);
+
+	document.body.append(root);
+	options = { ...options, answererWrappers: createAIAnswererWrappers(state, true, []) };
+	update();
+	assert.equal(stopped, false);
+	assert.match(root.textContent!, /尚未就绪/);
+
+	root.remove();
+	update();
+	assert.equal(stopped, true);
+});
 console.log(`AI work readiness: ${checks} scenarios passed.`);
