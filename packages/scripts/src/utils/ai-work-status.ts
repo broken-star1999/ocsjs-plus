@@ -181,9 +181,14 @@ export function createAIWorkSummary(options: {
 		);
 	};
 	render();
+	let attached = false;
 	const stop = options.observe(() => {
-		if (!root.isConnected) stop();
-		else render();
+		if (root.isConnected) attached = true;
+		else if (attached) {
+			stop();
+			return;
+		}
+		render();
 	});
 	return root;
 }

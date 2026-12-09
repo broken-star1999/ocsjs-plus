@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { SearchInfosElement } from '../packages/scripts/src/elements/search.infos';
 
 /** Exercise the actual result element; all inputs and image URLs are local fixtures, never fetched. */
@@ -101,6 +103,12 @@ test('native AI answer remains exact plain text including HTML and program punct
 	assert.equal(code.textContent, answer);
 	assert.equal(code.children.length, 0);
 	assertNoExecutableContent(code);
+});
+
+test('searching status bubble never interpolates question text into innerHTML', () => {
+	const commonSource = fs.readFileSync(path.resolve(__dirname, '../packages/scripts/src/projects/common.ts'), 'utf8');
+	assert.equal(/\.innerHTML\s*=\s*[^\n;]*formatQuestionForMessage/.test(commonSource), false);
+	assert.ok(commonSource.includes('formatQuestionForMessage(cur.question)'));
 });
 
 console.log(`Search result rendering safety: ${checks} scenarios passed.`);
