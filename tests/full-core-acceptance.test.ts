@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { buildAIRequest, searchAIAnswer } from '../packages/core/src/core/answer-wrapper/ai';
 import { searchAIEnsemble } from '../packages/core/src/core/answer-wrapper/ai-ensemble';
+import { $ } from '../packages/core/src/utils/common';
 import { createImageSuggestion, buildAnswererEnv } from '../packages/scripts/src/utils/answerer-env';
 import { createCommonAnswerer } from '../packages/scripts/src/utils/work';
 import { OCSWorker } from '../packages/core/src/core/worker/worker';
@@ -58,6 +60,66 @@ async function test(name: string, action: () => void | Promise<void>) {
 	console.log('PASS ' + name);
 }
 async function main() {
+	await test('onresize runs while connected and releases its listener when the shadow host is detached', async () => {
+		const host = document.createElement('div');
+		const wrapper = document.createElement('div');
+		const child = document.createElement('div');
+		wrapper.append(child);
+		host.attachShadow({ mode: 'open' }).append(wrapper);
+		document.body.append(host);
+		const add = mock.method(window, 'addEventListener');
+		const remove = mock.method(window, 'removeEventListener');
+		const handler = mock.fn();
+		try {
+			$.onresize(child, handler);
+			const [type, listener] = add.mock.calls[0].arguments;
+			assert.equal(type, 'resize');
+			await $.sleep(230);
+			assert.deepEqual(
+				handler.mock.calls.map((call) => call.arguments),
+				[[child]]
+			);
+
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 2);
+
+			host.remove();
+			assert.equal(child.parentNode, wrapper);
+			assert.equal(child.isConnected, false);
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 2);
+			assert.deepEqual(
+				remove.mock.calls.map((call) => call.arguments),
+				[['resize', listener]]
+			);
+		} finally {
+			for (const call of add.mock.calls) window.removeEventListener(...call.arguments);
+			add.mock.restore();
+			remove.mock.restore();
+			host.remove();
+		}
+	});
+	await test('onresize leaves no listener or pending callback when called before mount', async () => {
+		const wrapper = document.createElement('div');
+		const child = document.createElement('div');
+		wrapper.append(child);
+		const add = mock.method(window, 'addEventListener');
+		const handler = mock.fn();
+		try {
+			$.onresize(child, handler);
+			assert.equal(add.mock.callCount(), 0);
+			document.body.append(wrapper);
+			window.dispatchEvent(new window.Event('resize'));
+			await $.sleep(230);
+			assert.equal(handler.mock.callCount(), 0);
+		} finally {
+			for (const call of add.mock.calls) window.removeEventListener(...call.arguments);
+			add.mock.restore();
+			wrapper.remove();
+		}
+	});
 	runtime.GM_getValue = () => 'retained-key-must-not-leak';
 	await test('inline JPEG retains its real media type and exact bytes', async () => {
 		const result = await createImageSuggestion('inline JPEG', '', [jpeg]);
@@ -158,7 +220,17 @@ async function main() {
 	await test('stalled image loading and its GM fallback both have bounded timeouts', async () => {
 		const setTimeoutOriginal = runtime.setTimeout;
 		const clearTimeoutOriginal = runtime.clearTimeout;
-		const timers = new Map<object, () => void>();
+		let now = 0;
+		const timers = new Map<object, { at: number; callback: () => void }>();
+		const runNextTimer = () => {
+			const next = [...timers.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+			assert.ok(next, 'expected a pending image timer');
+			const [token, { at, callback }] = next;
+			now = at;
+			callback();
+			timers.delete(token);
+			return at;
+		};
 		let fallback: any;
 		class StalledImage {
 			crossOrigin = '';
@@ -168,9 +240,9 @@ async function main() {
 		}
 		Object.defineProperty(runtime, 'Image', { configurable: true, value: StalledImage });
 		runtime.setTimeout = (callback: () => void, ms: number, ...args: unknown[]) => {
-			if (ms !== 20_000) return setTimeoutOriginal(callback, ms, ...args);
+			if (ms !== 4000 && ms !== 8000) return setTimeoutOriginal(callback, ms, ...args);
 			const token = {};
-			timers.set(token, callback);
+			timers.set(token, { at: now + ms, callback });
 			return token;
 		};
 		runtime.clearTimeout = (token: object) => {
@@ -179,12 +251,12 @@ async function main() {
 		runtime.GM_xmlhttpRequest = (request: any) => (fallback = request);
 		try {
 			const task = createImageSuggestion('stalled image', '', ['https://acceptance.invalid/stalled.png']);
-			assert.equal(timers.size, 1);
-			[...timers.values()][0]();
-			assert.equal(fallback.timeout, 20_000);
-			assert.equal(timers.size, 1);
-			[...timers.values()][0]();
+			assert.equal(timers.size, 2);
+			assert.equal(runNextTimer(), 4000);
+			assert.equal(fallback.timeout, 8000);
+			assert.equal(runNextTimer(), 8000);
 			assert.equal(await task, undefined);
+			assert.equal(runNextTimer(), 12000);
 			assert.equal(timers.size, 0);
 		} finally {
 			runtime.setTimeout = setTimeoutOriginal;

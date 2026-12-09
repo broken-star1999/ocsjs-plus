@@ -28,12 +28,14 @@ export { createCXQuestionRetryAdapter } from './utils/cx-question-retry';
 export { registerQuestionRetry } from './utils/question-retry-control';
 export { simplifyWorkResult, createCommonAnswerer, extractTextWithImages } from './utils/work';
 export {
-	setAnswererConfigProvider,
-	getAnswererConfigProvider,
-	openAnswererConnect,
-	waitForAnswererConfig
-} from './utils/answerer-connect';
-export type { AnswererConfigProvider } from './utils/answerer-connect';
+	setAnswererDeviceFlowProvider,
+	getAnswererDeviceFlowProvider,
+	loadDeviceFlowTokens,
+	clearDeviceFlowTokens,
+	refreshDeviceFlowTokens,
+	getValidDeviceFlowAccessToken
+} from './utils/answerer-device-flow';
+export type { AnswererDeviceFlowProvider, DeviceFlowTokens, DeviceCodeInfo } from './utils/answerer-device-flow';
 
 export function definedProjects(): Project[] {
 	return [

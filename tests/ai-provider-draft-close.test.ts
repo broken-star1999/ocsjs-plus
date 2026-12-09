@@ -3,6 +3,7 @@ import { $modal } from 'easy-us';
 import type { AIProviderState } from '../packages/core/src/core/answer-wrapper/ai-providers';
 import { getAIKeyStorage } from '../packages/core/src/core/answer-wrapper/ai';
 import { openAIProviderManager } from '../packages/scripts/src/utils/ai-provider-manager';
+import { openAICallLog } from '../packages/scripts/src/utils/ai-call-log-panel';
 
 if (!Element.prototype.replaceChildren)
 	Element.prototype.replaceChildren = function (...nodes: (Node | string)[]) {
@@ -189,6 +190,64 @@ async function main() {
 		assert.equal(view.credentialChanges(), 1);
 		await view.press('关闭');
 		assert.equal(document.querySelectorAll('.modal-wrapper').length, 0);
+	});
+	await test('provider manager and call log modals enforce single-instance locking', async () => {
+		const view = fixture();
+		openAIProviderManager({ read: view.read, write: () => {} });
+		assert.equal(document.querySelectorAll('.modal-wrapper').length, 1);
+		await view.press('关闭');
+		assert.equal(document.querySelectorAll('.modal-wrapper').length, 0);
+
+		openAICallLog();
+		openAICallLog();
+		assert.equal(document.querySelectorAll('.modal-wrapper').length, 1);
+		const logModal = attachContents(document.querySelector<HTMLElement>('.modal-wrapper')!);
+		const closeBtn = [...logModal.querySelectorAll<HTMLButtonElement>('button')].find(
+			(btn) => btn.textContent === '关闭'
+		);
+		assert.ok(closeBtn);
+		closeBtn.click();
+		assert.equal(document.querySelectorAll('.modal-wrapper').length, 0);
+		openAICallLog();
+		assert.equal(document.querySelectorAll('.modal-wrapper').length, 1);
+		document.body.replaceChildren();
+	});
+	await test('model enable toggle reverts visual state and reports error when draft is invalid', () => {
+		document.body.replaceChildren();
+		values.clear();
+		let state: AIProviderState = {
+			selection: '',
+			sources: [
+				{
+					...initial().sources[0],
+					authMode: 'none',
+					models: [{ id: 'm1', name: 'Model 1', enabled: true, vision: false, extraBody: {} }]
+				}
+			]
+		};
+		let writes = 0;
+		openAIProviderManager({
+			read: () => state,
+			write: (next) => {
+				state = next;
+				writes++;
+			}
+		});
+		const modal = attachContents(document.querySelector<HTMLElement>('.modal-wrapper')!);
+		const endpointInput = modal.querySelector<HTMLInputElement>('[aria-label="API Base URL"]')!;
+		endpointInput.value = '';
+		endpointInput.dispatchEvent(new window.Event('input', { bubbles: true }));
+		const toggle = modal.querySelector<HTMLInputElement>('.model-row input[type="checkbox"]')!;
+		assert.ok(toggle, 'model enable checkbox exists');
+		assert.equal(toggle.checked, true);
+		toggle.checked = false;
+		toggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+		assert.equal(toggle.checked, true, 'checkbox reverts when saveDraft fails');
+		assert.equal(writes, 0);
+		const statusEl = modal.querySelector<HTMLElement>('.status')!;
+		assert.ok(statusEl.classList.contains('error'));
+		assert.ok((statusEl.textContent || '').length > 0);
+		document.body.replaceChildren();
 	});
 	console.log(`Provider draft close protection: ${checks} scenarios passed.`);
 }

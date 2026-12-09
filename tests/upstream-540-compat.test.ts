@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { $, $$el } from 'easy-us';
+import { $, $qs, $qsa } from 'easy-us';
 import { StringUtils } from '../packages/core/src/utils/string';
 import { createDefaultQuestionResolver } from '../packages/core/src/core/worker/question.resolver';
 import { domSearchAll } from '../packages/core/src/core/utils/dom';
@@ -45,7 +45,8 @@ let bankJudgementCalls = 0;
 const deps = {
 	OCSWorker: CaptureWorker,
 	$,
-	$$el,
+	$qs,
+	$qsa,
 	StringUtils,
 	createCommonAnswerer,
 	extractTextWithImages,
@@ -80,7 +81,7 @@ const deps = {
 	Event: window.Event
 };
 const factorySource = ts.transpileModule(
-	['YKT_BLANK_INPUT_SELECTOR', 'cloneYktForTextExtract', 'extractYktTitleText', 'parseYktQuestionType', 'examination']
+	['selectors', 'cloneYktForTextExtract', 'extractYktTitleText', 'parseYktQuestionType', 'examination']
 		.map((name) => declaration(yktPath, name))
 		.join('\n') + '\nreturn examination;',
 	{ compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }
@@ -88,6 +89,8 @@ const factorySource = ts.transpileModule(
 const factory = new Function(...Object.keys(deps), factorySource)(...Object.values(deps));
 const chapterAssignmentSource = ts.transpileModule(
 	[
+		'selectors',
+		'getYktNavOrder',
 		'currentYktQuestionMarker',
 		'submitYktCurrentQuestion',
 		'waitYktQuestionReady',
@@ -118,7 +121,7 @@ async function chapterAssignment(input: {
 		<div class="container-problem"><div class="subject-item">
 			<div class="item-type">第 2 题</div><div class="problem-body">测试题目</div>
 		</div></div>
-		<div class="problem-box"><button class="el-button--primary">提交</button></div>
+		<div class="problem-fixedbar"><button class="el-button--primary">提交</button></div>
 	`;
 	const current = doc.querySelector('[data-order="2"]')!;
 	if (input.alreadySubmitted) current.innerHTML = '<span class="icon-status"></span>';
@@ -164,10 +167,9 @@ async function chapterAssignment(input: {
 		createYktAnswerWorker: () => ({ worker, questionRootRef }),
 		dynamicWorkTips: noop,
 		ensureYktFontDecrypt: noop,
-		decryptYktNow: noop,
-		YKT_ENCRYPTED_SELECTOR: '.encrypted'
+		decryptYktNow: noop
 	});
-	await new Promise<void>((done) => createLoop({}, doc, done));
+	await new Promise<void>((done) => createLoop({}, doc, done, 'work'));
 	return { attempts, clicks, success, warnings };
 }
 
@@ -284,8 +286,8 @@ async function navigation(mode: string, finalTab: boolean) {
 		top: { document, PCount: { next: () => calls.push('PCount.next') } },
 		$gm: { unsafeWindow: { attachments: [] } },
 		$: { sleep: async () => {} },
-		$el: () => ({ value: 'fixture' }),
-		$$el: () => [1],
+		$qs: () => ({ value: 'fixture' }),
+		$qsa: () => [1],
 		$store: { getTab: async () => ({}), setTab: async () => {} },
 		location: { href: 'https://local.test/course' },
 		CXProject: { scripts: { study: { cfg: { mode } }, jfk: { methods: { isJFK: () => false } } } },
@@ -570,7 +572,7 @@ async function main() {
 			const inline = ts.transpileModule(state + '\nreturn state.workResult.questionPositionSyncHandler;', {
 				compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None }
 			}).outputText;
-			const handlers = new Function('document', inline)(document);
+			const handlers = new Function('document', '$qs', '$qsa', inline)(document, $qs, $qsa);
 			positionSyncHandler = undefined;
 			await exam('单选题', ['一', '二'], ['A']);
 			assert.equal(positionSyncHandler, 'yuketang_exam');

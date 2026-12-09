@@ -3,6 +3,7 @@ import { RemotePlaywright, request } from '@ocsjs/core';
 import type { SearchInformation, SimplifyWorkResult } from '@ocsjs/core';
 import { markdown } from '../utils/markdown';
 import { isAIQuestionCacheSource } from '../utils/question-cache';
+import { fetchNotices, matchNotices, showNotices } from '../utils/notice';
 import {
 	$ui,
 	$gm,
@@ -986,6 +987,37 @@ export const BackgroundProject = Project.create({
 				}, 5000);
 			}
 		}),
+		notice: new Script({
+			name: '📢 通知系统',
+			matches: [['所有页面', /.*/]],
+			namespace: 'background.notice',
+			configs: {
+				notes: {
+					defaultValue: $ui.notes([
+						'检测到当前界面存在在线通知时自动弹窗提示',
+						['同一界面刷新不再重复提示', '关闭界面后重新打开会再次提示']
+					]).outerHTML
+				},
+				enable: {
+					defaultValue: true,
+					label: '开启界面通知',
+					attrs: { type: 'checkbox', title: '从线上拉取通知数据，命中当前界面时弹窗展示，默认开启' }
+				}
+			},
+			oncomplete() {
+				if (!this.cfg.enable || !$.isInTopWindow()) {
+					return;
+				}
+				// 延迟弹窗不阻挡用户操作（与 background.update 同模式）
+				setTimeout(async () => {
+					const notices = await fetchNotices();
+					if (!notices) {
+						return;
+					}
+					await showNotices(matchNotices(notices, location.href));
+				}, 3000);
+			}
+		}),
 		dev: new Script({
 			name: '🛠️ 开发者调试',
 			namespace: 'background.dev',
@@ -1462,7 +1494,7 @@ export const BackgroundProject = Project.create({
 			name: '📁 菜单管理',
 			hideInPanel: true,
 			matches: [['所有页面', /.*/]],
-			async oncomplete() {
+			async onactive() {
 				// 注册快捷菜单
 				await $menu('🏠', { scriptPanelLink: CommonProject.scripts.guide });
 				await $menu('🔎', { scriptPanelLink: CommonProject.scripts.workResults });

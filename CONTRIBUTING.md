@@ -27,6 +27,7 @@ CI 使用 Node.js 22 和根 `package.json` 的 `packageManager` 所指定的 pnp
 ## 提交前
 
 - 一个 PR 说明一个问题，写明复现条件、修改范围和已运行的测试。区分模拟页面、真实课程页面和真实模型 API 的验证结果。
+- 大范围重构请先对齐改动范围和验收方式。测试集中覆盖容易回归的行为。
 - 使用已有的 ESLint、Prettier 和 TypeScript 检查。整合版可运行 `npm run check`；搭档的构建命令会先做类型检查。
 - 提交说明沿用 Conventional Commits，例如 `fix(companion): preserve answer order`。安装包、个人配置和测试密钥留在本机。
 - 课程平台交互沿用页面正常操作。涉及新平台时先在 Issue 中讨论适用范围与维护成本。

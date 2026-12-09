@@ -1,4 +1,4 @@
-import { $, $message, CommonEventEmitter } from 'easy-us';
+import { $, $message, CommonEventEmitter, $qs, $qsa } from 'easy-us';
 import { domSearchAll } from '../utils/dom';
 import {
 	AnswerFill,
@@ -152,9 +152,7 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 				return;
 			}
 			const alive =
-				typeof this.opts.root === 'string'
-					? !!document.querySelector(this.opts.root)
-					: this.opts.root.some((el) => el.isConnected);
+				typeof this.opts.root === 'string' ? !!$qs(this.opts.root) : this.opts.root.some((el) => el.isConnected);
 			if (alive) {
 				this.rootLostSince = undefined;
 				return;
@@ -207,7 +205,7 @@ export class OCSWorker<E extends RawElements = RawElements> extends CommonEventE
 
 		/** 寻找题目父节点 */
 		const questionRoots: HTMLElement[] | null =
-			typeof this.opts.root === 'string' ? Array.from(document.querySelectorAll(this.opts.root)) : this.opts.root;
+			typeof this.opts.root === 'string' ? $qsa(this.opts.root) : this.opts.root;
 
 		this.totalQuestionCount += questionRoots.length;
 

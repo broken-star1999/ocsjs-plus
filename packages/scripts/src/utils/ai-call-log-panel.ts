@@ -1,7 +1,10 @@
 import { h, $modal } from 'easy-us';
 import { clearAICallRecords, getAICallRecords, observeAICallRecords } from '@ocsjs/core';
 
+let activeCallLogModal: HTMLDivElement | undefined;
+
 export function openAICallLog() {
+	if (activeCallLogModal?.isConnected) return;
 	const root = h('div');
 	const summary = h('p', { role: 'status' });
 	const list = h('div', { style: { maxHeight: '58vh', overflow: 'auto' } });
@@ -57,15 +60,20 @@ export function openAICallLog() {
 	render();
 	const stop = observeAICallRecords(render);
 	const close = h('button', { className: 'base-style-button-secondary' }, '关闭');
+	const cleanup = () => {
+		stop();
+		if (activeCallLogModal === modal) activeCallLogModal = undefined;
+	};
 	const modal: HTMLDivElement | undefined = $modal.simple({
 		title: 'AI 调用记录',
 		content: root,
 		width: 760,
-		onClose: stop,
+		onClose: cleanup,
 		footer: h('div', [close])
 	});
+	activeCallLogModal = modal;
 	close.onclick = () => {
-		stop();
+		cleanup();
 		modal?.remove();
 	};
 }
