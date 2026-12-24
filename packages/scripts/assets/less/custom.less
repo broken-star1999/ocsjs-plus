@@ -295,6 +295,37 @@ header-element {
 }
 
 modal-element {
+	// Keep the header and actions reachable on a phone, including in landscape.
+	@media (max-width: 900px), (max-height: 700px) {
+		max-width: calc(100vw - 32px);
+		max-height: calc(100vh - 24px);
+		max-height: calc(100dvh - 24px);
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		overflow-y: auto;
+		overflow-wrap: anywhere;
+
+		> .modal-body {
+			min-height: min(72px, 20vh);
+			min-width: 0;
+		}
+
+		> .modal-footer {
+			flex: none;
+			flex-wrap: wrap;
+			row-gap: 6px;
+			white-space: normal;
+		}
+	}
+
+	@media (max-width: 700px), (pointer: coarse) {
+		> .modal-footer button {
+			min-height: 34px;
+			min-width: 48px;
+		}
+	}
+
 	.modal-input:focus {
 		.ocs-focus-ring-filled();
 	}

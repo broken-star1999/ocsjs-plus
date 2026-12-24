@@ -150,7 +150,6 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 					if (!candidate.length || candidate.some((answer) => typeof answer !== 'string' || !answer.trim()) || !exists)
 						throw new Error('候选回答已变化或不可用，请刷新结果后重新选择。');
 				}
-				assertCurrent();
 				busy = true;
 				const ctx: WorkContext<E> = {
 					...original,
@@ -171,6 +170,13 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 				result.error = undefined;
 				result.ctx = ctx;
 				try {
+					// A failed preflight must also clear a stale 'finished' flag and refresh the result count.
+					try {
+						assertCurrent();
+					} catch (error) {
+						ctx.searchInfos = previousInfos;
+						throw error;
+					}
 					await originalUpdate?.(result, questionIndex, results);
 					assertCurrent();
 					if (!candidate) {

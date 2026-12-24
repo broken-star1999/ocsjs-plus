@@ -11,10 +11,10 @@ import {
 	getAIKeyStorage,
 	getAIAuthMode,
 	listAIModels,
-	normalizeAIEndpoint,
 	searchAIAnswer,
 	saveAISource,
 	saveAIModel,
+	resolveAISelection,
 	deleteAISource,
 	deleteAIModel,
 	validateAIExtraBody
@@ -86,6 +86,9 @@ const style = `
 .ocs-ai-manager .model-controls{display:flex;gap:8px;flex-wrap:wrap}
 .ocs-ai-manager .field{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
 .ocs-ai-manager .field input,.ocs-ai-manager .field select,.ocs-ai-manager textarea,.ocs-ai-manager .search{width:100%;min-width:0;padding:8px;border:1px solid #cdd5e0;border-radius:7px;color:inherit;background:transparent}
+.ocs-ai-manager .field.choice{display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:34px}
+.ocs-ai-manager .field.choice input,.ocs-ai-manager .model-row input[type=checkbox]{width:18px;height:18px;flex:none;margin:0 4px}
+.ocs-ai-manager .source-detail-heading h3{overflow-wrap:anywhere;min-width:0}
 .ocs-ai-manager .auth-toggle{display:flex;align-items:center;gap:10px;margin:8px 0 12px 122px;font-size:13px;cursor:pointer}
 .ocs-ai-manager .auth-toggle .base-style-switch{flex:0 0 48px;width:48px;margin:0;cursor:pointer}
 .ocs-ai-manager .auth-toggle input:focus-visible{outline:2px solid #4263eb;outline-offset:3px}
@@ -103,7 +106,8 @@ const style = `
 .ocs-ai-picker .provider-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;font-size:18px;font-weight:700;background:#4263eb12;color:#4263eb}
 .ocs-ai-picker .provider-icon.mimo{background:#ff690014;color:#e65e00;font-size:24px}.ocs-ai-picker .provider-icon.openai{background:#10977f14;color:#10977f}.ocs-ai-picker .provider-icon.custom{background:#71809614;color:#718096;font-size:28px;font-weight:400}
 .ocs-ai-picker .picker-note{margin:16px 0 0;line-height:1.6}.ocs-ai-picker .picker-empty{grid-column:1/-1;padding:28px 8px;text-align:center}
-@media(max-width:700px){.ocs-ai-manager .workbench{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.ocs-ai-manager aside{border:0;max-height:130px}.ocs-ai-manager .field{grid-template-columns:1fr;gap:4px}.ocs-ai-manager .auth-toggle{margin-left:0}.ocs-ai-manager .model-row{flex-wrap:wrap}}
+@media(max-width:700px){.ocs-ai-manager .workbench{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:380px}.ocs-ai-manager aside{border:0;max-height:130px}.ocs-ai-manager .field{grid-template-columns:minmax(0,1fr);gap:4px}.ocs-ai-manager .auth-toggle{margin-left:0}}
+@media(max-width:900px){.ocs-ai-manager .model-row{flex-wrap:wrap}.ocs-ai-manager .model-name{flex:1 1 calc(100% - 36px)}.ocs-ai-manager .source-detail-heading h3{max-height:3em;overflow:auto}.ocs-ai-manager .toolbar button,.ocs-ai-manager .actions button,.ocs-ai-manager .model-row button{min-height:34px}}
 @media(max-width:480px){.ocs-ai-picker .provider-grid{grid-template-columns:1fr}.ocs-ai-picker .provider-card{min-height:80px;padding:12px}}
 @media(hover:none){.ocs-ai-manager .source-remove{opacity:1;visibility:visible;pointer-events:auto}}
 `;
@@ -118,7 +122,19 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 	let draft: AIProviderSource | undefined;
 	let dirty = false;
 	let clearKey = false;
-	const requests = new Map<string, number>();
+	let reading: AbortController | undefined;
+	let stagedModels: AIConfiguredModel[] | undefined;
+	let original: AIProviderSource | undefined;
+	const cancelReading = () => {
+		if (!reading) return;
+		reading.abort();
+		reading = undefined;
+		notify('已取消获取模型列表。本次读取没有保存配置。');
+	};
+	const markDirty = () => {
+		cancelReading();
+		dirty = true;
+	};
 	const root = h('div', { className: 'ocs-ai-manager' });
 	const sidebar = h('aside');
 	const detail = h('section');
@@ -158,7 +174,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 	};
 	const field = (label: string, input: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
 		input.setAttribute('aria-label', label);
-		return h('label', { className: 'field' }, [h('span', label), input]);
+		return h('label', { className: input.type === 'checkbox' ? 'field choice' : 'field' }, [h('span', label), input]);
 	};
 	const providerIcon = (preset: string) => {
 		const icon = h('span', { className: 'source-icon ' + preset, ariaHidden: 'true' });
@@ -167,13 +183,21 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		return icon;
 	};
 	const confirm = (message: string, action: () => void) =>
-		$modal.confirm({ title: '确认操作', content: h('p', message), onConfirm: action });
+		$modal.confirm({
+			title: '确认操作',
+			modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', overflowWrap: 'anywhere' },
+			content: h('p', message),
+			onConfirm: action
+		});
 	const select = (source?: AIProviderSource) => {
 		if (source && source.id === selectedId) return;
+		cancelReading();
 		const apply = () => {
+			stagedModels = undefined;
 			selectedId = source?.id || '';
 			draft = source ? clone(source) : undefined;
-			dirty = !!source && !options.read().sources.some((item) => item.id === source.id);
+			original = options.read().sources.some((item) => item.id === selectedId) && source ? clone(source) : undefined;
+			dirty = !!source && !original;
 			clearKey = false;
 			render();
 			detail.scrollTop = 0;
@@ -183,6 +207,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		else apply();
 	};
 	const chooseProvider = () => {
+		cancelReading();
 		const picker = h('div', { className: 'ocs-ai-manager ocs-ai-picker' });
 		const search = h('input', { className: 'search', placeholder: '搜索供应商', ariaLabel: '搜索供应商' });
 		const grid = h('div', { className: 'provider-grid' });
@@ -234,70 +259,119 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		const dialog: HTMLDivElement | undefined = $modal.simple({
 			title: '新增模型提供商',
 			width: 740,
+			modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box' },
 			content: picker,
 			footer: h('div', {}, [button('取消', () => dialog?.remove())])
 		});
 	};
-	const saveDraft = (): AIProviderSource => {
+	const assertUnchanged = () => {
+		const current = options.read().sources.find((item) => item.id === selectedId);
+		if (JSON.stringify(current) !== JSON.stringify(original))
+			throw new Error('提供商已在其他位置修改。请关闭管理窗口，重新打开后再操作。');
+		return current;
+	};
+	const savedSource = () => {
+		if (dirty) throw new Error('提供商有未保存的修改，请先点击“保存配置”，再测试或切换模型。');
+		const current = assertUnchanged();
+		if (!current) throw new Error('请先保存提供商配置。');
+		return current;
+	};
+	const readDraft = () => {
 		if (!draft) throw new Error('请先选择或新增提供商');
-		const old = options.read().sources.find((source) => source.id === draft!.id);
-		const next: AIProviderSource = {
+		const old = assertUnchanged();
+		const state = saveAISource(options.read(), {
 			...draft,
 			name: nameInput.value,
 			endpoint: endpointInput.value,
 			authMode: noKeyInput.checked ? 'none' : 'api-key',
 			timeoutSeconds: Number(timeoutInput.value),
-			models: old?.models || draft.models,
-			catalog: old?.catalog || draft.catalog
-		};
-		const state = saveAISource(options.read(), next);
-		const storage = getAIKeyStorage(next.endpoint, next.id);
-		const credentialsChanged = !!keyInput.value.trim() || clearKey;
-		if (keyInput.value.trim()) GM_setValue(storage, keyInput.value.trim());
-		else if (clearKey) GM_deleteValue(storage);
+			models: stagedModels ?? old?.models ?? draft.models,
+			catalog: old?.catalog ?? []
+		});
+		const source = state.sources.find((item) => item.id === selectedId)!;
+		const storage = getAIKeyStorage(source.endpoint, source.id);
+		const previous = GM_getValue(storage, '');
+		const input = keyInput.disabled ? '' : keyInput.value.trim();
+		const key = input || (clearKey ? '' : previous);
+		return { source, storage, previous, key };
+	};
+	const commitDraft = ({ source, storage, previous, key }: ReturnType<typeof readDraft>, catalog?: AIModel[]) => {
+		if (selectedId !== source.id || GM_getValue(storage, '') !== previous)
+			throw new Error('当前提供商或密钥已变更，请重新确认。');
+		assertUnchanged();
+		const state = saveAISource(options.read(), source);
+		const saved = state.sources.find((item) => item.id === source.id)!;
+		if (catalog) saved.catalog = catalog;
+		if (state.selection && !resolveAISelection(state)) state.selection = '';
+		const writeKey = (value: string) => (value ? GM_setValue(storage, value) : GM_deleteValue(storage));
+		if (previous !== key) writeKey(key);
+		try {
+			options.write(state);
+		} catch (error) {
+			if (previous !== key) writeKey(previous);
+			throw error;
+		}
+		if (previous !== key) options.onCredentialsChange?.();
 		keyInput.value = '';
-		requests.set(next.id, (requests.get(next.id) || 0) + 1);
-		options.write(state);
-		if (credentialsChanged) options.onCredentialsChange?.();
-		draft = clone(state.sources.find((source) => source.id === next.id)!);
+		original = clone(saved);
+		draft = clone(saved);
 		dirty = false;
 		clearKey = false;
+		stagedModels = undefined;
 		render();
-		return draft;
 	};
 	const fetchModels = async () => {
-		const source = saveDraft();
-		const requestId = (requests.get(source.id) || 0) + 1;
-		requests.set(source.id, requestId);
+		const pending = readDraft();
+		const { source, key } = pending;
+		cancelReading();
+		const request = new AbortController();
+		reading = request;
 		notify('正在获取 ' + source.name + ' 的模型列表…');
 		try {
-			const catalog = await listAIModels(source.endpoint, source.id, source.authMode);
-			const state = options.read();
-			const current = state.sources.find((item) => item.id === source.id);
-			if (
-				!root.isConnected ||
-				!current ||
-				requests.get(source.id) !== requestId ||
-				normalizeAIEndpoint(current.endpoint) !== normalizeAIEndpoint(source.endpoint)
-			)
-				return;
-			options.write(saveAISource(state, { ...current, catalog }));
-			if (selectedId === source.id && !dirty) {
-				draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-				render();
-				notify(`已获取 ${source.name} 的 ${catalog.length} 个候选模型。点击“添加”后才会成为可选的答题模型。`);
-			}
+			const catalog = await listAIModels(source.endpoint, source.id, source.authMode, {
+				key,
+				signal: request.signal,
+				timeoutMs: source.timeoutSeconds * 1000
+			});
+			if (!root.isConnected || request.signal.aborted || reading !== request) return;
+			commitDraft(pending, catalog);
+			notify(`已获取 ${source.name} 的 ${catalog.length} 个候选模型。点击“添加”后才会成为可选的答题模型。`);
 		} catch (error) {
-			if (selectedId === source.id && requests.get(source.id) === requestId) {
+			if (root.isConnected && reading === request) {
 				notify(
-					(error instanceof Error ? error.message : '获取失败') + '\n已配置模型仍保留；也可以手动添加模型 ID。',
+					(error instanceof Error ? error.message : '获取失败') +
+						'\n本次修改未保存。也可以单独保存配置，手动添加模型 ID。',
 					true
 				);
 			}
+		} finally {
+			if (reading === request) reading = undefined;
 		}
 	};
+	const modelSection = h('div');
+	const changeModels = (id: string, change: (state: AIProviderState) => AIProviderState) => {
+		if (selectedId !== id) throw new Error('提供商已切换，请重新操作。');
+		cancelReading();
+		assertUnchanged();
+		// Keep the connection fields (including an unsaved key) in their existing inputs.
+		if (dirty) {
+			const { source } = readDraft();
+			const next = change({ sources: [source], selection: '' }).sources[0];
+			stagedModels = next.models;
+			modelSection.replaceChildren(renderModels(next));
+			notify('模型修改已暂存。点击“保存配置”后，模型和提供商修改将一起生效。');
+			return;
+		}
+		const next = change(options.read());
+		options.write(next);
+		original = clone(next.sources.find((item) => item.id === id)!);
+		draft = clone(original);
+		render();
+	};
 	const editModel = (existing?: AIConfiguredModel) => {
-		const source = saveDraft();
+		if (!draft) throw new Error('请先选择或新增提供商');
+		cancelReading();
+		const source = draft;
 		const id = h('input', { value: existing?.id || '', readOnly: !!existing });
 		const name = h('input', { value: existing?.name || '' });
 		const enabled = h('input', { type: 'checkbox', checked: existing?.enabled ?? true });
@@ -307,6 +381,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		$modal.confirm({
 			title: existing ? '编辑模型' : '手动添加模型',
 			width: 600,
+			modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box' },
 			content: h('div', { className: 'ocs-ai-manager' }, [
 				h('style', style),
 				field('模型 ID', id),
@@ -315,13 +390,17 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 				field('允许图片输入', vision),
 				field('额外请求参数', extra),
 				h('small', 'JSON 对象，例如 {"temperature":0.2}。支持推理强度、输出长度等参数。'),
+				...(dirty ? [h('small', '提供商有未保存的修改。确定后模型将暂存，请返回后点击“保存配置”。')] : []),
 				error
 			]),
 			onConfirm: () => {
 				try {
 					const extraBody = validateAIExtraBody(JSON.parse(extra.value));
-					options.write(
-						saveAIModel(options.read(), source.id, {
+					if (!existing && (stagedModels ?? source.models).some((item) => item.id === id.value.trim())) {
+						throw new Error('模型 ID 已存在，请编辑已有模型。');
+					}
+					changeModels(source.id, (state) =>
+						saveAIModel(state, source.id, {
 							id: id.value,
 							name: name.value,
 							enabled: enabled.checked,
@@ -329,9 +408,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 							extraBody
 						})
 					);
-					draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-					render();
-					notify('模型已保存。可设为普通模式模型，或在高级模式设置中选择它。');
+					if (!dirty) notify('模型已保存。可设为普通模式模型，或在高级模式设置中选择它。');
 				} catch (err) {
 					error.textContent = err instanceof Error ? err.message : '模型参数格式错误';
 					return false;
@@ -340,7 +417,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		});
 	};
 	const testModel = async (model: AIConfiguredModel) => {
-		const source = saveDraft();
+		const source = savedSource();
 		notify('正在测试 ' + source.name + ' / ' + model.id + '…');
 		const info = await searchAIAnswer(
 			{
@@ -356,7 +433,8 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 			{ title: '1 + 1 等于多少？', options: '1\n2\n3\n4', type: 'single' },
 			source.timeoutSeconds * 1000
 		);
-		if (selectedId === source.id) notify(info.error || '测试完成，模型返回：' + info.results[0]?.answer, !!info.error);
+		if (selectedId === source.id && !dirty && root.isConnected)
+			notify(info.error || '测试完成，模型返回：' + info.results[0]?.answer, !!info.error);
 	};
 	const renderModels = (source: AIProviderSource) => {
 		const list = h('div');
@@ -373,15 +451,13 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 					toggle.onchange = () => {
 						const nextEnabled = toggle.checked;
 						try {
-							saveDraft();
-							options.write(saveAIModel(options.read(), source.id, { ...model, enabled: nextEnabled }));
-							draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-							render();
-							notify(
-								nextEnabled
-									? '模型已启用，可用于普通模式或高级模式。'
-									: '模型已停用；普通模式的对应选择已清空，高级模式也需要检查参与模型。'
-							);
+							changeModels(source.id, (state) => saveAIModel(state, source.id, { ...model, enabled: nextEnabled }));
+							if (!dirty)
+								notify(
+									nextEnabled
+										? '模型已启用，可用于普通模式或高级模式。'
+										: '模型已停用；普通模式的对应选择已清空，高级模式也需要检查参与模型。'
+								);
 						} catch (error) {
 							toggle.checked = model.enabled;
 							notify(error instanceof Error ? error.message : String(error), true);
@@ -395,7 +471,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 						]),
 						toggle,
 						button(options.read().selection === key ? '普通模式当前模型' : '设为普通模式模型', () => {
-							saveDraft();
+							savedSource();
 							if (!model.enabled) throw new Error('请先启用此模型');
 							options.write({ ...options.read(), selection: key });
 							render();
@@ -404,11 +480,13 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 						button('测试', () => testModel(model)),
 						button('编辑', () => editModel(model)),
 						button('删除', () => {
+							cancelReading();
 							confirm('删除模型 ' + model.id + '？', () => {
-								saveDraft();
-								options.write(deleteAIModel(options.read(), source.id, model.id));
-								draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-								render();
+								try {
+									changeModels(source.id, (state) => deleteAIModel(state, source.id, model.id));
+								} catch (error) {
+									notify(error instanceof Error ? error.message : '删除模型失败', true);
+								}
 							});
 						})
 					]);
@@ -425,18 +503,15 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 							h('small', model.id + (model.vision ? ' · 支持图片' : ''))
 						]),
 						button('添加', () => {
-							saveDraft();
-							options.write(
-								saveAIModel(options.read(), source.id, {
+							changeModels(source.id, (state) =>
+								saveAIModel(state, source.id, {
 									...model,
 									enabled: true,
 									vision: !!model.vision,
 									extraBody: {}
 								})
 							);
-							draft = clone(options.read().sources.find((item) => item.id === source.id)!);
-							render();
-							notify('模型已添加。可设为普通模式模型，或在高级模式设置中选择它。');
+							if (!dirty) notify('模型已添加。可设为普通模式模型，或在高级模式设置中选择它。');
 						})
 					])
 				)
@@ -464,11 +539,11 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		return list;
 	};
 	const removeSource = (source: AIProviderSource) => {
+		if (source.id === selectedId) cancelReading();
 		const saved = options.read().sources.some((item) => item.id === source.id);
 		confirm(saved ? '删除提供商 ' + source.name + ' 及其模型？' : '放弃新提供商 ' + source.name + ' 的配置？', () => {
 			if (saved) {
 				options.write(deleteAISource(options.read(), source.id));
-				requests.delete(source.id);
 				const prefix = AI_API_KEY_STORAGE + ':' + encodeURIComponent(source.id) + ':';
 				let credentialsChanged = false;
 				for (const key of GM_listValues())
@@ -542,10 +617,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		} catch {
 			noKeyInput.checked = draft.authMode === 'none';
 		}
-		for (const input of [nameInput, timeoutInput])
-			input.oninput = () => {
-				dirty = true;
-			};
+		timeoutInput.oninput = markDirty;
 		const keyStatus = h('small', { role: 'status' });
 		const updateKeyStatus = () => {
 			let hasKey = false;
@@ -565,7 +637,9 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 			noKeyInput.setAttribute('aria-checked', String(noKeyInput.checked));
 			keyInput.disabled = noKeyInput.checked;
 			keyStatus.textContent = keyInput.disabled
-				? '此接口无需 API Key，请求不携带鉴权头；已保存的密钥会保留。'
+				? clearKey
+					? '此接口无需 API Key。保存配置后将清除当前接口的密钥。'
+					: '此接口无需 API Key，请求不携带鉴权头；已保存的密钥会保留。'
 				: keyInput.value.trim()
 				? '新密钥将在保存配置后生效。'
 				: clearKey
@@ -576,31 +650,33 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		};
 		for (const input of [endpointInput, keyInput])
 			input.oninput = () => {
-				dirty = true;
+				markDirty();
 				updateKeyStatus();
 			};
 		noKeyInput.onchange = () => {
-			dirty = true;
+			markDirty();
 			updateKeyStatus();
 		};
 		updateKeyStatus();
 		const saved = state.sources.find((source) => source.id === draft!.id);
 		const heading = h('h3', draft.name + (saved ? '' : '（未保存）'));
 		nameInput.oninput = () => {
-			dirty = true;
+			markDirty();
 			if (draft && !saved) {
 				draft.name = nameInput.value;
 				heading.textContent = draft.name + '（未保存）';
 				renderSidebar();
 			}
 		};
+		modelSection.replaceChildren(renderModels(saved || draft));
 		detail.replaceChildren(
 			h('div', { className: 'toolbar source-detail-heading' }, [
 				heading,
 				button(
 					'保存配置',
 					() => {
-						saveDraft();
+						cancelReading();
+						commitDraft(readDraft());
 						notify('提供商配置已保存');
 					},
 					true
@@ -615,20 +691,22 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 			h('div', { className: 'actions' }, [
 				button('清除密钥', () => {
 					clearKey = true;
-					dirty = true;
+					markDirty();
 					keyInput.value = '';
 					updateKeyStatus();
 				})
 			]),
-			renderModels(saved || draft)
+			modelSection
 		);
 	}
 	const initial = options.read().sources.find((source) => source.id === selectedId);
+	original = initial ? clone(initial) : undefined;
 	draft = initial ? clone(initial) : undefined;
 	// No provider is also a valid initial state.
 	if (!selectedId) draft = undefined;
 	render();
 	const releaseModal = () => {
+		cancelReading();
 		if (activeProviderModal === modal) activeProviderModal = undefined;
 	};
 	const closeModal = () => {
@@ -645,6 +723,7 @@ export function openAIProviderManager(options: AIProviderManagerOptions) {
 		onClose: releaseModal,
 		footer: h('div', {}, [
 			button('关闭', () => {
+				cancelReading();
 				if (dirty) confirm('放弃未保存的提供商修改并关闭？', closeModal);
 				else closeModal();
 			})

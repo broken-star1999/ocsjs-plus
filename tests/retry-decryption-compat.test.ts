@@ -8,7 +8,8 @@ import { OCSWorker } from '../packages/core/src/core/worker/worker';
 import { enableSingleQuestionRetry } from '../packages/core/src/core/worker/single-question-retry';
 import type { WorkContext, WorkResult } from '../packages/core/src/core/worker/interface';
 import { StringUtils } from '../packages/core/src/utils/string';
-import { createCXQuestionRetryAdapter } from '../packages/scripts/src/utils/cx-question-retry';
+import { applyCXAnswers, createCXQuestionRetryAdapter } from '../packages/scripts/src/utils/cx-question-retry';
+import { createDefaultQuestionResolver } from '../packages/core/src/core/worker/question.resolver';
 import { createCommonAnswerer, extractTextWithImages, removeRedundantWords } from '../packages/scripts/src/utils/work';
 import { CommonProject } from '../packages/scripts/src/projects/common';
 import { decryptElements } from '../packages/scripts/src/utils/font-decrypt/bitmap';
@@ -341,6 +342,8 @@ async function main() {
 			async function crackCxFontOnce(){throw new Error('Cached font fixture must not access a font service')}
 			${declaration('ensureCxFontDecrypted')}
 			${declaration('formatCompletionAnswer')}
+			${declaration('resolveCXQuestion')}
+			${declaration('practiceQuestionType')}
 			${declaration('mobilelearn')}
 			mobilelearn;`;
 		const factory = vm.runInNewContext(
@@ -362,6 +365,8 @@ async function main() {
 				createCommonAnswerer,
 				simplifyWorkResult: () => ({}),
 				enableSingleQuestionRetry,
+				createDefaultQuestionResolver,
+				applyCXAnswers,
 				createCXQuestionRetryAdapter,
 				decryptElements
 			}

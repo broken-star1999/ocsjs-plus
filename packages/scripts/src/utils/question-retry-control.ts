@@ -327,7 +327,11 @@ export function createQuestionRetryControl(result: SimplifyWorkResult, taskWorki
 	const button = h(
 		'button',
 		{ className: 'base-style-button-secondary', type: 'button' },
-		result.retrying ? '正在重做本题…' : '🔄 重做本题'
+		result.retrying
+			? '正在重做本题…'
+			: String(result.error || '').includes('已保留原有填写内容')
+			? '重新查询并替换原有内容'
+			: '🔄 重做本题'
 	);
 	button.disabled =
 		taskWorking ||
