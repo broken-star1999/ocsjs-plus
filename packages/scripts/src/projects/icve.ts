@@ -694,9 +694,11 @@ export const IcveMoocProject = Project.create({
 			oncomplete() {
 				$message.warn({ content: '自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡主。', duration: 0 });
 
-				// 回到第一题
+				// 答题卡按题型分组，排在最前面的题号可能不是 1。
 				const resetToBegin = () => {
-					$qsa(`.list-box span`)[0]?.click();
+					const numbers = $qsa<HTMLElement>(`.list-box span`);
+					const first = numbers.find((el) => el.textContent?.trim() === '1');
+					(first ?? numbers[0])?.click();
 				};
 
 				commonWork({
@@ -749,7 +751,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 
 	console.log({ answererWrappers, period, thread });
 
-	const titleTransformWithImages = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransformWithImages = (titles: (HTMLElement | null)[]) => {
 		const images: string[] = [];
 		const text = titles
 			.filter((t) => t?.innerText || t?.querySelector('img'))
@@ -768,7 +770,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 		return { text, images };
 	};
 	/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => titleTransformWithImages(titles).text;
+	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
 	function getType(options: HTMLElement[]) {
 		const radio_len = options
@@ -793,7 +795,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 	const worker = new OCSWorker({
 		root: '.q_content',
 		elements: {
-			title:
+			titles:
 				'.divQuestionTitle, ' +
 				// 单行填空题
 				'[name="fillblankTitle"]',
@@ -806,7 +808,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements: any, _ctx: any) => titleTransformWithImages(elements.title),
+			titleTransform: (elements: any, _ctx: any) => titleTransformWithImages(elements.titles),
 			bankMatch: (ctx, infos) => {
 				if (String(ctx.type) !== 'fill-blank') return;
 				const inputs = (ctx.elements.options || []).flatMap((option) =>
@@ -939,7 +941,7 @@ function aiWork({ answererWrappers, period, thread, answerSeparators }: CommonWo
 
 	console.log({ answererWrappers, period, thread });
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]): { text: string; images: string[] } => {
+	const titleTransform = (titles: (HTMLElement | null)[]): { text: string; images: string[] } => {
 		const images: string[] = [];
 		const text = titles
 			.filter((t) => t?.innerText || t?.querySelector('img'))
@@ -956,7 +958,7 @@ function aiWork({ answererWrappers, period, thread, answerSeparators }: CommonWo
 		return { text, images };
 	};
 	/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
-	const titleText = (titles: (HTMLElement | undefined)[]) => titleTransform(titles).text;
+	const titleText = (titles: (HTMLElement | null)[]) => titleTransform(titles).text;
 
 	function getType(options: HTMLElement[]) {
 		const radio_len = options
@@ -981,14 +983,14 @@ function aiWork({ answererWrappers, period, thread, answerSeparators }: CommonWo
 	const worker = new OCSWorker({
 		root: '.content-item',
 		elements: {
-			title: '.questions-content [class*=title-content]',
+			titles: '.questions-content [class*=title-content]',
 			options: 'label[class*=group-item],.ivu-input-wrapper input'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.title),
+			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.titles),
 			optionsTransform: (elements: any, ctx: any) => {
 				ctx.type = getType(ctx.elements.options) || 'unknown';
 				const optResults = ctx.elements.options.map((o: any) => extractTextWithImages(o));

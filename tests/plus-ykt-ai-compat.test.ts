@@ -33,6 +33,7 @@ function declaration(name: string): string {
 const source = [
 	'selectors',
 	'cloneYktForTextExtract',
+	'extractYktTitle',
 	'extractYktTitleText',
 	'parseYktQuestionType',
 	'createYktAnswerWorker'
@@ -266,7 +267,7 @@ async function main() {
 			assert.equal(request.payload.question, '$\\frac{1}{2}$');
 			assert.deepEqual(
 				request.payload.option_items.map((item: any) => item.text),
-				[' $1$ ', ' $2$ ']
+				['$1$', '$2$']
 			);
 			assert.deepEqual(request.payload.question_image_refs, []);
 			assert.deepEqual(
@@ -344,7 +345,7 @@ async function main() {
 			assert.equal(nativeRequests().length, 0);
 			assert.equal(bankRequests().length, 1);
 			assert.equal(bankRequests()[0].body.title, '[公式]');
-			assert.equal(bankRequests()[0].body.options, ' [公式] \n [公式] ');
+			assert.equal(bankRequests()[0].body.options, '[公式]\n[公式]');
 			assert.equal(bankRequests()[0].body.images, '');
 			assert.equal(bankRequests()[0].body.suggestion_title, '');
 		} finally {
@@ -396,7 +397,7 @@ async function main() {
 			assert.equal(requests.length, 4);
 			for (const request of bankRequests()) {
 				assert.equal(request.body.title, '[公式]');
-				assert.equal(request.body.options, ' [公式] \n [公式] ');
+				assert.equal(request.body.options, '[公式]\n[公式]');
 				assert.equal(request.body.images, '');
 			}
 			for (const request of nativeRequests()) {

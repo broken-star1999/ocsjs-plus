@@ -58,7 +58,7 @@ const options = optionTexts.map((text, i) => {
 const type = document.createElement('input');
 type.name = 'type123';
 type.value = '0';
-const elements = { title: [root.querySelector('h3')!], options, type: [type] };
+const elements = { titles: [root.querySelector('h3')!], options, type: [type] };
 const native: any = {
 	name: 'native',
 	url: 'https://mathjax.invalid/v1',
@@ -139,7 +139,7 @@ async function main() {
 		const missing = document.createElement('h3');
 		missing.innerHTML =
 			'1.<span>题型</span>若<mjx-container><svg><g data-latex="partial"/></svg></mjx-container>则____';
-		const rejected = await run([native], { ...elements, title: [missing] });
+		const rejected = await run([native], { ...elements, titles: [missing] });
 		assert.equal(requests.length, 0);
 		assert.match(rejected[0].error, /无法识别公式/);
 		console.log('PASS unreadable formula cannot cause a paid request');
@@ -159,7 +159,7 @@ async function main() {
 			saved.innerHTML = fs.readFileSync(process.env.MATHJAX_TEST_HTML, 'utf8');
 			const first = saved.querySelector('.questionLi')!;
 			const realElements = {
-				title: [first.querySelector('h3') as HTMLElement],
+				titles: [first.querySelector('h3') as HTMLElement],
 				options: Array.from(first.querySelectorAll('.answerBg .answer_p')) as HTMLElement[],
 				type: Array.from(first.querySelectorAll('input[name^="type"]')) as HTMLInputElement[]
 			};

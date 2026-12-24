@@ -6,7 +6,7 @@ import { $msgwc, CommonWorkOptions, playMedia } from '../utils';
 import { createSteps } from '../utils/ui';
 import { $console, BackgroundProject } from './background';
 import { CommonProject } from './common';
-import { commonWork, createCommonAnswerer, simplifyWorkResult } from '../utils/work';
+import { commonWork, createCommonAnswerer, extractTextWithImages, simplifyWorkResult } from '../utils/work';
 
 type CourseType = {
 	levelName: string;
@@ -301,7 +301,11 @@ export const ZJYProject = Project.create({
 						let msg = '开始学习：' + courseType + '-' + courseInfo.name;
 						$message.success(msg);
 						$console.info(msg);
-						if (['ppt', 'doc', 'pptx', 'docx', 'pdf', 'txt', 'ppt文档', 'xls', 'xlsx'].some((i) => courseType === i)) {
+						if (
+							['ppt', 'doc', 'pptx', 'docx', 'pdf', 'txt', 'ppt文档', 'xls', 'xlsx', 'office'].some(
+								(i) => courseType === i
+							)
+						) {
 							await watchFile(this.cfg.pptReadPeriod);
 						} else if (
 							['video', 'audio', 'mp4', 'mp3', 'flv', 'wav', '视频', '知识点讲解'].some((i) => courseType === i)
@@ -354,7 +358,7 @@ export const ZJYProject = Project.create({
 					main: async () => {
 						if (isWork() || isExam()) {
 							await waitForQuestions();
-
+							BackgroundProject.scripts.render.methods.pin(this);
 							commonWork({
 								mount_script: this,
 								workerProvider: (opt) => workOrExam(isWork() ? 'work' : 'exam', opt)
@@ -655,50 +659,53 @@ async function waitForQuestions() {
 	);
 }
 
-function workOrExam(type: 'work' | 'exam', { answererWrappers, period, thread, answerSeparators }: CommonWorkOptions) {
+function workOrExam(
+	workType: 'work' | 'exam',
+	{ answererWrappers, period, thread, answerSeparators }: CommonWorkOptions
+) {
 	$message.info({ content: '开始作业' });
 	CommonProject.scripts.workResults.methods.init({
 		questionPositionSyncHandlerType: 'zjy'
 	});
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return titles
-			.filter((t) => t?.innerText)
-			.map((t) => t?.innerText)
+			.filter((t) => !!t && (!!t.textContent?.trim() || !!t.querySelector('img')))
+			.map((t) => (t ? extractTextWithImages(t).text.replace(/\s+/g, ' ').trim() : ''))
+			.filter(Boolean)
 			.join(',');
 	};
 
 	const worker = new OCSWorker({
 		root: '.subjectDet',
 		elements: {
-			title: type === 'work' ? 'h2,h3,h4,h5,h6' : '.titleTest span:not(.xvhao)',
-			options: '.optionList div , .tkInput .el-input, .tkInput .el-textarea'
+			titles: workType === 'work' ? 'h2,h3,h4,h5,h6' : '.titleTest span:not(.xvhao)',
+			options: '.optionList > div, .tkInput .el-input, .tkInput .el-textarea'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements, _ctx) => titleTransform(elements.title),
+			titleTransform: (elements, _ctx) => titleTransform(elements.titles),
+			optionsTransform: (elements) =>
+				(elements.options ?? [])
+					.filter(Boolean)
+					.map((o: HTMLElement) => extractTextWithImages(o).text.replace(/\s+/g, ' ').trim())
+					.join('\n'),
 			answererWrappers,
 			period
 		}),
 		work: {
+			optionText: (o) => extractTextWithImages(o).text.replace(/\s+/g, ' ').trim(),
 			type(ctx) {
-				const options = ctx.elements.options;
-
-				const radio_len = options
-					.map((o) => o.querySelector('[type="radio"]'))
-					.reduce((a, b) => {
-						return a + (b ? 1 : 0);
-					}, 0);
-
-				return radio_len > 0
-					? radio_len === 2
-						? 'judgement'
-						: 'single'
-					: options.some((o) => o.querySelector('[type="checkbox"]'))
+				const typeText = $qs(ctx.root, '.titleTwo')?.innerText || '单选';
+				return typeText.includes('单选')
+					? 'single'
+					: typeText.includes('判断')
+					? 'judgement'
+					: typeText.includes('多选')
 					? 'multiple'
-					: options.some((o) => o.querySelector('[type="text"]')) || options.some((o) => o.querySelector('textarea'))
+					: ['填空', '问答', '客观'].some((s) => typeText.includes(s))
 					? 'completion'
 					: undefined;
 			},

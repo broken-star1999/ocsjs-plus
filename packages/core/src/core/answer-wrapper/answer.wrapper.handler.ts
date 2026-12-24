@@ -2,10 +2,9 @@ import { AnswererWrapper, SearchInformation, Result } from './interface';
 import { request } from '../utils/request';
 import { AIOptionItem, searchAIAnswer } from './ai';
 import { searchAIEnsemble } from './ai-ensemble';
-import { $ } from '../../utils';
 
 export const AnswerWrapperHandlerConfig = {
-	// 超时时间，单位毫秒
+	// 超时时间，单位秒
 	timeout_seconds: 60
 };
 
@@ -116,6 +115,7 @@ export async function defaultAnswerWrapperHandler(
 			const {
 				name = '未知题库',
 				homepage = '#',
+				icon,
 				method = 'get',
 				type = 'fetch',
 				contentType = 'json',
@@ -177,17 +177,18 @@ export async function defaultAnswerWrapperHandler(
 
 				// 发送请求
 				const timeout = (AnswerWrapperHandlerConfig.timeout_seconds ?? 60) * 1000;
-				const pending = request(url.toString(), {
+				const responseData = await request(url.toString(), {
 					method,
 					// contentType: 历史遗留的命名问题
 					responseType: responseType || contentType,
 					data: requestData,
 					type,
 					headers: JSON.parse(JSON.stringify(headers || {})),
-					timeoutMs: options?.cancelOnTimeout ? timeout : undefined,
+					maxResponseBytes: 1_000_000,
+					// 并发题库也由 request 负责超时，完成后清除计时器和取消监听。
+					...(options?.cancelOnTimeout ? { timeoutMs: timeout } : { timeout }),
 					signal: options?.signal
 				});
-				const responseData = options?.cancelOnTimeout ? await pending : await Promise.race([pending, $.sleep(timeout)]);
 				if (responseData === undefined) {
 					throw new Error('题库请求超时，可能是题库问题，或者请检查网络或者重试。');
 				}
@@ -199,7 +200,10 @@ export async function defaultAnswerWrapperHandler(
 				if (typeof responseHandler !== 'function') {
 					throw new Error('handler 响应处理器必须返回一个函数');
 				}
-				const info = responseHandler(responseData);
+				const rawInfo = responseHandler(responseData);
+				/** handler 可返回 { list, extra }；extra 仅作为待校验的不可信数据透传 */
+				const info = rawInfo && !Array.isArray(rawInfo) && Array.isArray(rawInfo.list) ? rawInfo.list : rawInfo;
+				const extra = rawInfo && !Array.isArray(rawInfo) && Array.isArray(rawInfo.list) ? rawInfo.extra : undefined;
 				if (info && Array.isArray(info)) {
 					/** 如果返回一个二维数组 */
 					if (info.every((item: any) => Array.isArray(item))) {
@@ -220,10 +224,12 @@ export async function defaultAnswerWrapperHandler(
 				}
 
 				searchInfos.push({
-					url: wrapper.url,
+					url: url.toString(),
 					name,
 					homepage,
+					icon,
 					results,
+					extra,
 					response: responseData,
 					data: requestData
 				});
@@ -234,6 +240,7 @@ export async function defaultAnswerWrapperHandler(
 					url: wrapper.url,
 					name,
 					homepage,
+					icon,
 					results: [],
 					response: undefined,
 					data: undefined,

@@ -1,4 +1,4 @@
-import debounce from 'lodash/debounce';
+import { debounce } from '../utils/debounce';
 import { RemotePlaywright, request } from '@ocsjs/core';
 import type { SearchInformation, SimplifyWorkResult } from '@ocsjs/core';
 import { markdown } from '../utils/markdown';
@@ -28,9 +28,8 @@ import {
 } from '../utils/plus-update';
 import { CommonProject } from './common';
 import { CXProject, definedProjects, ICourseProject, IcveMoocProject, ZHSProject, ZJYProject } from '..';
-import { RenderScript } from '../render';
+import { RenderScript, keepPanelInViewport } from '../render';
 import { SearchInfosElement } from '../elements/search.infos';
-import { $render } from '../utils/render';
 import { $modalq } from '../utils/modal-queue';
 
 const state = {
@@ -226,7 +225,8 @@ export const BackgroundProject = Project.create({
 			onstart() {
 				// 注册自定义元素
 				$.loadCustomElements([SearchInfosElement]);
-			}
+			},
+			onactive: keepPanelInViewport
 		}),
 		console: new Script({
 			name: '📄 日志输出',
@@ -1132,7 +1132,7 @@ export const BackgroundProject = Project.create({
 			oncomplete() {
 				// 将面板移动至左侧顶部，防止挡住软件登录
 				if ($.isInTopWindow()) {
-					$render.moveToEdge();
+					RenderScript.methods.minimizeToEdge();
 				}
 			}
 		}),

@@ -340,6 +340,7 @@ async function main() {
 			let cxFontCrackFailed=false, cxFontCrackJob, cxFontMap={'甲':'乙'};
 			async function crackCxFontOnce(){throw new Error('Cached font fixture must not access a font service')}
 			${declaration('ensureCxFontDecrypted')}
+			${declaration('formatCompletionAnswer')}
 			${declaration('mobilelearn')}
 			mobilelearn;`;
 		const factory = vm.runInNewContext(

@@ -3,25 +3,52 @@ import { SearchInformation } from '../answer-wrapper/interface';
 export type ElementResolver<R> = (root: HTMLElement | Document) => R;
 export type RawElements = Record<
 	string | symbol,
-	string | ElementResolver<(HTMLElement | null | undefined)[]> | ElementResolver<HTMLElement | null | undefined>[]
+	string | ElementResolver<(HTMLElement | null)[]> | ElementResolver<HTMLElement | null>[]
 > & {
-	/** 题目元素选择器 */
-	title?:
-		| string
-		| ElementResolver<(HTMLElement | null | undefined)[]>
-		| ElementResolver<HTMLElement | null | undefined>[];
+	/** 题目元素选择器（复数，允许多个题干片段） */
+	titles?: string | ElementResolver<(HTMLElement | null)[]> | ElementResolver<HTMLElement | null>[];
 	/** 题目选项的元素选择器 */
-	options?:
-		| string
-		| ElementResolver<(HTMLElement | null | undefined)[]>
-		| ElementResolver<HTMLElement | null | undefined>[];
+	options?: string | ElementResolver<(HTMLElement | null)[]> | ElementResolver<HTMLElement | null>[];
 };
 
 export type SearchedElements<E, T> = Record<keyof E, T> & {
-	/** 题目元素选择器 */
-	title?: T extends Array<infer ArrayType> ? (undefined | ArrayType)[] : T;
+	/** 题目元素选择器（复数，允许多个题干片段） */
+	titles?: T extends Array<infer ArrayType> ? (ArrayType | null)[] : T;
 	/** 题目选项的元素选择器 */
-	options?: T extends Array<infer ArrayType> ? (undefined | ArrayType)[] : T;
+	options?: T extends Array<infer ArrayType> ? (ArrayType | null)[] : T;
+	/**
+	 * 预计算元素集模式下随元素集传入的题目根元素。
+	 * 常规模式下由 WorkOptions.root 提供，此处为 undefined。
+	 */
+	root?: T extends Array<infer ArrayType> ? ArrayType : T;
+};
+
+/**
+ * 预计算元素集（深度自定义元素搜集 API）：
+ * 调用方在 `new OCSWorker` 之前自行完成元素搜集，将每题所需的全部结果
+ * 直接放进元素集对象（含题目根元素 root），答题器不再从 root 下二次搜索。
+ *
+ * @example
+ * ```ts
+ * const elements = roots.map((root) => ({
+ *   root,
+ *   titles: [root.querySelector('.title')!],
+ *   options: Array.from(root.querySelectorAll('.option')),
+ *   // 任意自定义字段都会原样进入 ctx.elements
+ * }));
+ * new OCSWorker({ elements, answerer, work });
+ * ```
+ */
+export type PrecomputedElements<E extends RawElements = RawElements> = {
+	/** 该题的根元素，替代 WorkOptions.root */
+	root: HTMLElement;
+	/** 题干元素（对齐 querySelector：允许 null，答题器会自动过滤） */
+	titles?: (HTMLElement | null)[];
+	/** 选项元素（对齐 querySelector：允许 null，答题器会自动过滤） */
+	options?: (HTMLElement | null)[];
+} & {
+	/** 任意自定义搜集结果，原样进入 ctx.elements */
+	[K in Exclude<keyof E, 'root' | 'titles' | 'options'>]?: E[K] | any;
 };
 
 /** 题目类型 */
@@ -113,6 +140,8 @@ export interface SimplifyWorkResult {
 	retrying?: boolean;
 	/** 题目 */
 	question: string;
+	/** 选项 */
+	options: string[];
 	/** 题目类型 */
 	type: QuestionTypes;
 	/** 答题错误信息 */
@@ -133,10 +162,16 @@ export interface SimplifyWorkResult {
 		name: SearchInformation['name'];
 		/** 题库链接 */
 		homepage?: SearchInformation['homepage'];
+		/** 题库图标 */
+		icon?: SearchInformation['icon'];
 		/** 题库搜索错误信息 */
 		error?: string;
 		/** 搜索结果 [题目，答案，额外数据] */
 		results: [string, string, object][];
+		/** 题库级只读附加数据 */
+		extra?: SearchInformation['extra'];
+		/** 实际题库接口地址 */
+		url?: string;
 	}[];
 }
 
@@ -277,10 +312,19 @@ export interface RootObserverOptions {
  * 答题器参数
  */
 export interface WorkOptions<E extends RawElements> {
-	/** 父元素 */
-	root: string | HTMLElement[];
-	/** dom元素解析器，可以在 WorkContext.elements 中使用解析后的元素 */
-	elements: E;
+	/**
+	 * 父元素（常规模式必填）。
+	 * 使用预计算元素集模式（elements 为数组）时可省略，改由每项的 root 提供。
+	 */
+	root?: string | HTMLElement[];
+	/**
+	 * dom元素解析器，可以在 WorkContext.elements 中使用解析后的元素。
+	 *
+	 * 传入对象（常规模式）：由答题器在运行时从 root 下按选择器/解析函数搜集。
+	 * 传入数组（预计算元素集模式）：数组中每一项对应一道题，包含 root 及全部所需元素；
+	 * 调用方需在 new OCSWorker 之前自行完成深度自定义搜集，答题器直接消费，不再二次搜索。
+	 */
+	elements: E | PrecomputedElements<E>[];
 	/** 查题器 */
 	answerer: AnswererType<E>;
 	/** 工作器 */
@@ -320,7 +364,9 @@ export interface WorkOptions<E extends RawElements> {
 
 export interface CustomWorkOptions {
 	period: number;
-	questions: () => { text: string; type: QuestionTypes }[] | Promise<{ text: string; type: QuestionTypes }[]>;
+	questions: () =>
+		| { text: string; options: string[]; type: QuestionTypes }[]
+		| Promise<{ text: string; options: string[]; type: QuestionTypes }[]>;
 	answerer: (question: string, signal?: AbortSignal) => SearchInformation[] | Promise<SearchInformation[]>;
 	resolver: (searchInfos: SearchInformation[]) => ResolverResult | Promise<ResolverResult>;
 

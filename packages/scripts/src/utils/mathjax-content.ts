@@ -9,7 +9,9 @@ export function prepareMathContent(root: HTMLElement | DocumentFragment): void {
 			node.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim() ||
 			node.querySelector('math')?.getAttribute('alttext')?.trim();
 		if (latex) {
-			node.replaceWith(` $${latex}$ `);
+			// 保留公式的行结构。普通文本节点中的换行会被上游提取器视作 HTML 缩进。
+			const lines = ` $${latex}$ `.split(/\r?\n/);
+			node.replaceWith(...lines.flatMap((line, i) => (i ? [node.ownerDocument.createElement('br'), line] : [line])));
 			continue;
 		}
 		const svg = node.localName === 'svg' ? node : node.querySelector('svg');
