@@ -58,11 +58,22 @@ async function run() {
 			})
 		);
 		await page.goto('https://fixture.chaoxing.com/', { waitUntil: 'domcontentloaded' });
+		// An existing pairing and yesterday's timestamp do not establish a new connection.
+		await page.evaluate(() => {
+			GM_setValue('companion.pairing', 'a'.repeat(64));
+			GM_setValue('companion.last-bridge', Date.now() - 86_400_000);
+		});
 		await page.evaluate(bundle);
+		page.setDefaultTimeout(7500);
 
 		const host = page.locator('#ocs-plus-companion');
 		const pane = host.locator('aside');
 		await host.getByRole('button', { name: '打开 OCS Plus 搭档' }).click();
+		const upgrade = pane.getByRole('heading', { name: '更新搭档题库配置' });
+		await upgrade.waitFor();
+		await host.getByRole('button', { name: '复制题库配置', exact: true }).click();
+		assert.equal(await upgrade.isVisible(), true, 'Copying does not confirm a successful import');
+		assert.ok(await page.evaluate(() => GM_getValue('companion.pairing') === 'a'.repeat(64)));
 
 		// 1. Header quick theme switcher cycles system -> light -> dark and syncs with window tools.
 		const themeBtn = host.getByRole('button', { name: '切换外观主题', exact: true });
@@ -112,7 +123,7 @@ async function run() {
 		// 4. Connected state auto-collapses setup steps & urgent review banner + vote grouping + countdown bar.
 		await page.evaluate(() => {
 			const now = Date.now();
-			globalThis.GM_setValue('companion.last-bridge', now);
+			globalThis.GM_setValue('companion.connection', { received: now, legacy: false });
 			globalThis.GM_setValue('companion.record:ux-review', {
 				id: 'ux-review',
 				via: 'ocs',
@@ -141,6 +152,8 @@ async function run() {
 		// Urgent banner should appear while on Search tab.
 		await pane.getByText('有 1 道题等待人工核对回传').waitFor();
 		await host.getByRole('button', { name: '接入', exact: true }).click();
+		await pane.getByText('已连通', { exact: true }).waitFor();
+		assert.equal(await upgrade.count(), 0);
 		assert.equal(await pane.locator('details.setup-collapsed').count(), 1);
 		assert.equal(await pane.locator('details.setup-collapsed').getAttribute('open'), null);
 		await pane.getByRole('button', { name: '立即核对', exact: true }).click();
@@ -160,7 +173,9 @@ async function run() {
 		const dialog = host.getByRole('dialog', { name: '重置配对密钥' });
 		await dialog.getByRole('button', { name: '确认重置', exact: true }).click();
 		const after = await host.getByLabel('本机题库配置').inputValue();
-		assert.notEqual(before, after);
+		assert.ok(before !== after, 'Rotating should replace the pairing data');
+		await pane.getByText('待连接', { exact: true }).waitFor();
+		assert.equal(await upgrade.count(), 0);
 
 		// 5. Update popup appears automatically on newer version, ignores persistently, and re-opens on manual check.
 		await page.evaluate(() => {

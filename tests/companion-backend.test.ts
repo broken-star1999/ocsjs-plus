@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
 import { checkQuestion, prepareManualQuestion } from '../packages/companion/src/answers';
-import type { createOCSConfig, Question } from '../packages/companion/src/bridge';
+import type { Question } from '../packages/companion/src/bridge';
 import { canAdopt, createJobs, logChanged, readRecords } from '../packages/companion/src/jobs';
 import type { JobRecord } from '../packages/companion/src/jobs';
 import {
@@ -70,12 +70,16 @@ async function testBridge() {
 	// Execute the generated field handler with the same TypeScript transformation as the userscript build.
 	const source = readFileSync('packages/companion/src/bridge.ts', 'utf8');
 	const { code } = transformSync(source, { loader: 'ts', format: 'cjs', target: 'es2020' });
-	const module = { exports: {} as { createOCSConfig: typeof createOCSConfig } };
+	const module = { exports: {} as typeof import('../packages/companion/src/bridge') };
 	Function('module', code)(module);
 	const [config] = JSON.parse(module.exports.createOCSConfig('a'.repeat(64), 120)) as {
 		url: string;
+		handler: string;
 		data: { bridge: { handler: string } };
 	}[];
+	const parse = Function(config.handler)();
+	assert.throws(() => parse('ocs-plus-unclaimed'), /重新复制题库配置/);
+	assert.throws(() => parse({ error: '搭档未连接' }), /搭档未连接/);
 	const responseLeases: (() => void)[] = [];
 	const registerLease = (release: () => void) => responseLeases.push(release);
 	const newField = () =>
@@ -87,7 +91,16 @@ async function testBridge() {
 	const url = new URL(config.url);
 	const original = URL.prototype.toString;
 	const originalJson = Response.prototype.json;
+	const originalBody = Object.getOwnPropertyDescriptor(Response.prototype, 'body');
+	const ordinary = new Response('ordinary');
+	const ordinaryBody = ordinary.body;
 	try {
+		first({ title: '未发出请求' });
+		await Promise.resolve();
+		assert.equal(URL.prototype.toString, original);
+		assert.equal(Response.prototype.json, originalJson);
+		assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
+
 		assert.equal(first({ title: '第一题' }), 'local');
 		const interceptor = URL.prototype.toString;
 		assert.notEqual(interceptor, original);
@@ -98,6 +111,9 @@ async function testBridge() {
 		assert.ok(localUrls.every((value) => /^data:application\/json,%22ocs-plus-[\da-f-]{36}%22$/.test(value)));
 		assert.equal(new Set(localUrls).size, 2);
 		assert.equal(URL.prototype.toString, original);
+		assert.equal(ordinary.body, ordinaryBody);
+		assert.equal(await ordinary.text(), 'ordinary');
+		assert.deepEqual(await new Response('{"ordinary":true}').json(), { ordinary: true });
 
 		first({ title: '第三题' });
 		second({ title: '第四题' });
@@ -110,7 +126,39 @@ async function testBridge() {
 	} finally {
 		for (const release of responseLeases) release();
 		assert.equal(Response.prototype.json, originalJson);
+		assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
 	}
+
+	// Run both readers at once against the real, signed DOM transport with local data URLs.
+	const received: string[] = [];
+	module.exports.startBridge(
+		() => 'a'.repeat(64),
+		async (request) => {
+			assert.equal(request.supportsStream, true);
+			received.push(request.question.title);
+			return { answer: request.question.title + ' ✅' };
+		}
+	);
+	const ask = (title: string) => {
+		const field = Function(config.data.bridge.handler)();
+		assert.equal(field({ title }), 'local');
+		return fetch(url.toString(), { method: 'POST' });
+	};
+	const [modern, legacy] = await Promise.all([ask('新版本'), ask('旧版本')]);
+	const body = modern.body;
+	assert.ok(body);
+	assert.equal(modern.body, body);
+	const [streamed, json] = await Promise.all([new Response(body).json(), legacy.json()]);
+	assert.deepEqual(parse(streamed), [['新版本', '新版本 ✅']]);
+	assert.deepEqual(parse(json), [['旧版本', '旧版本 ✅']]);
+	assert.deepEqual(received.sort(), ['新版本', '旧版本'].sort());
+	assert.equal(modern.body, body);
+	assert.equal(Response.prototype.json, originalJson);
+	assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
+	assert.equal(
+		Object.getOwnPropertyDescriptor(Response.prototype, Symbol.for('ocs-plus-companion:1:responses')),
+		undefined
+	);
 }
 
 const bank: Bank = {

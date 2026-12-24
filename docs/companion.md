@@ -10,7 +10,17 @@
 
 搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
 
-**升级到 0.2.1** 时，模型、配对和已有记录会继续使用。新版在 0.2.0 全新 Preact 架构与深色外观基础上，新增检测到更高正式版本时的非阻塞悬浮更新弹窗（支持版本号对比、立即更新、查看更新说明与跨标签页「忽略此版本」）。[搭档 0.2.1 发布说明](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.1)
+### 升级到官方 OCS 5.11.0
+
+搭档 `0.2.2` 生成的题库配置支持 OCS 5.11.0 的流式读取，也兼容旧版 OCS。原版保存了旧配置里的通信代码，**从 0.2.1 或更早版本升级后还需替换一次搭档题库配置**。
+
+1. 在同一个脚本管理器中[更新搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)，刷新课程页并确认搭档版本为 0.2.2 或更高。无需卸载或重置配对，原有模型、密钥和记录可继续使用。
+2. 在 **搭档 → 接入** 点 **复制题库配置**。打开原版 **通用 → 全局设置 → 题库配置 → 自定义题库**，替换旧的 **OCS Plus 搭档** 条目。若还配置了其他题库，请保留那些条目，避免重复添加搭档。
+3. 确认保存并刷新课程页，再从原版 **通用 → 在线搜题** 试查一道题。仅复制配置后，**旧配置** 提示会保留。搭档收到新配置发来的题目后会显示 **已连通**。
+
+使用旧版 OCS 时也可以先换好配置。若在其他标签页仍打开着旧配置，保存后一起刷新这些页面。
+
+### 首次使用
 
 1. 在油猴或脚本猫里安装 `ocs-plus-companion.user.js`，保留已安装的官方 OCS。使用独立的搭档时，停用整合版 OCS Plus，避免两个答题脚本同时运行。
 2. 刷新 HTTPS 课程页。打开左下角的 **搭档 → 模型**。首次使用直接选择提供商，以后点 **添加提供商** 可接入其他接口。填写接口和密钥，点击 **保存并读取模型**。从列表添加模型，或用 **手动添加模型** 输入模型 ID。用模型行里的 **测试** 可以验证接口。
@@ -80,7 +90,9 @@
 
 在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
 
-浏览器回归测试需要 Chrome 或 Edge，以及官方 OCS 5.7.1 或 5.8.0 的 `ocs.user.js`。将 5.7.1 安装包保存到 `.temp/companion-official-5.7.1.user.js`，或将 `OCS_ORIGINAL_SCRIPT` 指向要测试的安装包。运行 `npm run test:companion`。测试会校验原版文件的 SHA-256，在临时浏览器中加载课程和模型夹具。[官方 OCS 5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) · [官方 OCS 5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0)
+浏览器回归测试需要 Chrome 或 Edge。将 `OCS_ORIGINAL_SCRIPT` 指向官方 [5.11.0](https://github.com/ocsjs/ocsjs/releases/tag/5.11.0)、[5.10.7](https://github.com/ocsjs/ocsjs/releases/tag/5.10.7)、[5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0) 或 [5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) 的 `ocs.user.js`，再运行 `npm run test:companion`。默认路径为 `.temp/companion-official-5.7.1.user.js`。测试会校验原版文件的 SHA-256，在临时浏览器中加载模拟课程和模型回复。
+
+验证升级时，将 `OCS_ORIGINAL_SCRIPT` 指向原版 5.11.0。把原版 5.10.7 和[搭档 0.2.1](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.1) 的安装包分别命名为 `ocs-5.10.7.user.js` 和 `ocs-plus-companion-0.2.1.user.js`，放在同一目录，并将 `OCS_MIGRATION_DIR` 指向该目录。测试会在旧版生成配置，升级后重新导入，并检查刷新后模型、配对和记录是否保留。CI 还会单独运行原版 5.10.7 和 5.8.0 的回归测试。
 
 ### 重放学习通整页作业
 
