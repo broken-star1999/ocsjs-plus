@@ -10,6 +10,8 @@ const secretKey = 'companion.pairing';
 export interface Connection {
 	received: number;
 	legacy: boolean;
+	page?: string;
+	requestId?: string;
 }
 
 export function readConnection(): Connection {

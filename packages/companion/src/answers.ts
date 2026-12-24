@@ -1,5 +1,10 @@
 /* global GM_getValue, GM_xmlhttpRequest */
-import { AIQuestion, getAIQuestionOptionTexts, searchAIAnswer } from '../../core/src/core/answer-wrapper/ai';
+import {
+	AIQuestion,
+	getAIConfigurationError,
+	getAIQuestionOptionTexts,
+	searchAIAnswer
+} from '../../core/src/core/answer-wrapper/ai';
 import { canonicalEnsembleAnswers, searchAIEnsemble } from '../../core/src/core/answer-wrapper/ai-ensemble';
 import { createAIAnswererWrappers } from '../../core/src/core/answer-wrapper/ai-providers';
 import { resolveAIQuestionType } from '../../core/src/core/answer-wrapper/ai-question-type';
@@ -267,6 +272,40 @@ function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): Result
 	}
 }
 
+function configuredAnswerer(settings: Settings) {
+	return createAIAnswererWrappers(settings.providers, settings.mode === 'ensemble', settings.participants, {
+		rule: settings.rule,
+		threshold: settings.threshold,
+		summaryEnabled: Boolean(settings.summary),
+		summarySelection: settings.summary,
+		subjectiveRule: settings.subjective,
+		subjectiveSelection: settings.subjectiveModel
+	})[0];
+}
+
+/** Check the active strategy locally. A configured source does not guarantee a reply. */
+export function sourceReadiness(settings: Settings) {
+	const banks = settings.bankFirst ? settings.banks.filter((bank) => bank.enabled).length : 0;
+	const wrapper = configuredAnswerer(settings);
+	const group = wrapper?.aiEnsemble;
+	const models = wrapper?.ai ? [wrapper.ai] : group?.models || [];
+	const warning =
+		group?.error ||
+		group?.objectiveError ||
+		group?.summaryError ||
+		(group?.summary && getAIConfigurationError(group.summary)) ||
+		(models.length
+			? models.map(getAIConfigurationError).find(Boolean)
+			: '请先在「模型」中添加模型，或在「策略」中开启题库优先。');
+	const modelReady = models.length > 0 && !warning;
+	return {
+		banks,
+		modelReady,
+		configured: banks > 0 || modelReady,
+		warning: banks && !models.length && settings.mode === 'single' ? '' : warning
+	};
+}
+
 export async function lookup(
 	settings: Settings,
 	question: AIQuestion,
@@ -291,19 +330,15 @@ export async function lookup(
 			}
 		}
 	}
-	const wrapper = createAIAnswererWrappers(settings.providers, settings.mode === 'ensemble', settings.participants, {
-		rule: settings.rule,
-		threshold: settings.threshold,
-		summaryEnabled: Boolean(settings.summary),
-		summarySelection: settings.summary,
-		subjectiveRule: settings.subjective,
-		subjectiveSelection: settings.subjectiveModel
-	})[0];
+	const wrapper = configuredAnswerer(settings);
 	const input = settings.imageInput ? question : { ...question, images: [] };
 	if (!settings.imageInput && question.expected_image_count) {
 		return { name: 'AI', results: [], error: '请在搭档的策略中启用图片，并在模型设置中开启图片输入。' };
 	}
 	if (wrapper?.aiEnsemble) return searchAIEnsemble(wrapper.aiEnsemble, input, 30_000);
 	if (wrapper?.ai) return searchAIAnswer(wrapper.ai, input, 30_000);
+	if (settings.bankFirst && settings.banks.some((bank) => bank.enabled)) {
+		return { name: '题库', results: [], error: '题库未返回可用答案，且未配置备用模型。请查看题库查询记录。' };
+	}
 	return { name: 'AI', results: [], error: '请先在「模型」中启用模型，再在「策略」中选择。' };
 }

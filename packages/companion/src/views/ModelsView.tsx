@@ -1,11 +1,10 @@
-/* global GM_getValue, GM_setValue, GM_deleteValue */
+/* global GM_getValue, GM_deleteValue */
 import type { TargetedEvent } from 'preact';
-import { useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
 	getAIAuthMode,
 	getAIConfigurationError,
 	getAIKeyStorage,
-	listAIModels,
 	normalizeAIEndpoint,
 	searchAIAnswer,
 	validateAIExtraBody
@@ -19,8 +18,7 @@ import {
 	deleteAIModel,
 	deleteAISource,
 	resolveAISelection,
-	saveAIModel,
-	saveAISource
+	saveAIModel
 } from '../../../core/src/core/answer-wrapper/ai-providers';
 import type {
 	AIConfiguredModel,
@@ -28,6 +26,7 @@ import type {
 	AIProviderState
 } from '../../../core/src/core/answer-wrapper/ai-providers';
 import { answerParts } from '../answers';
+import { prepareProviderDraft } from '../provider-draft';
 import { checkEndpoint, presets, safeHost, Settings } from '../settings';
 import { errorMessage } from '../ui';
 import { Badge, CheckField, ConfirmState, Field, Icon, PageHeading } from '../components/primitives';
@@ -74,6 +73,7 @@ function applyProviderUpdate(current: Settings, change: (providers: AIProviderSt
 }
 
 export interface ModelsViewProps {
+	active: boolean;
 	settings: Settings;
 	onUpdateSettings: (change: (current: Settings) => Settings) => void;
 	onAnnounce: (message: string, error?: boolean) => void;
@@ -271,6 +271,8 @@ function ModelEditor({ source, current, onSave, onCancel, onDelete, onAnnounce }
 }
 
 interface ProviderEditorProps {
+	active: boolean;
+	updateProviders: (change: (providers: AIProviderState) => AIProviderState) => void;
 	source?: AIProviderSource;
 	draftId: string;
 	draftPreset?: Preset;
@@ -279,7 +281,16 @@ interface ProviderEditorProps {
 	onAnnounce: (message: string, error?: boolean) => void;
 }
 
-function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAnnounce }: ProviderEditorProps) {
+function ProviderEditor({
+	active,
+	updateProviders,
+	source,
+	draftId,
+	draftPreset,
+	onPersist,
+	onClose,
+	onAnnounce
+}: ProviderEditorProps) {
 	const preset = draftPreset || (source ? providerPreset(source) : presets[3]);
 	const formRef = useRef<HTMLFormElement>(null);
 	const [name, setName] = useState(source?.name || preset.label);
@@ -290,6 +301,21 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 	const [noAuth, setNoAuth] = useState(source?.authMode === 'none');
 	const [pending, setPending] = useState(false);
 	const [fetching, setFetching] = useState(false);
+	const request = useRef<AbortController | null>(null);
+	const cancelPending = () => {
+		if (!request.current) return;
+		request.current.abort();
+		request.current = null;
+		setPending(false);
+		setFetching(false);
+	};
+	useLayoutEffect(() => {
+		if (!active) {
+			cancelPending();
+			setReveal(false);
+		}
+		return () => request.current?.abort();
+	}, [active]);
 
 	const storedKey = Boolean(source && GM_getValue(getAIKeyStorage(source.endpoint, source.id), ''));
 	let normalizedPreview = '';
@@ -309,7 +335,9 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 	const effectiveNoAuth = mandatoryAuth ? false : noAuth;
 
 	const persist = async (fetchCatalog: boolean) => {
-		if (pending) return;
+		if (!active || request.current) return;
+		const controller = new AbortController();
+		request.current = controller;
 		setPending(true);
 		setFetching(fetchCatalog);
 		try {
@@ -327,22 +355,16 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 				endpoint: url,
 				authMode,
 				timeoutSeconds,
-				models: source?.models || [],
+				models: [],
 				catalog: []
 			};
-			if (source && source.endpoint !== url) {
-				GM_deleteValue(getAIKeyStorage(source.endpoint, source.id));
-			}
-			const storage = getAIKeyStorage(url, next.id);
-			if (authMode === 'none') GM_deleteValue(storage);
-			else if (apiKey.trim()) GM_setValue(storage, apiKey.trim());
-
-			if (fetchCatalog) {
-				const list = await listAIModels(url, next.id, authMode);
-				onPersist(next, list);
+			const { list, commit } = await prepareProviderDraft(source, next, apiKey, fetchCatalog, controller.signal);
+			if (controller.signal.aborted) return;
+			commit(updateProviders);
+			onPersist(next, list);
+			if (list) {
 				onAnnounce(`已读取 ${list.length} 个模型。`);
 			} else {
-				onPersist(next, undefined);
 				onAnnounce(
 					source && source.endpoint !== url && !apiKey.trim() && authMode === 'api-key'
 						? '提供商已保存。接口地址已变更，请填写新地址对应的 API Key。'
@@ -350,11 +372,15 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 				);
 			}
 			setApiKey('');
+			setReveal(false);
 		} catch (error) {
-			onAnnounce(errorMessage(error), true);
+			if (!controller.signal.aborted) onAnnounce('本次修改未保存。' + errorMessage(error), true);
 		} finally {
-			setPending(false);
-			setFetching(false);
+			if (request.current === controller && !controller.signal.aborted) {
+				request.current = null;
+				setPending(false);
+				setFetching(false);
+			}
 		}
 	};
 
@@ -363,10 +389,12 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 		persist(false);
 	};
 
+	// Cancel after the field has read the native value. A capture-phase render can restore the previous value.
 	return (
 		<form
 			ref={formRef}
 			class="editor"
+			onInput={cancelPending}
 			onSubmit={handleSubmit}
 		>
 			<h3>{source ? '接口设置' : `添加 ${preset.label}`}</h3>
@@ -424,10 +452,18 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 			<div class="settings-line">
 				<CheckField
 					label="无需 API Key"
-					hint="用于本机或无需鉴权的兼容接口。"
+					hint={
+						effectiveNoAuth && storedKey
+							? '保存后会清除原密钥。此接口的请求将不携带密钥。'
+							: '用于本机或无需鉴权的兼容接口。'
+					}
 					checked={effectiveNoAuth}
 					disabled={mandatoryAuth}
-					onChange={setNoAuth}
+					onChange={(value) => {
+						cancelPending();
+						setReveal(false);
+						setNoAuth(value);
+					}}
 				/>
 				<Field label="单次超时（秒）">
 					<input
@@ -454,6 +490,7 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 				<button
 					type="submit"
 					class="secondary"
+					title="只保存提供商设置，不读取模型列表"
 					disabled={pending}
 				>
 					保存
@@ -461,7 +498,10 @@ function ProviderEditor({ source, draftId, draftPreset, onPersist, onClose, onAn
 				<button
 					type="button"
 					class="quiet"
-					onClick={onClose}
+					onClick={() => {
+						cancelPending();
+						onClose();
+					}}
 				>
 					{source ? '收起' : '取消'}
 				</button>
@@ -509,7 +549,7 @@ function ModelCatalog({ available, onAdd }: { available: AIModel[]; onAdd: (mode
 	);
 }
 
-export function ModelsView({ settings, onUpdateSettings, onAnnounce, onConfirm }: ModelsViewProps) {
+export function ModelsView({ active, settings, onUpdateSettings, onAnnounce, onConfirm }: ModelsViewProps) {
 	const [editor, setEditor] = useState<{ id: string; preset?: Preset } | undefined>(undefined);
 	const [editingModel, setEditingModel] = useState<string | undefined>(undefined);
 	const [pickerOpen, setPickerOpen] = useState(false);
@@ -619,10 +659,12 @@ export function ModelsView({ settings, onUpdateSettings, onAnnounce, onConfirm }
 			{adding && editor && (
 				<ProviderEditor
 					key={editor.id}
+					active={active}
+					updateProviders={updateProviders}
 					draftId={editor.id}
 					draftPreset={editor.preset}
 					onPersist={(next, list) => {
-						updateProviders((state) => saveAISource(state, next));
+						setEditor({ id: next.id });
 						if (list) setCatalogs((prev) => ({ ...prev, [next.id]: list }));
 					}}
 					onClose={() => openEditor(undefined)}
@@ -735,14 +777,15 @@ export function ModelsView({ settings, onUpdateSettings, onAnnounce, onConfirm }
 
 						{isOpen && (
 							<>
-								{editingModel === undefined && (
+								<div hidden={editingModel !== undefined}>
 									<ProviderEditor
 										key={source.id + ':' + source.endpoint}
+										active={active && editingModel === undefined}
+										updateProviders={updateProviders}
 										source={source}
 										draftId={source.id}
 										onPersist={(next, list) => {
 											const changed = source.endpoint !== next.endpoint;
-											updateProviders((state) => saveAISource(state, next));
 											if (list) setCatalogs((prev) => ({ ...prev, [next.id]: list }));
 											else if (changed) {
 												setCatalogs((prev) => {
@@ -755,7 +798,7 @@ export function ModelsView({ settings, onUpdateSettings, onAnnounce, onConfirm }
 										onClose={() => openEditor(undefined)}
 										onAnnounce={onAnnounce}
 									/>
-								)}
+								</div>
 
 								<div class="actions">
 									<button

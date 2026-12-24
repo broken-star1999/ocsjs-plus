@@ -133,11 +133,13 @@ async function requestAIJSON(
 	body?: object,
 	sourceId?: string,
 	authMode?: AIAuthMode,
-	signal?: AbortSignal
+	signal?: AbortSignal,
+	draftKey?: string
 ): Promise<any> {
 	if (signal?.aborted) throw new Error('AI 请求已取消');
 	const requiresKey = getAIAuthMode({ endpoint, authMode }) === 'api-key';
-	const key = requiresKey ? readAIKey(endpoint, sourceId) : '';
+	// An explicit empty draft must never fall back to a different saved credential.
+	const key = requiresKey ? draftKey?.trim() ?? readAIKey(endpoint, sourceId) : '';
 	if (requiresKey && !key) throw new Error('尚未填写 API Key，本次未请求 AI。请保存密钥或选择“无需 API Key”。');
 	if (typeof GM_xmlhttpRequest === 'undefined') throw new Error('AI 请求需要脚本猫或 Tampermonkey');
 	const timeout = Math.max(1000, Math.min(timeoutMs, 180_000));
@@ -198,9 +200,23 @@ async function requestAIJSON(
 	});
 }
 
-export async function listAIModels(endpoint: string, sourceId?: string, authMode?: AIAuthMode): Promise<AIModel[]> {
+export async function listAIModels(
+	endpoint: string,
+	sourceId?: string,
+	authMode?: AIAuthMode,
+	draft?: { key: string; signal?: AbortSignal; timeoutMs?: number }
+): Promise<AIModel[]> {
 	const url = normalizeAIEndpoint(endpoint).replace(/\/chat\/completions$/, '/models');
-	const response = await requestAIJSON(url, endpoint, 20_000, undefined, sourceId, authMode);
+	const response = await requestAIJSON(
+		url,
+		endpoint,
+		draft?.timeoutMs ?? 20_000,
+		undefined,
+		sourceId,
+		authMode,
+		draft?.signal,
+		draft?.key
+	);
 	if (!Array.isArray(response?.data)) throw new Error('模型列表格式错误：需要 data 数组');
 	const seen = new Set<string>();
 	const models: AIModel[] = [];

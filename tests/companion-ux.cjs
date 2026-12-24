@@ -120,7 +120,7 @@ async function run() {
 		});
 		await pane.getByText(/暂不支持 SVG 图片/).waitFor();
 
-		// 4. Connected state auto-collapses setup steps & urgent review banner + vote grouping + countdown bar.
+		// 4. A historical receipt alone must not mark the current page or its sources as ready.
 		await page.evaluate(() => {
 			const now = Date.now();
 			globalThis.GM_setValue('companion.connection', { received: now, legacy: false });
@@ -152,10 +152,11 @@ async function run() {
 		// Urgent banner should appear while on Search tab.
 		await pane.getByText('有 1 道题等待人工核对回传').waitFor();
 		await host.getByRole('button', { name: '接入', exact: true }).click();
-		await pane.getByText('已连通', { exact: true }).waitFor();
+		await pane.getByText('曾收题', { exact: true }).waitFor();
 		assert.equal(await upgrade.count(), 0);
-		assert.equal(await pane.locator('details.setup-collapsed').count(), 1);
-		assert.equal(await pane.locator('details.setup-collapsed').getAttribute('open'), null);
+		assert.equal(await pane.locator('details.setup-collapsed').count(), 0);
+		await pane.getByText('暂无回传记录', { exact: true }).waitFor();
+		await pane.getByText('未配置模型', { exact: true }).waitFor();
 		await pane.getByRole('button', { name: '立即核对', exact: true }).click();
 
 		// Records view shows vote grouping (2 / 3 票 vs 1 / 3 票) and countdown bar.
@@ -164,11 +165,41 @@ async function run() {
 		await summary.getByText('1 / 3 票（33%）', { exact: false }).waitFor();
 		assert.equal(await pane.locator('.countdown-track .countdown-fill').count(), 1);
 		assert.equal(await summary.getByRole('button', { name: '快速采用' }).count(), 2);
+		// The page may stop key propagation. Only a focused, visible review can own number keys.
+		await page.evaluate(() => {
+			document.addEventListener('keydown', (event) => event.stopPropagation());
+			const editor = document.createElement('div');
+			editor.id = 'course-editor';
+			editor.contentEditable = 'true';
+			document.body.append(editor);
+		});
+		const adopt = summary.getByRole('button', { name: '快速采用' }).first();
+		await adopt.focus();
+		await adopt.press('Control+1');
+		await adopt.dispatchEvent('keydown', { key: '1', repeat: true });
+		await adopt.dispatchEvent('keydown', { key: '2', isComposing: true });
+		await host.getByRole('button', { name: '关闭搭档面板', exact: true }).click();
+		await page.locator('#course-editor').press('1');
+		assert.equal(await page.locator('#course-editor').textContent(), '1');
+		assert.equal(await page.evaluate(() => GM_getValue('companion.record-action')), undefined);
+		await host.locator('.launcher').click();
+		await adopt.press('2');
+		await page.waitForFunction(() => GM_getValue('companion.record-action')?.action?.candidate === 2);
 
 		// Rotate pairing secret confirmation dialog works cleanly.
 		await host.getByRole('button', { name: '接入', exact: true }).click();
 		await host.getByRole('button', { name: '查看配置', exact: true }).click();
 		const before = await host.getByLabel('本机题库配置').inputValue();
+		await host.getByRole('button', { name: '合并已有题库', exact: true }).click();
+		const raw = host.getByLabel('原版已有配置');
+		const bank = { name: '原有题库', url: 'https://bank.example', handler: 'throw Error("must not run")' };
+		await raw.fill(JSON.stringify([bank]) + '###' + before + '###' + before);
+		assert.deepEqual(JSON.parse(await host.getByLabel('合并后配置').inputValue()), [bank, ...JSON.parse(before)]);
+		assert.ok(await host.getByRole('button', { name: '复制题库配置', exact: true }).isDisabled());
+		await raw.fill('bad json');
+		await pane.getByRole('alert').waitFor();
+		assert.equal(await host.getByLabel('合并后配置').count(), 0);
+		await host.getByRole('button', { name: '关闭合并并清空', exact: true }).click();
 		await host.getByRole('button', { name: '重置配对密钥', exact: true }).click();
 		const dialog = host.getByRole('dialog', { name: '重置配对密钥' });
 		await dialog.getByRole('button', { name: '确认重置', exact: true }).click();
@@ -213,6 +244,60 @@ async function run() {
 		await updatePopup.getByRole('button', { name: '关闭更新提示', exact: true }).click();
 		assert.equal(await updatePopup.count(), 0);
 
+		// 6. A request manager can still deliver an obsolete response after abort().
+		await page.evaluate(() => {
+			const original = globalThis.GM_xmlhttpRequest;
+			globalThis.__modelListRequests = [];
+			globalThis.GM_xmlhttpRequest = (request) => {
+				if (!request.url.endsWith('/models')) return original(request);
+				__modelListRequests.push(request);
+				return { abort: () => (request.cancelled = true) };
+			};
+		});
+		const press = (name) => pane.getByRole('button', { name, exact: true }).click();
+		await press('模型');
+		await press('添加 自定义 提供商');
+		const provider = pane.getByLabel('提供商名称', { exact: true });
+		await provider.fill('Earlier');
+		await pane.getByLabel('API 地址', { exact: true }).fill('https://provider.invalid/v1');
+		const apiKey = pane.getByLabel('API Key', { exact: true });
+		await apiKey.fill('obsolete-fixture-key');
+		await press('保存并读取模型');
+		await pane.getByText('正在读取…', { exact: true }).waitFor();
+		await provider.fill('Latest');
+		assert.equal(
+			await provider.inputValue(),
+			'Latest',
+			'cancelling an in-flight request must keep the triggering edit'
+		);
+		await apiKey.fill('latest-fixture-key');
+		await press('策略');
+		await press('模型');
+		assert.equal(await provider.inputValue(), 'Latest');
+		assert.equal(await apiKey.inputValue(), 'latest-fixture-key');
+		await press('保存并读取模型');
+		await page.waitForFunction(() => __modelListRequests.length === 2);
+		assert.equal(await page.evaluate(() => __modelListRequests[0].cancelled), true);
+		assert.equal(await page.evaluate(() => GM_listValues().some((key) => key.startsWith('ocs.ai.apiKey:'))), false);
+		await page.evaluate(() => {
+			for (const index of [1, 0]) {
+				__modelListRequests[index].onload({
+					status: 200,
+					responseText: JSON.stringify({ data: [{ id: 'response-' + index }] })
+				});
+			}
+		});
+		await pane.getByText('response-1', { exact: true }).waitFor();
+		assert.equal(await pane.getByText('response-0', { exact: true }).count(), 0);
+		assert.equal(await page.evaluate(() => GM_getValue('companion.settings').providers.sources[0].name), 'Latest');
+		assert.equal(
+			await page.evaluate(() => {
+				const keys = GM_listValues().filter((key) => key.startsWith('ocs.ai.apiKey:'));
+				return keys.length === 1 && GM_getValue(keys[0]) === 'latest-fixture-key';
+			}),
+			true
+		);
+		console.log('Provider drafts retain the first edit during a read and only commit the latest successful reply.');
 		assert.deepEqual(errors, []);
 		console.log(
 			'Companion UX checks passed: theme toggle, plan summary, Ctrl+V paste, compact connect, urgent review, vote grouping & update popup.'

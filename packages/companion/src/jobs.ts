@@ -362,7 +362,12 @@ export function createJobs() {
 
 	return {
 		answer(request: BridgeRequest) {
-			GM_setValue(connectionKey, { received: Date.now(), legacy: !request.supportsStream });
+			GM_setValue(connectionKey, {
+				received: Date.now(),
+				legacy: !request.supportsStream,
+				page: pageId(),
+				requestId: request.id
+			});
 			return run('ocs', request.id, request.deadline, request.question);
 		},
 		manual(question: Question, session?: RecordSession) {
