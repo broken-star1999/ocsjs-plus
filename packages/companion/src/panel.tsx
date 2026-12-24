@@ -2,6 +2,7 @@
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { JobRecord, canAdopt, createJobs, logChanged, readRecords } from './jobs';
+import { pageId } from './history';
 import {
 	Settings,
 	ThemePreference,
@@ -319,7 +320,9 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 			});
 		});
 		const bridgeListener = GM_addValueChangeListener(connectionKey, () => {
-			setConnection(readConnection());
+			const next = readConnection();
+			// A later request in a different tab must not replace this document's receipt.
+			setConnection((prev) => (next.received && next.page !== pageId() && prev.page === pageId() ? prev : next));
 		});
 		setConnection(readConnection());
 		const settingsListener = GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
@@ -358,16 +361,19 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		: `${baseLauncherLabel}，可拖动`;
 	const launcherAriaLabel = waitingCount ? launcherTitle : baseLauncherLabel;
 
+	const here = Boolean(connection.received && connection.page === pageId());
 	const connectionText = !settings.enabled
 		? '已暂停'
 		: needsConfig
 		? '旧配置'
+		: here
+		? '本页收题'
 		: connection.received
-		? '已连通'
+		? '曾收题'
 		: '待连接';
 	const connectionClass = [
 		'connect-status',
-		needsConfig ? 'legacy' : connection.received && settings.enabled ? 'online' : '',
+		needsConfig ? 'legacy' : here && settings.enabled ? 'online' : '',
 		!settings.enabled ? 'paused' : ''
 	]
 		.filter(Boolean)
@@ -437,8 +443,11 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 					>
 						<LogoMark />
 					</span>
-					<h1 class="grow">
-						OCS Plus <span>搭档</span>
+					<h1
+						class="grow"
+						aria-label="OCS Plus 搭档"
+					>
+						<strong>OCS Plus</strong> <span>搭档</span>
 					</h1>
 					<button
 						type="button"
@@ -551,7 +560,8 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 								<ConnectView
 									settings={settings}
 									connection={connection}
-									recordCount={records.length}
+									here={here}
+									latest={records.find((record) => record.via === 'ocs' && record.id === connection.requestId)}
 									showConfig={showConfig}
 									onToggleConfig={setShowConfig}
 									onUpdateSettings={handleUpdateSettings}
@@ -568,14 +578,15 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 									updateCardRef={updateCardRef}
 								/>
 							)}
-							{tab === 'models' && (
+							<div hidden={tab !== 'models'}>
 								<ModelsView
+									active={open && tab === 'models'}
 									settings={settings}
 									onUpdateSettings={handleUpdateSettings}
 									onAnnounce={announce}
 									onConfirm={setConfirmState}
 								/>
-							)}
+							</div>
 							{tab === 'strategy' && (
 								<StrategyView
 									settings={settings}
@@ -600,6 +611,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 							)}
 							{tab === 'log' && (
 								<RecordsView
+									shortcutsEnabled={open && !confirmState && !retryDialog && !showUpdatePopup}
 									records={records}
 									waitingIds={waitingIds}
 									activeRecord={activeRecord}

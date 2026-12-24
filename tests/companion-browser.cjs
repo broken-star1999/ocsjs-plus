@@ -475,7 +475,7 @@ async function run() {
 		]);
 		assert.deepEqual([first.picked, second.picked], [['蓝色'], ['青色']]);
 		assert.equal(await fromOriginal('bridgeRequests'), 2);
-		await pane.getByText('已连通', { exact: true }).waitFor();
+		await pane.getByText('本页收题', { exact: true }).waitFor();
 		assert.ok(first.restored && second.restored);
 		assert.equal(
 			await page.evaluate(

@@ -7,6 +7,8 @@ import { Badge, ConfirmState, Disclosure, Icon, ImageRetryState, PageHeading } f
 export type RecordFilter = 'all' | 'live' | 'review' | 'error';
 
 const statuses = { running: '查询中', done: '已完成', review: '待核对', error: '未完成', skipped: '已跳过' };
+const recordStatus = (record: JobRecord) =>
+	record.via === 'ocs' && record.status === 'done' ? '已回传' : statuses[record.status];
 const filterNames: Record<RecordFilter, string> = {
 	all: '全部',
 	live: '可回传',
@@ -240,6 +242,7 @@ function CandidateCard({
 }
 
 export interface RecordsViewProps {
+	shortcutsEnabled: boolean;
 	records: JobRecord[];
 	waitingIds: string[];
 	activeRecord: string;
@@ -261,6 +264,7 @@ export interface RecordsViewProps {
 }
 
 export function RecordsView({
+	shortcutsEnabled,
 	records,
 	waitingIds,
 	activeRecord,
@@ -344,23 +348,38 @@ export function RecordsView({
 	);
 	const adoptable = Boolean(current && canAdopt(current));
 
-	// Keyboard shortcuts 1-9 for instant candidate adoption when reviewing a live question.
-	useEffect(() => {
-		if (!current || !adoptable || !voteGroups.length) return;
-		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.metaKey || event.ctrlKey || event.altKey) return;
-			const target = event.composedPath()[0] as HTMLElement | undefined;
-			if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-			const index = Number(event.key) - 1;
-			if (!Number.isInteger(index) || index < 0 || index >= voteGroups.length) return;
-			const picked = voteGroups[index];
-			if (!picked?.handoff) return;
-			event.preventDefault();
-			handleAdopt(current, picked.candidateIndex);
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
-	}, [adoptable, current, handleAdopt, voteGroups]);
+	// Listen inside the focused review only. OCS can stop bubbling at the page boundary.
+	const onReviewKey = (event: KeyboardEvent) => {
+		if (
+			!shortcutsEnabled ||
+			!current ||
+			!canAdopt(current) ||
+			adoptingKey ||
+			document.hidden ||
+			event.defaultPrevented ||
+			event.isComposing ||
+			event.repeat ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			event.shiftKey ||
+			!/^[1-9]$/.test(event.key)
+		)
+			return;
+		const target = event.composedPath()[0];
+		if (
+			!(target instanceof HTMLElement) ||
+			!target.matches(':focus') ||
+			target.isContentEditable ||
+			target.closest('input, textarea, select, [role="textbox"], [hidden]')
+		)
+			return;
+		const picked = voteGroups[Number(event.key) - 1];
+		if (!picked?.handoff) return;
+		event.preventDefault();
+		event.stopPropagation();
+		handleAdopt(current, picked.candidateIndex);
+	};
 
 	const handleClear = () => {
 		onConfirm({
@@ -523,7 +542,7 @@ export function RecordsView({
 									<span class="row-dot" />
 									<span class="ellipsis grow">{record.title}</span>
 									<Badge
-										text={statuses[record.status]}
+										text={recordStatus(record)}
 										state={record.status}
 									/>
 								</button>
@@ -535,7 +554,7 @@ export function RecordsView({
 						<div class="spread">
 							<small class="muted">{meta}</small>
 							<Badge
-								text={statuses[current.status]}
+								text={recordStatus(current)}
 								state={current.status}
 							/>
 						</div>
@@ -568,6 +587,9 @@ export function RecordsView({
 							<div class="answer-box">
 								<strong>采用的答案</strong>
 								<div class="answer-text">{current.answer}</div>
+								{current.via === 'ocs' && (
+									<small>已回传给原版 OCS。请在课程页核对实际勾选和填空内容，尤其是多选和案例分析子题。</small>
+								)}
 								<button
 									type="button"
 									class="answer-copy"
@@ -603,11 +625,16 @@ export function RecordsView({
 						{voteGroups.length > 0 && (
 							<div
 								class="vote-summary"
+								key={current.id}
+								tabIndex={adoptable ? 0 : undefined}
+								onKeyDown={onReviewKey}
 								aria-label="候选票型汇总"
 							>
 								<div class="spread">
 									<span class="vote-heading">票型汇总</span>
-									{adoptable && <small class="muted">按数字键 1–{Math.min(9, voteGroups.length)} 可快捷回传</small>}
+									{adoptable && (
+										<small class="muted">聚焦此区域后，按数字键 1–{Math.min(9, voteGroups.length)} 可快捷回传</small>
+									)}
 								</div>
 								{voteGroups.map((entry, idx) => {
 									const share = Math.round((entry.count / answeredCount) * 100);

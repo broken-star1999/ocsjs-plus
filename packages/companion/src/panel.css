@@ -1046,6 +1046,27 @@ button > .glyph {
 .hero .actions {
 	margin-top: 5px;
 }
+.hero .import-hint {
+	max-width: 100%;
+}
+.merge-config {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.merge-config ol {
+	padding-left: 20px;
+}
+.merge-config .code {
+	width: 100%;
+}
+.vote-summary:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
 .hero-compact {
 	padding: 17px 19px;
 	gap: 7px;
@@ -1939,6 +1960,16 @@ button > .glyph {
 		font-size: 21px;
 	}
 }
+@container companion (max-width: 450px) {
+	.top h1 strong {
+		display: none;
+	}
+	.top h1 span {
+		color: var(--ink);
+		font-weight: 700;
+		font-size: 16px;
+	}
+}
 @container companion (max-width: 345px) {
 	.content {
 		padding: 10px;
@@ -1957,7 +1988,7 @@ button > .glyph {
 		font-size: 15.5px;
 	}
 	.top h1 span {
-		font-size: 11px;
+		font-size: 14px;
 	}
 	.connect-status {
 		font-size: 11px;

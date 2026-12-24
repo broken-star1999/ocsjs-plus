@@ -1,22 +1,31 @@
 import type { RefObject } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { createOCSConfig } from '../bridge';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { createOCSConfig, mergeOCSConfig } from '../bridge';
+import { sourceReadiness } from '../answers';
+import type { JobRecord } from '../jobs';
 import { Connection, pairingSecret, readSecret, readSettings, rotatePairingSecret, Settings } from '../settings';
 import type { UpdateState } from '../updates';
 import { copyText } from '../ui';
 import { Badge, CheckField, ConfirmState, Field, Icon } from '../components/primitives';
 import { modelChoices } from './ModelsView';
 
-const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('zh-CN', {
+	month: 'numeric',
+	day: 'numeric',
+	hour: '2-digit',
+	minute: '2-digit',
+	second: '2-digit'
+});
 
 export interface ConnectViewProps {
 	settings: Settings;
 	connection: Connection;
-	recordCount: number;
+	here: boolean;
+	latest?: JobRecord;
 	showConfig: boolean;
 	onToggleConfig: (next: boolean) => void;
 	onUpdateSettings: (change: (current: Settings) => Settings) => void;
-	onGo: (tab: 'models' | 'log') => void;
+	onGo: (tab: 'models' | 'strategy' | 'log') => void;
 	onAnnounce: (message: string, error?: boolean) => void;
 	onConfirm: (state: ConfirmState) => void;
 	update: UpdateState;
@@ -28,7 +37,8 @@ export interface ConnectViewProps {
 export function ConnectView({
 	settings,
 	connection,
-	recordCount,
+	here,
+	latest,
 	showConfig,
 	onToggleConfig,
 	onUpdateSettings,
@@ -42,6 +52,16 @@ export function ConnectView({
 }: ConnectViewProps) {
 	const secret = readSecret();
 	const [waitDraft, setWaitDraft] = useState(() => String(settings.bridgeWaitSeconds));
+	const [mergeOpen, setMergeOpen] = useState(false);
+	const [existing, setExisting] = useState('');
+	const preview = useMemo(() => {
+		if (!secret || !existing.trim()) return;
+		try {
+			return mergeOCSConfig(existing, secret, settings.bridgeWaitSeconds);
+		} catch (error) {
+			return { error: error instanceof Error ? error.message : '请检查已有的题库配置。' };
+		}
+	}, [existing, secret, settings.bridgeWaitSeconds]);
 
 	useEffect(() => {
 		setWaitDraft(String(settings.bridgeWaitSeconds));
@@ -50,15 +70,18 @@ export function ConnectView({
 	const enabledModels = modelChoices(settings.providers).length;
 	const paired = Boolean(secret);
 	const { received, legacy } = connection;
-	const connected = Boolean(received) && !legacy;
+	const connected = here && !legacy;
+	const { banks, configured, modelReady, warning } = sourceReadiness(settings);
+	const sent = latest?.status === 'done' && Boolean(latest.answer);
+	const complete = Boolean(settings.enabled && connected && configured && sent);
 	const title = !settings.enabled
 		? '已暂停接收题目'
 		: legacy
 		? '更新搭档题库配置'
 		: connected
-		? '已收到原版 OCS 的题目'
+		? '本页已收到题目'
 		: paired
-		? '等待原版 OCS 发来题目'
+		? '等待原版 OCS 发题'
 		: '连接原版 OCS';
 
 	const configJson = showConfig && secret ? createOCSConfig(secret, settings.bridgeWaitSeconds) : '';
@@ -68,7 +91,7 @@ export function ConnectView({
 			const data = createOCSConfig(pairingSecret(), readSettings().bridgeWaitSeconds);
 			await copyText(data);
 			onAnnounce(
-				legacy ? '已复制。替换原版中的旧搭档配置，保存后从原版试查一道题。' : '已复制，打开原版 OCS 的题库配置并粘贴。'
+				legacy ? '已复制。只替换旧搭档条目，保存后从原版试查一道题。' : '已复制。请保留原有题库，已有搭档时只替换该条。'
 			);
 		} catch {
 			onToggleConfig(true);
@@ -91,10 +114,10 @@ export function ConnectView({
 
 	const setupSteps = (
 		<ol class="steps">
-			<li class={enabledModels > 0 ? 'complete' : ''}>
+			<li class={configured ? 'complete' : ''}>
 				<div class="grow">
-					<strong>设置模型</strong>
-					<p class="muted">{enabledModels ? `已启用 ${enabledModels} 个模型。` : '添加提供商并启用至少一个模型。'}</p>
+					<strong>选择答题来源</strong>
+					<p class="muted">添加并启用模型，或在「策略」中开启题库优先。</p>
 				</div>
 				<button
 					type="button"
@@ -107,23 +130,14 @@ export function ConnectView({
 			<li class={connected ? 'complete' : ''}>
 				<div class="grow">
 					<strong>导入题库配置</strong>
-					<p class="muted">在原版「通用 → 全局设置 → 题库配置」粘贴并保存。</p>
+					<p class="muted">在原版「通用 → 全局设置 → 题库配置」粘贴并保存。保留其他题库。</p>
 				</div>
 			</li>
-			<li class={connected ? 'complete' : ''}>
+			<li class={complete ? 'complete' : ''}>
 				<div class="grow">
 					<strong>从原版试查一道题</strong>
 					<p class="muted">进入原版「通用 → 在线搜题」，在搭档记录中查看回传结果。</p>
 				</div>
-				{connected && (
-					<button
-						type="button"
-						class="quiet compact"
-						onClick={() => onGo('log')}
-					>
-						查看记录
-					</button>
-				)}
 			</li>
 		</ol>
 	);
@@ -139,32 +153,43 @@ export function ConnectView({
 				<p>
 					{legacy
 						? '使用 OCS 5.11.0 时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。'
-						: connected
-						? `上次接收题目于 ${timeFormat.format(received)}。`
+						: received
+						? `${here ? '本页最近收题' : '上次收题'} ${timeFormat.format(received)}${
+								here ? '。' : '，本页尚未收到请求。'
+						  }`
 						: '把搭档添加到原版题库，就能在课程页调用自己的模型。'}
 				</p>
-				{connected && (
-					<div class="hero-metrics">
-						<button
-							type="button"
-							class="metric-chip"
-							onClick={() => onGo('models')}
-						>
-							已启用 {enabledModels} 个模型
-						</button>
-						<button
-							type="button"
-							class="metric-chip"
-							onClick={() => onGo('log')}
-						>
-							已记录 {recordCount} 条查题
-						</button>
-					</div>
-				)}
+				<div class="hero-metrics">
+					<button
+						type="button"
+						class="metric-chip"
+						onClick={() => onGo('models')}
+					>
+						{modelReady ? '模型已配置' : enabledModels ? '检查模型设置' : '未配置模型'}
+					</button>
+					<button
+						type="button"
+						class="metric-chip"
+						onClick={() => onGo('strategy')}
+					>
+						{banks ? `优先查 ${banks} 个题库` : '未启用题库'}
+					</button>
+					<button
+						type="button"
+						class="metric-chip"
+						onClick={() => onGo('log')}
+					>
+						{!latest ? '暂无回传记录' : sent ? '最近已回传' : latest.status === 'running' ? '正在查询' : '最近未回传'}
+					</button>
+				</div>
+				{warning && (enabledModels > 0 || !latest || sent) && <p>{warning}</p>}
+				{latest && !sent && <p>{latest.message}</p>}
+				{sent && <p>请在课程页核对实际勾选、填空和案例分析子题。</p>}
 				<div class="actions">
 					<button
 						type="button"
 						class="primary"
+						disabled={Boolean(existing.trim())}
 						onClick={handleCopyConfig}
 					>
 						<Icon name="copy" />
@@ -182,6 +207,76 @@ export function ConnectView({
 						{showConfig ? '收起配置' : '查看配置'}
 					</button>
 				</div>
+				<p class="import-hint">已有题库请保留原文，用 ### 追加。升级时只替换旧搭档条目。</p>
+				<button
+					type="button"
+					class="hero-link"
+					aria-expanded={mergeOpen}
+					onClick={() => {
+						if (!mergeOpen) pairingSecret();
+						setExisting('');
+						setMergeOpen(!mergeOpen);
+					}}
+				>
+					{mergeOpen ? '关闭合并并清空' : '合并已有题库'}
+				</button>
+				{mergeOpen && (
+					<div class="merge-config">
+						<Field
+							label="原版已有配置"
+							hint="仅在本页处理。请只使用可信配置，合并内容可能包含题库密钥。"
+						>
+							<textarea
+								aria-label="原版已有配置"
+								class="code"
+								rows={4}
+								spellcheck={false}
+								value={existing}
+								onInput={(event) => setExisting(event.currentTarget.value)}
+							/>
+						</Field>
+						{preview &&
+							('error' in preview ? (
+								<p role="alert">{preview.error}</p>
+							) : (
+								<>
+									<p>
+										{preview.replaced ? `原位替换搭档，移除 ${preview.replaced - 1} 个重复条目` : '在末尾追加搭档'}
+										。请核对顺序。
+									</p>
+									<ol>
+										{preview.names.map((name, index) => (
+											<li key={index}>{name}</li>
+										))}
+									</ol>
+									<textarea
+										aria-label="合并后配置"
+										class="code"
+										rows={3}
+										readOnly
+										spellcheck={false}
+										value={preview.json}
+										onClick={(event) => event.currentTarget.select()}
+									/>
+									<button
+										type="button"
+										class="primary"
+										onClick={async () => {
+											try {
+												if (secret !== readSecret()) throw new Error();
+												await copyText(preview.json);
+												onAnnounce('已复制完整配置。请核对后粘贴到原版题库配置并保存。');
+											} catch {
+												onAnnounce('复制失败，请确认配对密钥未变更，再手动复制合并后配置。', true);
+											}
+										}}
+									>
+										复制合并后配置
+									</button>
+								</>
+							))}
+					</div>
+				)}
 				{showConfig && (
 					<Field
 						label="本机题库配置"
@@ -209,11 +304,16 @@ export function ConnectView({
 				)}
 			</section>
 
-			{connected ? (
+			<p class="muted">
+				原版 OCS 5.11.0 新安装时，部分章节测试完成 80% 就会自动提交。完成比例不代表正确率。开始前请核对原版「全局设置 →
+				提交方式」，需要先检查时请选择「自动保存（不提交）」。
+			</p>
+
+			{complete ? (
 				<details class="card setup-card setup-collapsed">
 					<summary>
 						<Icon name="check" />
-						<span class="grow">已完成接入，展开查看接入步骤</span>
+						<span class="grow">本页已成功回传，展开查看接入步骤</span>
 					</summary>
 					{setupSteps}
 				</details>
