@@ -1,10 +1,12 @@
 /* global GM_addValueChangeListener, GM_removeValueChangeListener, GM_registerMenuCommand */
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { JobRecord, canAdopt, createJobs, lastBridge, lastBridgeKey, logChanged, readRecords } from './jobs';
+import { JobRecord, canAdopt, createJobs, logChanged, readRecords } from './jobs';
 import {
 	Settings,
 	ThemePreference,
+	connectionKey,
+	readConnection,
 	readSettings,
 	readTheme,
 	saveTheme,
@@ -66,7 +68,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	const [tab, setTab] = useState<Tab>('connect');
 	const [settings, setSettings] = useState<Settings>(() => readSettings());
 	const [records, setRecords] = useState<JobRecord[]>(() => readRecords());
-	const [received, setReceived] = useState<number>(() => lastBridge());
+	const [connection, setConnection] = useState(readConnection);
 	const [showConfig, setShowConfig] = useState(false);
 	const [activeRecord, setActiveRecord] = useState('');
 	const [recordFilter, setRecordFilter] = useState<RecordFilter>('all');
@@ -316,9 +318,10 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 				}
 			});
 		});
-		const bridgeListener = GM_addValueChangeListener(lastBridgeKey, () => {
-			setReceived(lastBridge());
+		const bridgeListener = GM_addValueChangeListener(connectionKey, () => {
+			setConnection(readConnection());
 		});
+		setConnection(readConnection());
 		const settingsListener = GM_addValueChangeListener(settingsKey, (_key, _old, _value, remote) => {
 			if (remote) setSettings(readSettings());
 		});
@@ -344,18 +347,27 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	}, []);
 
 	const waitingCount = waitingIds.length;
+	const needsConfig = settings.enabled && connection.legacy;
 	const baseLauncherLabel = minimized ? '还原 OCS Plus 搭档' : '打开 OCS Plus 搭档';
 	const launcherTitle = waitingCount
 		? `有 ${waitingCount} 道题可回传，打开最先到期的一题`
+		: needsConfig
+		? '使用 OCS 5.11.0 需更新搭档题库配置'
 		: updateState.newer
 		? `搭档有新版本 v${updateState.newer}`
 		: `${baseLauncherLabel}，可拖动`;
 	const launcherAriaLabel = waitingCount ? launcherTitle : baseLauncherLabel;
 
-	const connectionText = !settings.enabled ? '已暂停' : received ? '已连通' : '待连接';
+	const connectionText = !settings.enabled
+		? '已暂停'
+		: needsConfig
+		? '旧配置'
+		: connection.received
+		? '已连通'
+		: '待连接';
 	const connectionClass = [
 		'connect-status',
-		received && settings.enabled ? 'online' : '',
+		needsConfig ? 'legacy' : connection.received && settings.enabled ? 'online' : '',
 		!settings.enabled ? 'paused' : ''
 	]
 		.filter(Boolean)
@@ -384,7 +396,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 			<button
 				ref={launcherRef}
 				type="button"
-				class={['launcher', minimized ? 'minimized' : '', updateState.newer ? 'update-available' : '']
+				class={['launcher', minimized ? 'minimized' : '', updateState.newer || needsConfig ? 'update-available' : '']
 					.filter(Boolean)
 					.join(' ')}
 				hidden={open}
@@ -538,7 +550,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 							{tab === 'connect' && (
 								<ConnectView
 									settings={settings}
-									received={received}
+									connection={connection}
 									recordCount={records.length}
 									showConfig={showConfig}
 									onToggleConfig={setShowConfig}

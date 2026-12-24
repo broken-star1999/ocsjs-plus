@@ -6,16 +6,38 @@ const { chromium } = require('playwright-core');
 
 const root = path.resolve(__dirname, '..');
 const officialPath = process.env.OCS_ORIGINAL_SCRIPT || path.join(root, '.temp', 'companion-official-5.7.1.user.js');
-const original = readFileSync(officialPath, 'utf8');
-const digest = createHash('sha256').update(original).digest('hex');
 const officialVersions = {
 	'50e53d3474d6cc96f68ac0413eeee1f2fb7b49b468c352ab8a5d7f234f63ace3': '5.7.1',
-	'157759a651b3d44a1efbad9fb0a1b2a4cda0385e35bbc0a78f28b64a294afccd': '5.8.0'
+	'157759a651b3d44a1efbad9fb0a1b2a4cda0385e35bbc0a78f28b64a294afccd': '5.8.0',
+	c39f573474ab611a30758e3b5742e2ac4273795a33ffba433d6dfe3c74c7beab: '5.10.7',
+	c2698b9e947606f7d377c8b26c818f828712a560a9dbb8251fda14476c956d5d: '5.11.0'
 };
-const officialVersion = officialVersions[digest];
-assert.ok(officialVersion, 'Use the published OCS 5.7.1 or 5.8.0 userscript.');
+function loadOfficial(file) {
+	const script = readFileSync(file, 'utf8');
+	const version = officialVersions[createHash('sha256').update(script).digest('hex')];
+	assert.ok(version, 'Use a published OCS userscript: ' + Object.values(officialVersions).join(', '));
+	return { script, version };
+}
+const official = loadOfficial(officialPath);
+const { script: original, version: officialVersion } = official;
 const output = path.resolve(root, 'scripts', process.env.BUILD_PATH || '../dist');
 const companion = readFileSync(path.join(output, 'ocs-plus-companion.user.js'), 'utf8');
+function domains(script) {
+	const entries = [...script.split('// ==/UserScript==')[0].matchAll(/^\/\/ @match\s+(\S+)/gm)];
+	assert.ok(entries.length > 0);
+	return entries.map(([, pattern]) => {
+		const match = /^\*:\/\/\*\.([a-z0-9.-]+)\/\*$/.exec(pattern);
+		assert.ok(match, 'Unexpected @match pattern: ' + pattern);
+		return match[1];
+	});
+}
+const supported = domains(companion);
+for (const host of domains(original)) {
+	assert.ok(
+		supported.some((d) => host === d || host.endsWith('.' + d)),
+		'Missing companion domain: ' + host
+	);
+}
 const origin = 'https://fixture.chaoxing.com';
 const mockKey = 'fixture-key-for-local-testing';
 const png =
@@ -246,10 +268,10 @@ function fakeManager(namespace, metadata, officialVersion) {
 	};
 }
 
-async function installUserscripts(devtools) {
+async function installUserscripts(devtools, upstream = official, addon = companion) {
 	for (const [name, contents, isolated] of [
-		['original-ocs', original, false],
-		['plus-companion', companion, true]
+		['original-ocs', upstream.script, false],
+		['plus-companion', addon, true]
 	]) {
 		await devtools.send('Page.addScriptToEvaluateOnNewDocument', {
 			...(isolated ? { worldName: name } : {}),
@@ -257,10 +279,27 @@ async function installUserscripts(devtools) {
 			source: `if (location.protocol === 'https:') { (${fakeManager.toString()})(${JSON.stringify(
 				name
 			)}, ${JSON.stringify(contents.split('// ==/UserScript==')[0])}, ${JSON.stringify(
-				officialVersion
+				upstream.version
 			)});\n(function(){\n${contents}\n}).call(globalThis); }\n//# sourceURL=${name}.user.js`
 		});
 	}
+}
+
+async function importConfig(page, config, version = officialVersion) {
+	await page.evaluate(() => OCS.RenderScript.methods.pin(OCS.CommonProject.scripts.settings));
+	await page.getByRole('button', { name: /^(?:\d+ 个可用题库（点击进入配置）|点击进入配置)$/ }).click();
+	const customBank = page.getByRole('button', { name: /自定义题库/ });
+	if (await customBank.count()) await customBank.first().click();
+	await page.locator('textarea[placeholder*="题库配置"]').fill(config);
+	await page.getByRole('button', { name: '保存配置', exact: true }).click();
+	await page.getByRole('button', { name: '我了解风险，仍然使用' }).click();
+	if (version === '5.11.0') await page.getByText('点击刷新页面', { exact: true }).waitFor();
+	else await page.getByRole('button', { name: '稍后刷新' }).click();
+	await page.getByRole('button', { name: '关闭', exact: true }).click();
+	assert.equal(
+		await page.evaluate(() => OCS.CommonProject.scripts.settings.cfg.answererWrappers[0].name),
+		'OCS Plus 搭档'
+	);
 }
 
 async function run() {
@@ -274,6 +313,19 @@ async function run() {
 	const screenshots = process.env.OCS_COMPANION_SCREENSHOTS;
 	if (screenshots) mkdirSync(screenshots, { recursive: true });
 	try {
+		if (process.env.OCS_MIGRATION_DIR) {
+			assert.equal(officialVersion, '5.11.0', 'Upgrade checks require the official OCS 5.11.0 userscript.');
+			await require('./companion-upgrade.cjs')({
+				dir: process.env.OCS_MIGRATION_DIR,
+				browser,
+				origin,
+				mockKey,
+				loadOfficial,
+				installUserscripts,
+				importConfig,
+				screenshots
+			});
+		}
 		const page = await browser.newPage({ viewport: { width: 1180, height: 830 } });
 		page.setDefaultTimeout(7500);
 		const errors = [];
@@ -324,6 +376,7 @@ async function run() {
 		const closePanel = button('关闭搭档面板');
 		const screenshot = (name) => screenshots && pane.screenshot({ path: path.join(screenshots, name + '.png') });
 		await openPanel.click();
+		await pane.getByText('待连接', { exact: true }).waitFor();
 		await require('./companion-updates.cjs')(page, panel, fromCompanion);
 		const nav = panel.getByRole('navigation', { name: '搭档导航' });
 		const content = pane.locator('main');
@@ -341,28 +394,7 @@ async function run() {
 		const config = await fromCompanion('clipboardFixture');
 		assert.ok(config.includes('localhost:0') && !config.includes(mockKey));
 		await closePanel.click();
-		const openSettings = 'OCS.RenderScript.methods.pin(OCS.CommonProject.scripts.settings)';
-		await fromOriginal(openSettings);
-		const configButton = page.getByRole('button', { name: '点击进入配置', exact: true });
-		try {
-			await configButton.click();
-		} catch (error) {
-			console.error('Official page:', (await page.locator('body').ariaSnapshot()).slice(0, 2600));
-			console.error('Official errors:', errors);
-			throw error;
-		}
-		const customBank = page.getByRole('button', { name: /自定义题库/ });
-		if (await customBank.count()) await customBank.first().click();
-		const nativeConfig = page.locator('textarea[placeholder*="题库配置"]');
-		await nativeConfig.fill(config);
-		await page.getByRole('button', { name: '保存配置', exact: true }).click();
-		await page.getByRole('button', { name: '我了解风险，仍然使用' }).click();
-		await page.getByRole('button', { name: '稍后刷新' }).click();
-		await page.getByRole('button', { name: '关闭', exact: true }).click();
-		assert.equal(
-			await fromOriginal('OCS.CommonProject.scripts.settings.cfg.answererWrappers[0].name'),
-			'OCS Plus 搭档'
-		);
+		await importConfig(page, config);
 		console.log(`Official ${officialVersion} title-bank dialog imported the generated configuration.`);
 
 		await openPanel.click();
@@ -414,10 +446,12 @@ async function run() {
 				};
 			}.toString()})(${JSON.stringify(question)}, ${JSON.stringify(options)})`;
 		const question = (title, more = {}) => ({ title, options: '青色\n蓝色\n紫色', type: 'single', ...more });
-		await fromOriginal(
-			'globalThis.normalUrlString = URL.prototype.toString; globalThis.normalResponseJson = Response.prototype.json'
-		);
 		await page.evaluate(() => {
+			globalThis.normalUrlString = URL.prototype.toString;
+			globalThis.normalResponseJson = Response.prototype.json;
+			globalThis.normalResponseBody = Object.getOwnPropertyDescriptor(Response.prototype, 'body').get;
+			globalThis.bridgeRequests = 0;
+			document.addEventListener('ocs-plus-companion:1:request', () => globalThis.bridgeRequests++);
 			document.addEventListener(
 				'ocs-plus-companion:1:request',
 				(event) => {
@@ -440,10 +474,15 @@ async function run() {
 			fromOriginal(nativeAsk(question('并发乙')))
 		]);
 		assert.deepEqual([first.picked, second.picked], [['蓝色'], ['青色']]);
+		assert.equal(await fromOriginal('bridgeRequests'), 2);
+		await pane.getByText('已连通', { exact: true }).waitFor();
 		assert.ok(first.restored && second.restored);
 		assert.equal(
-			await fromOriginal(
-				'normalUrlString === URL.prototype.toString && normalResponseJson === Response.prototype.json'
+			await page.evaluate(
+				() =>
+					normalUrlString === URL.prototype.toString &&
+					normalResponseJson === Response.prototype.json &&
+					normalResponseBody === Object.getOwnPropertyDescriptor(Response.prototype, 'body').get
 			),
 			true
 		);
@@ -451,6 +490,16 @@ async function run() {
 			ordinary: true
 		});
 		assert.equal(requests.filter((url) => url.includes('localhost:0')).length, 0);
+		if (officialVersion === '5.11.0') {
+			// OCS must still cap the whole UTF-8 response, including the question title.
+			const sizeError = await page.evaluate(async () => {
+				const wrappers = OCS.CommonProject.scripts.settings.cfg.answererWrappers;
+				const [info] = await OCS.defaultAnswerWrapperHandler(wrappers, { title: '题'.repeat(334000) });
+				return info.error;
+			});
+			assert.match(sizeError, /响应内容超过大小限制/);
+			console.log('Official OCS rejected an oversized UTF-8 reply from the companion.');
+		}
 		console.log(
 			'Concurrent requests match the correct native controls, forged reply rejected, regular fetch untouched.'
 		);
@@ -460,7 +509,8 @@ async function run() {
 		const originalSearch = page.getByPlaceholder('输入题目，请尽量保证题目完整，不要漏字');
 		await originalSearch.fill('实际原版在线搜题');
 		await page.getByRole('button', { name: '搜索', exact: true }).click();
-		await page.getByText('搜索到 1 个结果', { exact: false }).waitFor();
+		const bankResults = page.locator('.search-info-details').filter({ hasText: 'OCS Plus 搭档' });
+		await bankResults.getByText('共 1 个结果', { exact: true }).waitFor();
 		const completion = await fromOriginal(nativeAsk(question('填空题答案', { type: 'completion', options: '' })));
 		assert.deepEqual(completion.picked, ['148']);
 		const multiple = question('选出可回收材料', { type: 'multiple', options: '旧报纸\n剩饭\n铁罐\n果皮' });
@@ -530,8 +580,8 @@ async function run() {
 		await openPanel.click();
 		await button('记录').click();
 		await pane.getByText(/一致 3 \/ 3 · 阈值 100%/).waitFor();
-		const originalResult = await page.getByText(/搜索到 [01] 个结果/).innerText();
-		assert.match(originalResult, /搜索到 1 个结果/, await pane.locator('.result').innerText());
+		const originalResult = await bankResults.getByText(/共 [01] 个结果/).innerText();
+		assert.equal(originalResult.trim(), '共 1 个结果', await pane.locator('.result').innerText());
 		assert.match(await pane.locator('.answer-box').innerText(), /\bB\b/);
 		await pane.getByText('查看完整题目', { exact: true }).click();
 		assert.match(await pane.locator('.full-question p').innerText(), /frozenset/);

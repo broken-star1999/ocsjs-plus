@@ -718,6 +718,12 @@ button > .glyph {
 .connect-status.online::before {
 	background: var(--ok-dot);
 }
+.connect-status.legacy {
+	color: var(--warn);
+}
+.connect-status.legacy::before {
+	background: currentColor;
+}
 .connect-status.paused::before {
 	background: var(--dot-paused);
 }

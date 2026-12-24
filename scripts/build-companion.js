@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, '..');
 const repositoryUrl = 'https://github.com/' + repository;
 const channelUrl = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
 
-// Match the domains in the official OCS 5.7.1 userscript, including course iframes.
+// Cover the official OCS 5.11.0 course pages and frames. The icve.com.cn wildcard includes its subdomains.
 const domains = [
 	'zhihuishu.com',
 	'polymas.com',
@@ -29,11 +29,14 @@ const domains = [
 	'zhihui-yun.com',
 	'cqie.cn',
 	'ccqmxx.com',
+	'ccqmxx.cn',
 	'jxgmxy.com',
 	'jnzyjsxy.cn',
 	'smjyxy.cn',
 	'sslibrary.com',
 	'xuexi365.com',
+	'xatzy.cn',
+	'xuexitong.com',
 	'icve.com.cn',
 	'courshare.cn',
 	'webtrn.cn',
