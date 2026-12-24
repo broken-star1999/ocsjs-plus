@@ -4,6 +4,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { $qs, $qsa } from 'easy-us';
+import { extractTextWithImages } from '../packages/scripts/src/utils/work';
 
 /** Execute the real merged helpers without starting a platform, navigating, or sending requests. */
 function sourceFile(relative: string) {
@@ -37,10 +38,10 @@ const source = [
 	declaration(strings, 'StringUtils', 'class'),
 	declaration(workerUtils, 'getOrderByChar', 'function'),
 	declaration(cx, 'getCXSharedOption', 'function'),
-	declaration(work, 'extractTextWithImages', 'function'),
 	declaration(work, 'removeRedundantWords', 'function'),
 	declaration(ykt, 'selectors', 'variable'),
 	declaration(ykt, 'cloneYktForTextExtract', 'function'),
+	declaration(ykt, 'extractYktTitle', 'function'),
 	declaration(ykt, 'extractYktTitleText', 'function'),
 	declaration(ykt, 'optionExtract', 'variable'),
 	declaration(ykt, 'parseYktQuestionType', 'function'),
@@ -48,7 +49,17 @@ const source = [
 	declaration(study, 'waitForElement', 'function'),
 	'globalThis.helpers = { getCXSharedOption, cloneYktForTextExtract, extractYktTitleText, optionExtract, parseYktQuestionType, waitFor, waitForElement };'
 ].join('\n');
-const context: any = { Node, document, $qs, $qsa, setInterval, clearInterval, setTimeout, clearTimeout };
+const context: any = {
+	Node,
+	document,
+	extractTextWithImages,
+	$qs,
+	$qsa,
+	setInterval,
+	clearInterval,
+	setTimeout,
+	clearTimeout
+};
 vm.runInNewContext(
 	ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } })
 		.outputText,
@@ -277,9 +288,18 @@ async function main() {
 		assert.equal(store.get('hikev2_polymas_video_duration'), '120');
 	});
 	await test('long iframe videos wait for playback without exceeding the completion polling timeout', async () => {
-		const { probe, waits, sleeps, nextCount, navigation } = zhsProbe('1800');
+		const { probe, waits, sleeps, nextCount, navigation, store } = zhsProbe('1800');
+		store.delete('hikev2_polymas_video');
+		probe.$.sleep = async (ms: number) => {
+			sleeps.push(ms);
+			if (sleeps.length === 1803) store.set('hikev2_polymas_video', 'end');
+		};
 		await probe.parent();
-		assert.equal(sleeps[0], 1_803_000);
+		assert.equal(
+			sleeps.slice(0, 1803).reduce((a, b) => a + b, 0),
+			1_803_000
+		);
+		assert.ok(sleeps.slice(0, 1803).every((ms) => ms === 1000));
 		assert.deepEqual(
 			waits.map((wait) => wait.timeout_seconds),
 			[10, 10, 10]
@@ -287,11 +307,19 @@ async function main() {
 		assert.equal(nextCount(), 1);
 		assert.deepEqual(navigation, ['current', 'next']);
 	});
+	await test('a completion signal immediately ends the long media wait', async () => {
+		const { probe, sleeps, nextCount } = zhsProbe('1800');
+		await probe.parent();
+		assert.equal(nextCount(), 1);
+		assert.ok(!sleeps.includes(1803000));
+		assert.ok(sleeps.length < 5);
+	});
 	await test('invalid iframe media durations retain a bounded fallback', async () => {
 		for (const duration of ['Infinity', 'NaN', '-5', '0']) {
-			const { probe, sleeps } = zhsProbe(duration);
+			const { probe, sleeps, store } = zhsProbe(duration);
+			store.delete('hikev2_polymas_video');
 			await probe.parent();
-			assert.equal(sleeps[0], 3000);
+			assert.deepEqual(sleeps.slice(0, 3), [1000, 1000, 1000]);
 		}
 	});
 	await test('missing iframe duration signal warns and continues once after its bounded timeout', async () => {

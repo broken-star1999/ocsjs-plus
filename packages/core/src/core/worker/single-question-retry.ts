@@ -1,7 +1,7 @@
 import { OCSWorker, createWorkProgressReporter } from './worker';
 import { createDefaultQuestionResolver } from './question.resolver';
 import { domSearchAll } from '../utils/dom';
-import { QuestionTypes, RawElements, WorkContext, WorkResult } from './interface';
+import { QuestionTypes, RawElements, WorkContext, WorkResult, PrecomputedElements } from './interface';
 import { needsAIReview, requireAIReview } from '../answer-wrapper/ai-ensemble';
 import { createAIReviewControl } from './ai-review-queue';
 
@@ -18,6 +18,8 @@ export interface RetryAnswer {
 export interface QuestionRetryAdapter<E extends RawElements> {
 	type(ctx: WorkContext<E>): QuestionTypes;
 	optionText?: (option: HTMLElement, index: number) => string;
+	/** 预计算题目必须重新读取当前 DOM，不能用首次搜集的节点自证仍然有效。 */
+	requery?: (root: HTMLElement) => PrecomputedElements<E> | undefined;
 	validate(ctx: WorkContext<E>): void;
 	apply(answers: RetryAnswer[], ctx: WorkContext<E>, assertCurrent: () => void): Promise<void>;
 }
@@ -32,16 +34,18 @@ function contentSignature<E>(ctx: WorkContext<E>, includeText = true): string {
 		return clone.textContent;
 	};
 	return JSON.stringify(
-		['title', 'options', 'type'].map((key) =>
-			((ctx.elements as any)[key] || []).map((element: HTMLElement) => [
-				includeText ? textWithoutAnswer(element) : '',
-				element.tagName === 'IMG' ? element.getAttribute('src') : '',
-				...Array.from(element.querySelectorAll('img')).map((image) => image.getAttribute('src')),
-				...Array.from(element.querySelectorAll('svg, mjx-container, .MathJax')).map((formula) => formula.outerHTML),
-				element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'hidden'
-					? (element as HTMLInputElement).value
-					: ''
-			])
+		['titles', 'title', 'options', 'type'].map((key) =>
+			((ctx.elements as any)[key] || [])
+				.filter(Boolean)
+				.map((element: HTMLElement) => [
+					includeText ? textWithoutAnswer(element) : '',
+					element.tagName === 'IMG' ? element.getAttribute('src') : '',
+					...Array.from(element.querySelectorAll('img')).map((image) => image.getAttribute('src')),
+					...Array.from(element.querySelectorAll('svg, mjx-container, .MathJax')).map((formula) => formula.outerHTML),
+					element.tagName === 'INPUT' && (element as HTMLInputElement).type === 'hidden'
+						? (element as HTMLInputElement).value
+						: ''
+				])
 		)
 	);
 }
@@ -69,7 +73,7 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 		const currentGeneration = ++generation;
 		for (const [questionIndex, result] of all.entries()) {
 			const original = result.ctx;
-			if (!original || !adapter.type(original)) continue;
+			if (!original || !adapter.type(original) || (Array.isArray(worker.opts.elements) && !adapter.requery)) continue;
 			owners.set(original.root, owner);
 			const questionType = adapter.type(original);
 			const pageUrl = original.root.ownerDocument.location?.href;
@@ -83,8 +87,12 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 				if (original.root.ownerDocument.location?.href !== pageUrl || adapter.type(original) !== questionType) {
 					throw new Error('页面地址或题型已变化，本次重做已停止。');
 				}
-				const fresh = domSearchAll(worker.opts.elements, original.root);
-				for (const key of ['title', 'options', 'type']) {
+				const fresh = Array.isArray(worker.opts.elements)
+					? adapter.requery?.(original.root)
+					: domSearchAll(worker.opts.elements, original.root);
+				if (!fresh || (Array.isArray(worker.opts.elements) && fresh.root !== original.root))
+					throw new Error('题目元素已变化，请重新开始答题后再重做。');
+				for (const key of ['titles', 'title', 'options', 'type']) {
 					const before: HTMLElement[] = ((original.elements as any)[key] || []).filter(Boolean);
 					const after: HTMLElement[] = ((fresh as any)[key] || []).filter(Boolean);
 					if (
@@ -261,7 +269,9 @@ export function enableSingleQuestionRetry<E extends RawElements>(
 								info.error = undefined;
 								info.results = [
 									{
-										question: (ctx.elements.title || []).map((element) => element?.textContent || '').join('\n'),
+										question: (ctx.elements.titles || ctx.elements.title || [])
+											.map((element) => element?.textContent || '')
+											.join('\n'),
 										answer: candidate.join('#'),
 										extra_data: { ai: true, ai_native: true, answers: [...candidate], manual_adopted: true }
 									}

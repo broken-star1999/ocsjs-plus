@@ -15,6 +15,8 @@ function selected(option: HTMLElement, layout: 'exam' | 'practice'): boolean {
 /** 只适配可见整页的标准四类题型，逐题跳转、连线/阅读等不注册入口。 */
 export function createCXQuestionRetryAdapter<E extends RawElements>(options: {
 	layout: 'exam' | 'practice';
+	requery?: QuestionRetryAdapter<E>['requery'];
+	formatCompletion?: (answer: string) => string;
 	type: (ctx: WorkContext<E>) => QuestionTypes;
 	optionText: (option: HTMLElement, index: number) => string;
 }): QuestionRetryAdapter<E> {
@@ -22,6 +24,7 @@ export function createCXQuestionRetryAdapter<E extends RawElements>(options: {
 	const editorBody = (option: HTMLElement) => option.querySelector<HTMLIFrameElement>('iframe')?.contentDocument?.body;
 	return {
 		type: options.type,
+		requery: options.requery,
 		optionText: options.optionText,
 		validate(ctx) {
 			if (!options.type(ctx) || !ctx.elements.options?.length) throw new Error('当前题型或页面不支持单题重做。');
@@ -39,7 +42,8 @@ export function createCXQuestionRetryAdapter<E extends RawElements>(options: {
 		},
 		async apply(answers, ctx, assertCurrent) {
 			if (answers[0].type === 'completion') {
-				for (const { option, answer } of answers) {
+				for (const { option, answer: value } of answers) {
+					const answer = options.formatCompletion?.(value) ?? value;
 					await ctx.waitUntilActive?.();
 					assertCurrent();
 					const text = editor(option);

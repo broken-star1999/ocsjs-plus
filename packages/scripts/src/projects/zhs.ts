@@ -32,7 +32,7 @@ import { createSteps } from '../utils/ui';
 import { $console, BackgroundProject } from './background';
 import { waitForMedia, waitForElement, waitFor } from '../utils/study';
 import { $playwright } from '../utils/app';
-import { $render } from '../utils/render';
+import { RenderScript } from '../render';
 import { createZhsAnswerFill, zhsExamText, zhsFormText, zhsTrainingText } from '../utils/zhs-answer-fill';
 import { $modalq, ModalHandle } from '../utils/modal-queue';
 
@@ -221,7 +221,7 @@ class StudyVideoH5 implements ZHSProcessor {
 							if (options.length !== 0) {
 								await waitForCaptcha();
 								// 最小化脚本窗口
-								$render.moveToEdge();
+								RenderScript.methods.minimizeToEdge();
 								// 随机选
 								const random = Math.floor(Math.random() * options.length);
 								await $.sleep(1000);
@@ -428,7 +428,7 @@ class StudyPlusH5 extends StudyVideoH5 implements ZHSProcessor {
 				if (options.length !== 0) {
 					await waitForCaptcha();
 					// 最小化脚本窗口
-					$render.moveToEdge();
+					RenderScript.methods.minimizeToEdge();
 					// 随机选
 					const random = Math.floor(Math.random() * options.length);
 					await $.sleep(1000);
@@ -1043,32 +1043,28 @@ export const ZHSProject = Project.create({
 					// 获取当前视频进度
 					const percent = parseInt(current_handle?.querySelector('.progress-num')?.textContent?.split('%')[0] || '');
 
-					const is_finish = !!current_handle?.querySelector('.time_icofinish');
+					const completed = !!current_handle?.querySelector('.time_icofinish') || percent >= 100;
 
-					if (!this.cfg.restudy) {
-						if (is_finish || (Number.isFinite(percent) && percent >= 100)) {
-							const { next } = await new Promise<{ next: boolean }>((resolve) => {
-								const timeout = setTimeout(() => {
-									modal?.remove();
-									resolve({ next: true });
-								}, 5 * 1000);
-								const modal = $modal.confirm({
-									content: '当前视频已播放完毕，重新播放还是智能跳转下一节？',
-									cancelButtonText: '重新播放',
-									confirmButtonText: '自动跳转（5s）',
-									onClose: () => resolve({ next: true }),
-									onConfirm: () => resolve({ next: true }),
-									onCancel() {
-										clearTimeout(timeout);
-										// 如果已经播放完了，则重置视频进度
-										media.currentTime = 1;
-										resolve({ next: false });
-									}
-								});
+					if (completed && !this.cfg.restudy) {
+						const { next } = await new Promise<{ next: boolean }>((resolve) => {
+							const timeout = setTimeout(() => {
+								modal?.remove();
+								resolve({ next: true });
+							}, 5 * 1000);
+							const modal = $modal.confirm({
+								content: '当前视频已播放完毕，重新播放还是智能跳转下一节？',
+								cancelButtonText: '重新播放',
+								confirmButtonText: '自动跳转（5s）',
+								onClose: () => resolve({ next: true }),
+								onConfirm: () => resolve({ next: true }),
+								onCancel() {
+									clearTimeout(timeout);
+									resolve({ next: false });
+								}
 							});
-							if (next) {
-								return;
-							}
+						});
+						if (next) {
+							return;
 						}
 					}
 
@@ -1078,7 +1074,7 @@ export const ZHSProject = Project.create({
 							volume: this.cfg.volume,
 							playbackRate: this.cfg.playbackRate,
 							definition: this.cfg.definition,
-							targetVideoTime: Number.isFinite(percent) ? media.duration * ((percent - 1) / 100) : undefined
+							targetVideoTime: !completed && percent > 0 ? media.duration * ((percent - 1) / 100) : 0
 						},
 						{
 							onreplay() {
@@ -1098,7 +1094,7 @@ export const ZHSProject = Project.create({
 
 								await $.sleep(3000);
 								// 最小化脚本窗口
-								$render.moveToEdge();
+								RenderScript.methods.minimizeToEdge();
 								// 点击侧边栏任务
 								if (remotePage) {
 									if (type === '新共享课') {
@@ -1187,7 +1183,7 @@ export const ZHSProject = Project.create({
 							const workInfo = await getWorkInfo(remotePage);
 
 							// 移动到边缘
-							$render.moveToEdge();
+							RenderScript.methods.minimizeToEdge();
 							BackgroundProject.scripts.render.methods.normal();
 							// 固定脚本
 							BackgroundProject.scripts.render.methods.pin(this);
@@ -1300,6 +1296,14 @@ export const ZHSProject = Project.create({
 							const start_index = cards.findIndex((c) => c.classList.contains('active')) || 0;
 							for (let index = start_index + 1; index < cards.length; index++) {
 								const card = cards[index];
+
+								// 智能模式下跳过章内选学资源
+								if (this.cfg.switchMode === 'job') {
+									const section = card.closest('.resources-section');
+									if (section?.querySelector('.resources-detail-title')?.textContent?.includes('选学')) {
+										continue;
+									}
+								}
 
 								if (this.cfg.restudy) {
 									target_el = card;
@@ -1539,7 +1543,7 @@ export const ZHSProject = Project.create({
 								return $playwright.showError();
 							}
 							// 移动到左上角
-							$render.moveToEdge();
+							RenderScript.methods.minimizeToEdge();
 							$message.warn({ content: '答题完毕之前请勿操作页面！', duration: 0 });
 						}
 
@@ -2311,7 +2315,7 @@ export const ZHSProject = Project.create({
 				const doJob = async () => {
 					await waitForCaptcha();
 
-					const [isTopVideoJob, isIframeJob] = [$qs('.video-js'), $qs('#previewIframe')];
+					const [isTopVideoJob, isIframeJob] = [$qs('.video-js'), $qs('iframe[src*="/online/preview"]')];
 
 					if (!isTopVideoJob && !isIframeJob) {
 						$message.warn('当前章节不支持学习，即将跳转下一节');
@@ -2336,8 +2340,11 @@ export const ZHSProject = Project.create({
 								});
 								const durationSeconds = parseFloat(duration || '3');
 								const playbackWait = Number.isFinite(durationSeconds) && durationSeconds > 0 ? durationSeconds + 3 : 3;
-								// 等待长视频播放时长，再短暂轮询完成信号，避免超过 waitFor 的 1000 秒限制。
-								await $.sleep(playbackWait * 1000);
+								// 收到完成信号后及时继续，长视频也不需要无限期轮询。
+								for (let remaining = playbackWait * 1000; remaining > 0; remaining -= 1000) {
+									if ($store.get('hikev2_polymas_video') === 'end') break;
+									await $.sleep(Math.min(remaining, 1000));
+								}
 								await waitFor(() => $store.get('hikev2_polymas_video') === 'end', {
 									timeout_seconds: 10,
 									timeout_message: '等待视频播放完成超时'
@@ -2482,6 +2489,7 @@ export const ZHSProject = Project.create({
 								}
 							}
 						).catch((e) => $msgwc.error(String(e)));
+						$msgwc.success('视频播放完毕！');
 						$store.set('hikev2_polymas_video', 'end');
 						$store.set('hikev2_polymas_video_duration', '');
 					})
@@ -2539,7 +2547,6 @@ export const ZHSProject = Project.create({
 				this.onhistorychanged?.('pushed');
 			},
 			async onhistorychanged(type) {
-				$message.info('onhistorychange ' + type);
 				if (type !== 'pushed') return;
 				// 迁移旧命名空间下的用户配置到统一的 zhs.work 命名空间（幂等，可安全重复调用）
 				migrateZhsWorkConfigs();
@@ -2814,7 +2821,7 @@ function gxkWorkAndExam(
 			 * .subject_describe > div: 选择题题目
 			 * .smallStem_describe > div:nth-child(2): 阅读理解小题题目
 			 */
-			title: '.subject_describe > div,.smallStem_describe > div:nth-child(2)',
+			titles: '.subject_describe > div,.smallStem_describe > div:nth-child(2)',
 			// 选项元素：data-src→src 懒加载提升与图片过滤移入 work.optionText，不在选择器中改造 DOM
 			options: '.subject_node .nodeLab'
 		},
@@ -2839,7 +2846,7 @@ function gxkWorkAndExam(
 			/** 选项文本提供器：替代 innerText，使图片 URL 进入匹配文本 */
 			optionText: (o: HTMLElement) => optionExtract(o).text,
 			type(ctx) {
-				const type = ctx.elements.title[0].parentElement?.parentElement
+				const type = ctx.elements.titles[0].parentElement?.parentElement
 					?.querySelector('.subject_type')
 					?.textContent?.trim();
 				if (type?.includes('单选题')) {
@@ -2948,7 +2955,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 	// 一题一题动态作答，结果逐题累积，标记为动态答题器以显示手动清空按钮
 	CommonProject.scripts.workResults.methods.init({ dynamic: true });
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return titles
 			.filter((t) => t?.innerText)
 			.map((t) => (t ? extractTextWithImages(t).text : ''))
@@ -2959,7 +2966,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 		// .questionBox 有两个同样的，这里选择具有直接子元素questionContent的div元素，保证题目唯一
 		root: 'div:has(> .questionContent)' /** .questionBox */,
 		elements: {
-			title: '.questionContent',
+			titles: '.questionContent',
 			options: '.optionUl label, .questiontextarea, .ShortAnswer-textarea',
 			questionTit: '.questionTit'
 		},
@@ -2967,7 +2974,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransform(elements.title),
+			titleTransform: (elements) => titleTransform(elements.titles),
 			answererWrappers,
 			period
 		}),
@@ -3039,7 +3046,7 @@ function smartWork(
 	// 一题一题动态作答，结果逐题累积，标记为动态答题器以显示手动清空按钮
 	CommonProject.scripts.workResults.methods.init({ dynamic: true });
 
-	const titleTransformWithImages = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransformWithImages = (titles: (HTMLElement | null)[]) => {
 		const results = titles
 			.filter((t) => t?.innerText)
 			.map((t) => (t ? extractTextWithImages(t) : { text: '', images: [] as string[] }));
@@ -3048,19 +3055,19 @@ function smartWork(
 			images: results.flatMap((r) => r.images)
 		};
 	};
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => titleTransformWithImages(titles).text;
+	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
 	const worker = new OCSWorker({
 		root: '.questionContent',
 		elements: {
-			title: '.questionName .centent-pre',
+			titles: '.questionName .centent-pre',
 			options: '.radio-view li.clearfix, .checkbox-views label.el-checkbox, .fillAnswer'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransformWithImages(elements.title),
+			titleTransform: (elements) => titleTransformWithImages(elements.titles),
 			optionsTransform: (elements, ctx) => {
 				if (ctx.type === 'completion') return '';
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
@@ -3077,7 +3084,7 @@ function smartWork(
 			/** 选项文本提供器：替代 innerText，使图片 URL 进入匹配文本 */
 			optionText: (o: HTMLElement) => extractTextWithImages(o).text,
 			type(ctx) {
-				const type = ctx.elements.title[0]?.parentElement?.querySelector('.letterSortNum')?.textContent;
+				const type = ctx.elements.titles[0]?.parentElement?.querySelector('.letterSortNum')?.textContent;
 				if (type?.includes('单选题')) {
 					return 'single';
 				} else if (type?.includes('多选题')) {
@@ -3154,29 +3161,27 @@ function smartExam(
 	// 一题一题动态作答，结果逐题累积，标记为动态答题器以显示手动清空按钮
 	CommonProject.scripts.workResults.methods.init({ dynamic: true });
 
-	const titleTransformWithImages = (titles: (HTMLElement | undefined)[]) => {
-		const results = titles
-			.filter((t) => t?.innerText)
-			.map((t) => (t ? extractTextWithImages(t) : { text: '', images: [] as string[] }));
+	const titleTransformWithImages = (titles: (HTMLElement | null)[]) => {
+		const results = titles.map((t) => (t ? extractTextWithImages(t) : { text: '', images: [] as string[] }));
 		return {
 			text: results.map((r) => r.text).join(','),
 			images: results.flatMap((r) => r.images)
 		};
 	};
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => titleTransformWithImages(titles).text;
+	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
 	const worker = new OCSWorker({
 		root: '.question-area-content',
 		elements: {
 			type: 'div.flex.items-center.mb-\\[16px\\]',
-			title: 'div.flex-1 .mb-\\[32px\\] .text-mainText.font-medium',
+			titles: 'div.flex-1 .mb-\\[32px\\] .text-mainText.font-medium',
 			options: 'label.user-select.group,div.real-editor'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransformWithImages(elements.title),
+			titleTransform: (elements) => titleTransformWithImages(elements.titles),
 			optionsTransform: (elements, ctx) => {
 				if (ctx.type === 'completion') return '';
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
@@ -3274,7 +3279,7 @@ function fusioncourseWork(
 		questionPositionSyncHandlerType: 'zhs-fusion'
 	});
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return (
 			titles
 				.filter((t) => !!t && (!!t.textContent?.trim() || !!t.querySelector('img,mjx-container')))
@@ -3306,14 +3311,14 @@ function fusioncourseWork(
 		elements: {
 			type: '.quest-type',
 			// .option-name 的 p 标签被浏览器提前闭合为空标签，题干真实内容直接在 .quest-title 内
-			title: '.quest-title',
+			titles: '.quest-title',
 			options: 'label'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransform(elements.title),
+			titleTransform: (elements) => titleTransform(elements.titles),
 			// 选项含 MathJax 公式（innerText 为空），需结构化线性化后参与搜题
 			optionsTransform: (elements) => {
 				const items = (elements.options ?? []).filter(Boolean).map((o: HTMLElement) => {
@@ -3397,7 +3402,7 @@ function hikeWork(
 		dynamic: true
 	});
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return titles
 			.filter((t) => t?.innerText)
 			.map((t) => (t ? extractTextWithImages(t).text : ''))
@@ -3408,14 +3413,14 @@ function hikeWork(
 		root: '.q_main',
 		elements: {
 			type: '.question_score',
-			title: '.question-topic',
+			titles: '.question-topic',
 			options: 'label'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransform(elements.title),
+			titleTransform: (elements) => titleTransform(elements.titles),
 			answererWrappers,
 			period
 		}),
@@ -3503,7 +3508,7 @@ function hikeHomework(
 	// 	questionPositionSyncHandlerType: 'zhs-hike'
 	// });
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]) => {
+	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return (
 			titles
 				// 纯公式题干 innerText 为空（mjx-container 为 SVG 渲染），不能过滤，
@@ -3522,15 +3527,15 @@ function hikeHomework(
 		elements: {
 			type: '.title-box,.combination-title',
 			// 具体查询到 markdown-latex-container 类元素，防止 question-content 出现 understand-box 等问号图标，导致搜题出现图片题
-			title: '.qeustion-content .markdown-latex-container, .combination-content ',
+			titles: '.qeustion-content .markdown-latex-container, .combination-content ',
 			// 具体查询到 markdown-latex-container 类元素，防止 option-content 出现 lou 等漏题图标，导致搜题出现图片题
-			options: '.option-item .markdown-latex-container, .vditor-content'
+			options: '.option-item .markdown-latex-container, .vditor-content, .polymas-editor-container-component'
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements) => titleTransform(elements.title),
+			titleTransform: (elements) => titleTransform(elements.titles),
 			// 选项含 MathJax 公式（innerText 为空），需结构化线性化后参与搜题
 			optionsTransform: (elements) => {
 				const items = (elements.options ?? []).filter(Boolean).map((o: HTMLElement) => {
@@ -3564,6 +3569,8 @@ function hikeHomework(
 				} else if (type?.includes('判断')) {
 					return 'judgement';
 				} else if (type?.includes('问答')) {
+					return 'completion';
+				} else if (type?.includes('填空')) {
 					return 'completion';
 				} else {
 					return undefined;

@@ -5,7 +5,7 @@ import ts from 'typescript';
 import * as sourceCore from '../packages/core/src';
 
 /**
- * Execute all three actual CX work callbacks without running platform startup,
+ * Execute all four actual CX work callbacks without running platform startup,
  * navigation or upload logic. The AST exposes their original expressions inside
  * their original module imports; no production source file is rewritten.
  */
@@ -19,15 +19,21 @@ function loadCompletionWorkCallbacks(): any[] {
 			const options = node.arguments?.[0];
 			assert.ok(options && ts.isObjectLiteralExpression(options), 'CX worker options must remain inspectable');
 			const work = options.properties.find(
-				(property) => ts.isPropertyAssignment(property) && property.name.getText(ast) === 'work'
+				(property) =>
+					(ts.isPropertyAssignment(property) || ts.isMethodDeclaration(property)) &&
+					property.name.getText(ast) === 'work'
 			);
-			assert.ok(work && ts.isPropertyAssignment(work), 'CX worker must provide its actual work callback');
-			callbacks.push(work.initializer.getText(ast));
+			assert.ok(work, 'CX worker must provide its actual work callback');
+			if (ts.isMethodDeclaration(work)) callbacks.push('({' + work.getText(ast) + '}).work');
+			else {
+				assert.ok(ts.isPropertyAssignment(work));
+				callbacks.push(work.initializer.getText(ast));
+			}
 		}
 		ts.forEachChild(node, visit);
 	};
 	visit(ast);
-	assert.equal(callbacks.length, 3, 'cover work/exam, mobile practice, and chapter callbacks explicitly');
+	assert.equal(callbacks.length, 4, 'cover work/exam, mobile practice, questionnaire and chapter callbacks explicitly');
 	const exposed = source + '\nexport const __completionWorkCallbacks = [' + callbacks.join(',\n') + '];\n';
 	const compiled = ts.transpileModule(exposed, {
 		compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true }
@@ -48,6 +54,7 @@ async function main() {
 	const originalSleep = sourceCore.$.sleep;
 	sourceCore.$.sleep = async () => {};
 	const samples = [
+		'$$\\frac{-3}{4}$$',
 		'<img src=x onerror="globalThis.__cxCompletionProbe=1">',
 		'<script>globalThis.__cxCompletionProbe=1</script><b>literal markup</b>',
 		'if (a < b && c > 0) { return "C#;x,y"; }',
@@ -59,16 +66,16 @@ async function main() {
 			for (const [sample, answer] of samples.entries()) {
 				const root = document.createElement('section');
 				root.innerHTML =
-					'<input type="hidden" name="type123" id="answertype123" value="4">' +
-					'<div class="host"><div class="editor"><textarea>old</textarea><iframe></iframe></div>' +
+					'<input class="que-type" type="hidden" name="type123" id="answertype123" value="4">' +
+					'<div class="host"><div class="editor"><textarea>old</textarea><iframe></iframe><div class="InpDIV"></div></div>' +
 					'<button onclick="saveQuestion()">save</button></div>';
 				document.body.append(root);
 				try {
 					const editor = root.querySelector<HTMLElement>('.editor')!;
 					const textarea = editor.querySelector('textarea')!;
 					const body = editor.querySelector('iframe')!.contentDocument!.body;
-					// Chapter's production option is a textarea; the other two use an editor container.
-					const option = index === 2 ? textarea : editor;
+					// Chapter's production option is a textarea; the other three use an editor container.
+					const option = index === 3 ? textarea : editor;
 					let saves = 0;
 					root.querySelector('button')!.onclick = () => {
 						saves++;
@@ -94,8 +101,14 @@ async function main() {
 									.createDefaultQuestionResolver(ctx, (node) => node.textContent || '')
 									.completion(ctx.searchInfos, ctx.elements.options, work.handler);
 					assert.equal(result.finish, true);
-					assert.equal(body.textContent, answer, 'rich text editor must retain literal model output');
-					assert.equal(textarea.value, answer);
+					const expected = sample === 0 ? '-3/4' : answer;
+					assert.equal(body.textContent, expected, 'rich text editor must retain literal model output');
+					assert.equal(textarea.value, expected);
+					if (index === 3) {
+						const inline = editor.querySelector('.InpDIV')!;
+						assert.equal(inline.textContent, expected);
+						assert.equal(inline.children.length, 0);
+					}
 					assert.equal(body.querySelector('img, [onerror], script, b'), null, 'model text must not create elements');
 					assert.equal(saves, 1, 'normal local save hook is still invoked');
 					checks++;
