@@ -17,6 +17,7 @@ import { playbackRate, volume } from '../utils/configs';
 import { readSpeed, discussionStrategy, enableChapterTest, icourseStudyCenterConfigs } from '../utils/icourse.configs';
 import { migrateIcourseStudyConfigs, icourseStudyNamespace } from '../utils/config-migrate';
 import { RenderScript } from '../render';
+import { uploadSummary } from '../utils/upload-policy';
 
 const state = {
 	currentMedia: undefined as HTMLMediaElement | undefined,
@@ -442,9 +443,8 @@ export const ICourseProject = Project.create({
 
 								if (isQuizJob) {
 									await waitForElement('.lesson-quiz-question-rich-text');
-									$msgwc.info('开始答题');
-
 									if (this.cfg.enableChapterTest) {
+										$msgwc.info('章节测试 · ' + uploadSummary(CommonProject.scripts.settings.cfg.upload, false));
 										await new Promise<void>((resolve) => {
 											commonWork({
 												mount_script: this,
@@ -618,7 +618,11 @@ export const ICourseProject = Project.create({
 					BackgroundProject.scripts.render.methods.pin(this);
 					BackgroundProject.scripts.render.methods.normal();
 
-					$msgwc.info('开始答题');
+					$msgwc.info(
+						type === 'chapter-test'
+							? '章节测试 · ' + uploadSummary(CommonProject.scripts.settings.cfg.upload, false)
+							: '请自行检查后保存或提交。'
+					);
 					commonWork({
 						mount_script: this,
 						workerProvider: (opts) => {
@@ -818,7 +822,7 @@ function workAndExam(
 				return;
 			}
 			if (type === 'chapter-test') {
-				$msgwc.info(`答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`);
+				$msgwc.info(`答题完成，等待 ${stopSecondWhenFinish} 秒。${uploadSummary(upload, false)}。`);
 				await $.sleep(stopSecondWhenFinish * 1000);
 				if (worker.isClose) {
 					return;
@@ -955,7 +959,7 @@ function chapter_v2(
 			if (worker.isClose) {
 				return;
 			}
-			$msgwc.info(`答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`);
+			$msgwc.info(`答题完成，等待 ${stopSecondWhenFinish} 秒。${uploadSummary(upload, false)}。`);
 			await $.sleep(stopSecondWhenFinish * 1000);
 			if (worker.isClose) {
 				return;

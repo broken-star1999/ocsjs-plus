@@ -253,10 +253,11 @@ export function openAnswererConfigModal(options?: { onChanged?: (text: string) =
 	const pasteHelper = h(
 		'div',
 		{
-			className: 'secondary'
+			className: 'secondary',
+			style: { whiteSpace: 'normal', overflowWrap: 'anywhere', minWidth: '0', maxWidth: '100%', flexWrap: 'wrap' }
 		},
 		[
-			'⚠️ 如果无法粘贴，请点->：',
+			'如无法粘贴，可点击',
 			h('button', '读取剪贴板', (btn) => {
 				btn.classList.add('base-style-button');
 				btn.onclick = () => {
@@ -264,11 +265,12 @@ export function openAnswererConfigModal(options?: { onChanged?: (text: string) =
 						.readText()
 						.then((result) => {
 							textarea.value = result;
+							textareaDirty = true;
 						})
 						.catch(() => $message.error('读取剪贴板失败，请检查浏览器权限'));
 				};
 			}),
-			'，并同意浏览器上方的剪贴板读取申请。'
+			'并允许浏览器读取剪贴板。'
 		]
 	);
 
@@ -337,7 +339,7 @@ export function openAnswererConfigModal(options?: { onChanged?: (text: string) =
 			// 解析器选项独占一行
 			h('div', { style: { marginBottom: '12px' } }, ['解析器：', select]),
 			// 清空题库配置左对齐，关闭/保存配置右对齐
-			h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end' } }, [
+			h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', rowGap: '6px' } }, [
 				h('button', '清空题库配置', (btn) => {
 					btn.className = 'modal-cancel-button';
 					enlargeFooterButton(btn);
@@ -454,6 +456,7 @@ export function openAnswererConfigModal(options?: { onChanged?: (text: string) =
 
 	const modal = $modal.prompt({
 		width: 600,
+		modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', overflowWrap: 'anywhere' },
 		maskCloseable: false,
 		content: modalContent,
 		footer: modalFooter

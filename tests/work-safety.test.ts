@@ -4,7 +4,8 @@ import { AnswerWrapperHandlerConfig } from '../packages/core/src/core/answer-wra
 import { CommonProject } from '../packages/scripts/src/projects/common';
 import { BackgroundProject } from '../packages/scripts/src/projects/background';
 import { isAIQuestionCacheSource } from '../packages/scripts/src/utils/question-cache';
-import { $, $store } from 'easy-us';
+import { $, $store, $modal, $message } from 'easy-us';
+import { bindUploadConfirmation, uploadSummary } from '../packages/scripts/src/utils/upload-policy';
 
 let checks = 0;
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,7 +37,7 @@ function deferred() {
 }
 
 async function main() {
-	await test('fresh upload settings use 80 percent while existing explicit settings are preserved', () => {
+	await test('fresh upload settings save only while existing explicit settings are preserved', () => {
 		const originalGet = $store.get;
 		const originalSet = $store.set;
 		const originalListen = $store.addChangeListener;
@@ -51,8 +52,8 @@ async function main() {
 					configs: { upload: CommonProject.scripts.settings.configs.upload },
 					cfg: {}
 				} as any);
-			assert.equal(initialize().upload, 80);
-			for (const choice of ['save', 'nomove', 100]) {
+			assert.equal(initialize().upload, 'save');
+			for (const choice of ['save', 'nomove', 'force', 80, '80', 100]) {
 				stored.set('test.upload-default.upload', choice);
 				assert.equal(initialize().upload, choice);
 			}
@@ -60,6 +61,68 @@ async function main() {
 			$store.get = originalGet;
 			$store.set = originalSet;
 			$store.addChangeListener = originalListen;
+		}
+	});
+	await test('automatic submission waits for consent and ignores stale dialogs', () => {
+		const select = document.createElement('select');
+		for (const value of ['save', 'nomove', '80', 'force']) {
+			const option = document.createElement('option');
+			option.value = value;
+			select.appendChild(option);
+		}
+		document.body.append(select);
+		const confirm = $modal.confirm;
+		const warn = $message.warn;
+		let stored = 'save';
+		let warnings = 0;
+		let dialog: any;
+		$modal.confirm = ((options: any) => {
+			dialog = options;
+		}) as any;
+		$message.warn = (() => {
+			warnings++;
+		}) as any;
+		try {
+			bindUploadConfirmation({
+				key: 'upload',
+				defaultValue: 'save',
+				provider: select,
+				store: {
+					get: () => stored,
+					set: (_key: string, value: string) => {
+						stored = value;
+					}
+				}
+			} as any);
+			const choose = (value: string) => {
+				select.value = value;
+				select.dispatchEvent(new window.Event('change', { bubbles: true }));
+			};
+			choose('80');
+			assert.equal(select.value, 'save');
+			assert.equal(stored, 'save');
+			assert.match(dialog.content.textContent, /80%/);
+			dialog.onConfirm();
+			assert.equal(stored, '80');
+			choose('force');
+			assert.match(dialog.content.textContent, /强制/);
+			assert.equal(stored, '80');
+			stored = 'nomove';
+			dialog.onConfirm();
+			assert.equal(stored, 'nomove');
+			choose('save');
+			assert.equal(stored, 'save');
+			choose('force');
+			select.remove();
+			dialog.onConfirm();
+			assert.equal(stored, 'save');
+			assert.equal(warnings, 2);
+			assert.match(uploadSummary('save', false), /无保存按钮/);
+			assert.match(uploadSummary('nomove'), /不自动保存或提交/);
+		} finally {
+			$modal.confirm = confirm;
+			$message.warn = warn;
+			select.remove();
 		}
 	});
 	await test('configuration storage echoes and remote changes do not trigger writeback loops', async () => {
@@ -106,34 +169,35 @@ async function main() {
 			$store.addChangeListener = originalListen;
 		}
 	});
-	await test('default upload policy submits at 80 percent of successful fills after answering finishes', () => {
-		const type = CommonProject.scripts.settings.configs.upload.defaultValue;
-		assert.equal(type, 80);
+	await test('only an explicit 80 percent policy submits at 80 percent of successful fills', () => {
+		const initial = CommonProject.scripts.settings.configs.upload.defaultValue;
+		assert.equal(initial, 'save');
 		const worker = new OCSWorker({
 			root: [],
 			elements: { title: 'h3', options: 'label' },
 			answerer: async () => [],
 			work: { type: 'single', handler: () => {} }
 		});
-		for (const finished of [0, 79, 80, 81, 100]) {
-			const calls: [number, boolean][] = [];
-			worker.uploadHandler({
-				type,
-				results: Array.from({ length: 100 }, (_, index) => ({
-					requested: true,
-					resolved: true,
-					ctx: { searchInfos: [{ name: 'found', results: [{ question: 'q', answer: 'A' }] }] },
-					result: { finish: index < finished }
-				})) as any,
-				callback: (rate, uploadable) => {
-					calls.push([rate, uploadable]);
-				}
-			});
-			assert.deepEqual(calls, [[finished, finished >= 80]], `successful fills: ${finished}/100`);
-		}
+		for (const type of [initial, 80])
+			for (const finished of [0, 79, 80, 81, 100]) {
+				const calls: [number, boolean][] = [];
+				worker.uploadHandler({
+					type,
+					results: Array.from({ length: 100 }, (_, index) => ({
+						requested: true,
+						resolved: true,
+						ctx: { searchInfos: [{ name: 'found', results: [{ question: 'q', answer: 'A' }] }] },
+						result: { finish: index < finished }
+					})) as any,
+					callback: (rate, uploadable) => {
+						calls.push([rate, uploadable]);
+					}
+				});
+				assert.deepEqual(calls, [[finished, type === 80 && finished >= 80]], `successful fills: ${finished}/100`);
+			}
 		const emptyCalls: [number, boolean][] = [];
 		worker.uploadHandler({
-			type,
+			type: initial,
 			results: [],
 			callback: (rate, uploadable) => {
 				emptyCalls.push([rate, uploadable]);
@@ -141,7 +205,7 @@ async function main() {
 		});
 		assert.deepEqual(emptyCalls, [[0, false]]);
 	});
-	await test('default 80 percent upload still waits for pending human review and respects worker closure', () => {
+	await test('explicit 80 percent upload still waits for pending human review and respects worker closure', () => {
 		const worker = new OCSWorker({
 			root: [],
 			elements: { title: 'h3', options: 'label' },
@@ -157,7 +221,7 @@ async function main() {
 		];
 		let calls = 0;
 		const options = {
-			type: CommonProject.scripts.settings.configs.upload.defaultValue,
+			type: 80,
 			results,
 			callback: () => {
 				calls++;

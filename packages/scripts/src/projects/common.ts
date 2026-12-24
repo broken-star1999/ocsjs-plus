@@ -56,6 +56,7 @@ import {
 } from '../utils/online-search-selection';
 import { loadingSpinSvg, createConfigResetBtn } from '../utils/ui';
 import { openAnswererConfigModal } from '../utils/answerer-modal';
+import { bindUploadConfirmation } from '../utils/upload-policy';
 
 const TAB_WORK_RESULTS_KEY = 'common.work-results.results';
 let workResultWrites: Promise<unknown> = Promise.resolve();
@@ -553,9 +554,14 @@ export const CommonProject = Project.create({
 					}
 				},
 				upload: {
-					label: '提交方式（提交率）',
+					label: '提交方式（完成比例）',
 					tag: 'select',
-					defaultValue: 80 as WorkUploadType,
+					defaultValue: 'save' as WorkUploadType,
+					sync: true,
+					enableForAttribute: true,
+					onload(el) {
+						bindUploadConfirmation(el);
+					},
 					options: [
 						[
 							'save',
@@ -569,10 +575,10 @@ export const CommonProject = Project.create({
 						],
 						...([10, 20, 30, 40, 50, 60, 70, 80, 90].map((rate) => [
 							rate,
-							`搜到 ${rate}%的答案就自动提交`,
-							`例如共100道题，只要有 ${rate} 道题搜索到答案，就会自动提交试卷（答案不一定正确）。`
+							`完成 ${rate}% 自动提交`,
+							`例如共 100 道题，有 ${rate} 道题标记为已填写或确认就会提交。完成比例不代表正确率。`
 						]) as [any, string, string][]),
-						['100', '全部题目都搜到答案才提交', '所有题目都搜索到答案后才自动提交试卷（答案不一定正确）。'],
+						['100', '完成 100% 自动提交', '所有题目都标记为已填写或确认后自动提交。完成比例不代表正确率。'],
 						[
 							'force',
 							'不管有没有答案都强制提交',
@@ -581,7 +587,7 @@ export const CommonProject = Project.create({
 					],
 					attrs: {
 						title:
-							'提交方式（提交率）：设置自动答题结束后如何保存/提交答案\n鼠标悬浮在选项上可以查看每个选项的具体解释。\n\n注意：提交率无法控制题库的正确率，题库搜索到的答案不一定正确。\n目前仅超星、中国大学MOOC可使用此设置，其他需要手动提交。'
+							'完成比例按已填写或人工确认的题数计算，不代表正确率。只对支持的超星和中国大学 MOOC 章节测验生效。没有保存按钮的页面需自行处理。'
 					}
 				},
 				// showIf 在 electron 中渲染时不需要判断 url ，默认显示

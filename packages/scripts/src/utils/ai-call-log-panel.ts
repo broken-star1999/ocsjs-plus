@@ -5,7 +5,7 @@ let activeCallLogModal: HTMLDivElement | undefined;
 
 export function openAICallLog() {
 	if (activeCallLogModal?.isConnected) return;
-	const root = h('div');
+	const root = h('div', { style: { minWidth: '0', overflowWrap: 'anywhere' } });
 	const summary = h('p', { role: 'status' });
 	const list = h('div', { style: { maxHeight: '58vh', overflow: 'auto' } });
 	const clear = h('button', { className: 'base-style-button-secondary' }, '清空记录');
@@ -68,6 +68,7 @@ export function openAICallLog() {
 		title: 'AI 调用记录',
 		content: root,
 		width: 760,
+		modalStyle: { maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box' },
 		onClose: cleanup,
 		footer: h('div', [close])
 	});

@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { $modal, $qs, $qsa } from 'easy-us';
 import { CommonProject } from '../packages/scripts/src/projects/common';
 import { inspectAIWorkConfiguration } from '../packages/scripts/src/utils/ai-work-status';
+import { uploadSummary } from '../packages/scripts/src/utils/upload-policy';
 import { openAIProviderManager } from '../packages/scripts/src/utils/ai-provider-manager';
 import {
 	AIProviderSource,
@@ -152,6 +153,7 @@ async function studyFixture(workOptions: any, mode: 'manually' | 'next' = 'manua
 		},
 		CXProject: { scripts: { study: { cfg: opts } } },
 		inspectAIWorkConfiguration,
+		uploadSummary,
 		$message: { info: show, warn: show, success: show },
 		$msgwc: { info: show, warn: show, success: show },
 		$console: { log: () => {}, info: () => {}, warn: () => {}, error: (...args: any[]) => assert.fail(String(args)) },
