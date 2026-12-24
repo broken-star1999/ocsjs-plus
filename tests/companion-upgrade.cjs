@@ -98,12 +98,16 @@ module.exports = async ({
 		await current.button('打开 OCS Plus 搭档').click();
 		await tip.waitFor();
 		assert.deepEqual(await ask('更新配置后'), ['B']);
-		await host.getByText('已连通', { exact: true }).waitFor();
+		await host.getByText('本页收题', { exact: true }).waitFor();
+		await host.getByText('最近已回传', { exact: true }).waitFor();
+		await host.locator('details.setup-collapsed').waitFor();
 		await tip.waitFor({ state: 'detached' });
 		await page.reload();
 		await current.button('打开 OCS Plus 搭档').click();
-		await host.getByText('已连通', { exact: true }).waitFor();
+		await host.getByText('曾收题', { exact: true }).waitFor();
+		assert.equal(await host.locator('details.setup-collapsed').count(), 0);
 		assert.deepEqual(await ask('再次刷新后'), ['B']);
+		await host.getByText('本页收题', { exact: true }).waitFor();
 		await current.button('记录').click();
 		await host.locator('.history-row').filter({ hasText: '升级前' }).waitFor();
 		assert.deepEqual(errors, []);

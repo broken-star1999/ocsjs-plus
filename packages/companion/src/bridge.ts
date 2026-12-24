@@ -303,6 +303,42 @@ export function createOCSConfig(secret: string, fallbackSeconds: number): string
 	);
 }
 
+/** Parse only local JSON. Never evaluate handlers or resolve URLs from pasted banks. */
+export function mergeOCSConfig(raw: string, secret: string, fallbackSeconds: number) {
+	const [companion] = JSON.parse(createOCSConfig(secret, fallbackSeconds));
+	const entries: { name: string; url: string; handler: string }[] = [];
+	let replaced = 0;
+	if (!raw.trim()) throw new Error('请粘贴原版 OCS 中已有的题库配置。');
+	for (const block of raw.split('###')) {
+		let banks;
+		try {
+			banks = JSON.parse(block);
+		} catch {
+			throw new Error('无法解析已有配置，请粘贴完整的 JSON 数组。多个数组之间用 ### 分隔。');
+		}
+		if (!Array.isArray(banks)) throw new Error('每段题库配置都应是 JSON 数组。');
+		for (const item of banks) {
+			if (!item || typeof item.name !== 'string' || typeof item.url !== 'string' || typeof item.handler !== 'string') {
+				throw new Error('题库条目不完整，请在原版中检查名称、地址和解析器。');
+			}
+			if (item.url === address) {
+				if (replaced++ === 0) entries.push(companion);
+			} else {
+				if (item.name === companion.name)
+					throw new Error('存在同名但地址不同的题库，无法自动替换。请在原版中核对该条。');
+				entries.push(item);
+			}
+		}
+	}
+	if (!replaced) entries.push(companion);
+	if (entries.length > 10) {
+		throw new Error(
+			`合并后共 ${entries.length} 个题库。原版 OCS 最多保存 10 个，请先备份并手动精简已有配置。没有删除任何条目。`
+		);
+	}
+	return { json: JSON.stringify(entries, null, 2), names: entries.map((entry) => entry.name), replaced };
+}
+
 export function startBridge(getSecret: () => string, answer: (request: BridgeRequest) => Promise<BridgeResult>) {
 	if (!globalThis.crypto?.subtle) return;
 	const seen = new Map<string, number>();
