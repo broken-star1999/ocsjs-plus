@@ -1,7 +1,7 @@
 import type { RefObject } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { createOCSConfig } from '../bridge';
-import { pairingSecret, readSecret, readSettings, rotatePairingSecret, Settings } from '../settings';
+import { Connection, pairingSecret, readSecret, readSettings, rotatePairingSecret, Settings } from '../settings';
 import type { UpdateState } from '../updates';
 import { copyText } from '../ui';
 import { Badge, CheckField, ConfirmState, Field, Icon } from '../components/primitives';
@@ -11,7 +11,7 @@ const timeFormat = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '
 
 export interface ConnectViewProps {
 	settings: Settings;
-	received: number;
+	connection: Connection;
 	recordCount: number;
 	showConfig: boolean;
 	onToggleConfig: (next: boolean) => void;
@@ -27,7 +27,7 @@ export interface ConnectViewProps {
 
 export function ConnectView({
 	settings,
-	received,
+	connection,
 	recordCount,
 	showConfig,
 	onToggleConfig,
@@ -40,7 +40,7 @@ export function ConnectView({
 	onSetAutoUpdate,
 	updateCardRef
 }: ConnectViewProps) {
-	const [secret, setSecret] = useState(() => readSecret());
+	const secret = readSecret();
 	const [waitDraft, setWaitDraft] = useState(() => String(settings.bridgeWaitSeconds));
 
 	useEffect(() => {
@@ -49,28 +49,27 @@ export function ConnectView({
 
 	const enabledModels = modelChoices(settings.providers).length;
 	const paired = Boolean(secret);
-	const connected = Boolean(received);
+	const { received, legacy } = connection;
+	const connected = Boolean(received) && !legacy;
 	const title = !settings.enabled
 		? '已暂停接收题目'
+		: legacy
+		? '更新搭档题库配置'
 		: connected
 		? '已收到原版 OCS 的题目'
 		: paired
 		? '等待原版 OCS 发来题目'
 		: '连接原版 OCS';
 
-	const ensureSecret = () => {
-		const value = pairingSecret();
-		setSecret(value);
-		return value;
-	};
-
-	const configJson = showConfig ? createOCSConfig(secret || ensureSecret(), settings.bridgeWaitSeconds) : '';
+	const configJson = showConfig && secret ? createOCSConfig(secret, settings.bridgeWaitSeconds) : '';
 
 	const handleCopyConfig = async () => {
 		try {
-			const data = createOCSConfig(ensureSecret(), readSettings().bridgeWaitSeconds);
+			const data = createOCSConfig(pairingSecret(), readSettings().bridgeWaitSeconds);
 			await copyText(data);
-			onAnnounce('已复制，打开原版 OCS 的题库配置并粘贴。');
+			onAnnounce(
+				legacy ? '已复制。替换原版中的旧搭档配置，保存后从原版试查一道题。' : '已复制，打开原版 OCS 的题库配置并粘贴。'
+			);
 		} catch {
 			onToggleConfig(true);
 			onAnnounce('剪贴板不可用，可以手动复制配置。', true);
@@ -84,8 +83,7 @@ export function ConnectView({
 			confirmLabel: '确认重置',
 			danger: true,
 			onConfirm: () => {
-				const fresh = rotatePairingSecret();
-				setSecret(fresh);
+				rotatePairingSecret();
 				onAnnounce('已重置配对密钥，请重新复制题库配置并粘贴到原版 OCS。');
 			}
 		});
@@ -139,7 +137,9 @@ export function ConnectView({
 				/>
 				<h2>{title}</h2>
 				<p>
-					{connected
+					{legacy
+						? '使用 OCS 5.11.0 时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。'
+						: connected
 						? `上次接收题目于 ${timeFormat.format(received)}。`
 						: '把搭档添加到原版题库，就能在课程页调用自己的模型。'}
 				</p>
@@ -175,7 +175,7 @@ export function ConnectView({
 						class="hero-link"
 						aria-expanded={showConfig}
 						onClick={() => {
-							ensureSecret();
+							pairingSecret();
 							onToggleConfig(!showConfig);
 						}}
 					>

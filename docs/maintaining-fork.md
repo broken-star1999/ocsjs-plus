@@ -35,7 +35,7 @@ Fork 仓库应在仓库级停用上述旧 **Release PR / Release Tag** 流程，
 
 GitHub 网页可以完成验证结果查看、PR 审核和手动发布；GitHub CLI 是可选工具，不是维护此 Fork 的前提。没有必要为了使用 CLI 另加一条自动发布链。
 
-**Verify OCS Plus** 检查 `main`、`beta`、`companion`、`companion-beta` 和 `codex/*` 的推送，以及目标为长期源码分支或上游镜像的 PR。搭档分支额外使用官方 OCS 5.8.0 在模拟课程页验证题库接入。工作流以单独的附件提供整合版与搭档版的测试安装包。
+**Verify OCS Plus** 检查 `main`、`beta`、`companion`、`companion-beta` 和 `codex/*` 的推送，以及目标为长期源码分支或上游镜像的 PR。搭档分支额外使用官方 OCS 5.11.0、5.10.7 和 5.8.0 在模拟课程页验证题库接入，并检查搭档 0.2.1 旧配置升级与重新导入。工作流以单独的附件提供整合版与搭档版的测试安装包。
 
 ## 安全的日常步骤
 

@@ -5,7 +5,7 @@ import { resolveAIQuestionType } from '../../core/src/core/answer-wrapper/ai-que
 import type { SearchInformation } from '../../core/src/core/answer-wrapper/interface';
 import { answerParts, checkQuestion, lookup, replyAnswer } from './answers';
 import type { BridgeRequest, BridgeResult, Question } from './bridge';
-import { readSettings } from './settings';
+import { connectionKey, readSettings } from './settings';
 import { createImageCache, currentSession, pageId, RecordSession, retryTemplate } from './history';
 import { groupedType } from './question-fields';
 
@@ -17,7 +17,6 @@ const MAX_RECORDS_PER_SESSION = 100;
 const MAX_TOTAL_RECORDS = 250;
 const actionBufferSize = 32;
 const adoptionWaitMs = 600;
-export const lastBridgeKey = 'companion.last-bridge';
 
 export interface Candidate {
 	name: string;
@@ -104,10 +103,6 @@ export function clearRecords() {
 		if (record.status !== 'running' && !record.reviewUntil) GM_deleteValue(recordPrefix + record.id);
 	}
 	notify();
-}
-
-export function lastBridge(): number {
-	return GM_getValue(lastBridgeKey, 0);
 }
 
 function shortText(value: string, length: number): string {
@@ -367,7 +362,7 @@ export function createJobs() {
 
 	return {
 		answer(request: BridgeRequest) {
-			GM_setValue(lastBridgeKey, Date.now());
+			GM_setValue(connectionKey, { received: Date.now(), legacy: !request.supportsStream });
 			return run('ocs', request.id, request.deadline, request.question);
 		},
 		manual(question: Question, session?: RecordSession) {

@@ -11,6 +11,8 @@ export interface BridgeRequest {
 	id: string;
 	deadline: number;
 	question: Question;
+	/** Omitted by configurations generated before 0.2.2. */
+	supportsStream?: boolean;
 }
 export interface BridgeResult {
 	answer?: string;
@@ -85,7 +87,12 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 		// Userscript managers can bind a separate fetch function. Match the local response instead.
 		const response = Response.prototype;
 		const registry = Symbol.for(prefix + ':responses');
-		type Routes = { previous: Response['json']; read: Response['json']; waiting: Map<string, () => Promise<unknown>> };
+		type Routes = {
+			previous: Response['json'];
+			read: Response['json'];
+			waiting: Map<string, () => Promise<unknown>>;
+			stream?: { descriptor: PropertyDescriptor; get: () => Response['body']; urls: Set<string> };
+		};
 		const installed = Object.getOwnPropertyDescriptor(response, registry)?.value as Routes | undefined;
 		let routes: Routes;
 		if (installed && response.json === installed.read) {
@@ -101,9 +108,42 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 			Object.defineProperty(response, registry, { value: routes, configurable: true });
 			response.json = read;
 		}
+		// OCS 5.11 reads response.body instead of calling json(). Supply UTF-8 bytes for
+		// our one-use local response only. OCS still counts bytes and parses the JSON.
+		// Older saved configurations share the json registry but do not own a body hook.
+		if (!routes.stream && typeof ReadableStream === 'function') {
+			const descriptor = Object.getOwnPropertyDescriptor(response, 'body');
+			const previous = descriptor?.get;
+			if (descriptor?.configurable && previous) {
+				const urls = new Set<string>();
+				function get(this: Response) {
+					const pending = urls.has(this.url) && routes.waiting.get(this.url);
+					if (!pending) return previous!.call(this);
+					const stream = new ReadableStream<Uint8Array>({
+						async start(controller) {
+							const result = await pending();
+							controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
+							controller.close();
+						}
+					});
+					// Multiple reads of body must expose the same stream after the lease ends.
+					if (Object.isExtensible(this)) Object.defineProperty(this, 'body', { configurable: true, value: stream });
+					return stream;
+				}
+				Object.defineProperty(response, 'body', { ...descriptor, get });
+				routes.stream = { descriptor, get, urls };
+			}
+		}
+		const stream = routes.stream;
+		stream?.urls.add(localUrl);
 		const release = () => {
 			clearTimeout(lease);
-			routes.waiting.delete(localUrl);
+			if (!routes.waiting.delete(localUrl)) return;
+			if (stream && stream.urls.delete(localUrl) && !stream.urls.size) {
+				if (Object.getOwnPropertyDescriptor(response, 'body')?.get === stream.get)
+					Object.defineProperty(response, 'body', stream.descriptor);
+				delete routes.stream;
+			}
 			if (routes.waiting.size) return;
 			if (response.json === routes.read) response.json = routes.previous;
 			if (Object.getOwnPropertyDescriptor(response, registry)?.value === routes)
@@ -151,7 +191,13 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 				Reflect.deleteProperty(urlPrototype, urlRegistry);
 		}
 		pending.push(urlLease);
-		queueMicrotask(releaseURL);
+		queueMicrotask(() => {
+			// A discarded field cannot produce a response. Drop both hooks immediately.
+			if (pending.includes(urlLease)) {
+				releaseURL();
+				release();
+			}
+		});
 
 		async function askCompanion() {
 			const wire = transport(secret, prefix);
@@ -209,7 +255,7 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 					resolve({ title, ...reply.result });
 				}
 				document.addEventListener(eventName, onReply);
-				wire.send('request', { id, deadline: expires - 1500, question }).catch(fail);
+				wire.send('request', { id, deadline: expires - 1500, question, supportsStream: Boolean(stream) }).catch(fail);
 			});
 		}
 		// The official request carries this constant only, even if a future version changes its transport.
@@ -244,6 +290,8 @@ export function createOCSConfig(secret: string, fallbackSeconds: number): string
 				},
 				handler: [
 					'return result => {',
+					"  if (!result || typeof result !== 'object' || Array.isArray(result))",
+					"    throw new Error('搭档未收到题目。请更新搭档，在接入页重新复制题库配置，替换原版中的旧配置后再试。');",
 					'  if (result.error) throw new Error(result.error);',
 					"  return typeof result.answer === 'string' && result.answer ? [[result.title, result.answer]] : [];",
 					'}'

@@ -79,7 +79,7 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 			const request = route.request();
 			if (request.url() === workURL && request.method() === 'GET' && request.isNavigationRequest())
 				return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-			// Both pinned versions preload this table even for the plain-text homework.
+			// OCS preloads this table even for the plain-text homework.
 			if (request.method() === 'GET' && request.url() === 'https://cdn.ocsjs.com/resources/font/font_ref_cx.bin')
 				return route.abort('internetdisconnected');
 			unexpected.push(request.method() + ' ' + new URL(request.url()).pathname);
@@ -88,6 +88,8 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 		const cdp = await context.newCDPSession(page);
 		await cdp.send('Page.enable');
 		await page.addInitScript(() => {
+			globalThis.bridgeRequests = 0;
+			document.addEventListener('ocs-plus-companion:1:request', () => globalThis.bridgeRequests++);
 			const prefix = 'fixture.original-ocs.common.settings.';
 			localStorage.setItem(prefix + 'period', '1');
 			localStorage.setItem(prefix + 'thread', '3');
@@ -139,6 +141,7 @@ async function replay({ browser, origin, storageState, installUserscripts }, fil
 			await delay(250);
 		} while (Date.now() < deadline);
 		assert.equal(resolved, 20, 'Original OCS did not finish the homework');
+		assert.equal(await page.evaluate(() => globalThis.bridgeRequests), 20, 'Expected one request per item');
 
 		const expected = rows.map(({ returned }, index) => {
 			if (index < 10) return { selected: returned[0] || '', fields: [] };

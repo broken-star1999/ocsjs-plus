@@ -1,15 +1,35 @@
 name: Build and test the OCS Plus companion
-description: Build both companion files and exercise the official OCS question bank on a fixture page.
+description: Check the Companion package, official OCS question banks and upgrades on local fixtures.
 runs:
   using: composite
   steps:
     - run: npm run build:companion
       shell: bash
-    - name: Test with official OCS 5.8.0
+    - name: Download pinned userscripts for compatibility and migration tests
       shell: bash
       run: |
-        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.8.0.user.js"
+        set -euo pipefail
+        for version in 5.8.0 5.10.7 5.11.0; do
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/ocsjs/ocsjs/releases/download/$version/ocs.user.js" \
+            -o "$RUNNER_TEMP/ocs-$version.user.js"
+        done
         curl --fail --silent --show-error --location --retry 3 \
-          https://github.com/ocsjs/ocsjs/releases/download/5.8.0/ocs.user.js -o "$OCS_ORIGINAL_SCRIPT"
+          https://github.com/broken-star1999/ocsjs-plus/releases/download/companion-v0.2.1/ocs-plus-companion.user.js \
+          -o "$RUNNER_TEMP/ocs-plus-companion-0.2.1.user.js"
+    - name: Test OCS 5.11.0 and upgrade from Companion 0.2.1
+      shell: bash
+      run: |
         export OCS_TEST_CHROME="$(command -v google-chrome)"
+        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.11.0.user.js"
+        export OCS_MIGRATION_DIR="$RUNNER_TEMP"
         npm run test:companion
+    - name: Check older OCS JSON readers (5.10.7 and 5.8.0)
+      shell: bash
+      run: |
+        set -euo pipefail
+        export OCS_TEST_CHROME="$(command -v google-chrome)"
+        for version in 5.10.7 5.8.0; do
+          echo "Testing official OCS $version"
+          OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-$version.user.js" node tests/companion-browser.cjs
+        done

@@ -4,7 +4,19 @@ import type { AIModelThreads, AIProviderState } from '../../core/src/core/answer
 
 export const settingsKey = 'companion.settings';
 export const themeKey = 'companion.theme';
+export const connectionKey = 'companion.connection';
 const secretKey = 'companion.pairing';
+
+export interface Connection {
+	received: number;
+	legacy: boolean;
+}
+
+export function readConnection(): Connection {
+	// Pre-0.2.2 timestamps cannot establish that OCS is running a stream-capable configuration.
+	const saved = GM_getValue<Connection | undefined>(connectionKey, undefined);
+	return saved ?? { received: 0, legacy: Boolean(readSecret()) };
+}
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
@@ -102,6 +114,7 @@ export function rotatePairingSecret(): string {
 		''
 	);
 	GM_setValue(secretKey, secret);
+	GM_setValue(connectionKey, { received: 0, legacy: false });
 	return secret;
 }
 
