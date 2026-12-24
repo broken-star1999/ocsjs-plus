@@ -316,6 +316,29 @@ async function main() {
 		}
 	});
 
+	await exercise('5.11 Tiptap writes a literal paragraph', {
+		type: 'completion',
+		answer: text,
+		markup: '<div class="answer-target"><div class="tiptap" contenteditable="true"></div></div>',
+		controls: createZhsAnswerFill('training', undefined, zhsTrainingText),
+		finished: true,
+		inspect(root) {
+			const p = root.querySelector('.tiptap p')!;
+			assert.equal(p.textContent, text);
+			assert.equal(p.children.length, 0);
+			assert.ok(!p.hasAttribute('data-block'));
+		}
+	});
+	await exercise('read-only Tiptap editor keeps its text', {
+		...textFixture,
+		markup: '<div class="answer-target"><div class="tiptap" contenteditable="false">旧内容</div></div>',
+		controls: createZhsAnswerFill('training', undefined, zhsTrainingText),
+		finished: false,
+		error: /不可编辑/,
+		inspect(root) {
+			assert.equal(root.querySelector('.tiptap')?.textContent, '旧内容');
+		}
+	});
 	await exercise('a training editor inheriting a locked state keeps its previous text', {
 		...textFixture,
 		markup:

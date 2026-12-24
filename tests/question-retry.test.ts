@@ -33,7 +33,7 @@ async function test(name: string, run: () => Promise<void>) {
 	console.log('PASS ' + name);
 }
 
-async function fixture(type: QuestionTypes = 'single', layout: 'exam' | 'practice' = 'exam') {
+async function fixture(type: QuestionTypes = 'single', layout: 'exam' | 'practice' = 'exam', precomputed = false) {
 	const host = document.createElement('main');
 	document.body.append(host);
 	const roots: HTMLElement[] = [];
@@ -94,7 +94,14 @@ async function fixture(type: QuestionTypes = 'single', layout: 'exam' | 'practic
 		host.append(root);
 		roots.push(root);
 	}
+	const requery = (root: HTMLElement) => ({
+		root,
+		titles: Array.from(root.querySelectorAll<HTMLElement>('.title')),
+		options: Array.from(root.querySelectorAll<HTMLElement>('.option')),
+		type: Array.from(root.querySelectorAll<HTMLInputElement>('input[type="hidden"]'))
+	});
 	const adapter = createCXQuestionRetryAdapter<any>({
+		requery: precomputed ? requery : undefined,
 		layout,
 		type: () => type,
 		optionText: (option) => (type === 'judgement' ? option.textContent! : option.querySelector('img')?.src || '')
@@ -102,7 +109,7 @@ async function fixture(type: QuestionTypes = 'single', layout: 'exam' | 'practic
 	let results: WorkResult<any>[] = [];
 	const worker = new OCSWorker({
 		root: roots,
-		elements: { title: '.title', options: '.option', type: 'input[type="hidden"]' },
+		elements: precomputed ? roots.map(requery) : { title: '.title', options: '.option', type: 'input[type="hidden"]' },
 		thread: 1,
 		answerer: async (_elements, ctx) => {
 			const index = roots.indexOf(ctx.root);
@@ -179,6 +186,26 @@ async function fixture(type: QuestionTypes = 'single', layout: 'exam' | 'practic
 }
 
 async function main() {
+	await test('5.11 precomputed retry changes only the current question and rejects stale nodes before searching', async () => {
+		const f = await fixture('single', 'exam', true);
+		try {
+			f.setAnswers(['B']);
+			await f.results[0].retry!();
+			assert.deepEqual(f.selection(), [false, true, false, false]);
+			assert.deepEqual(f.calls, [2, 1]);
+			const title = f.roots[0].querySelector('.title')!;
+			const original = title.textContent;
+			title.textContent = '另一道题';
+			await assert.rejects(f.results[0].retry!, /题干、选项或图片已变化/);
+			title.textContent = original;
+			f.roots[0].append(f.roots[0].querySelector('.option')!.parentElement!);
+			await assert.rejects(f.results[0].retry!, /题目元素已变化/);
+			assert.deepEqual(f.calls, [2, 1]);
+		} finally {
+			f.cleanup();
+		}
+	});
+
 	for (const layout of ['exam', 'practice'] as const) {
 		for (const type of ['single', 'multiple', 'judgement', 'completion'] as const) {
 			await test(`${layout}: ${type} replaces only the requested question`, async () => {

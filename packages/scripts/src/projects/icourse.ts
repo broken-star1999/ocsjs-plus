@@ -16,7 +16,7 @@ import { waitForElement, waitForMedia, waitFor } from '../utils/study';
 import { playbackRate, volume } from '../utils/configs';
 import { readSpeed, discussionStrategy, enableChapterTest, icourseStudyCenterConfigs } from '../utils/icourse.configs';
 import { migrateIcourseStudyConfigs, icourseStudyNamespace } from '../utils/config-migrate';
-import { $render } from '../utils/render';
+import { RenderScript } from '../render';
 
 const state = {
 	currentMedia: undefined as HTMLMediaElement | undefined,
@@ -156,7 +156,7 @@ export const ICourseProject = Project.create({
 						}
 
 						// 移动窗口到边缘
-						$render.moveToEdge();
+						RenderScript.methods.minimizeToEdge();
 
 						/**
 						 * 处理视频弹窗题目
@@ -385,7 +385,7 @@ export const ICourseProject = Project.create({
 						}
 
 						// 移动窗口到边缘
-						$render.moveToEdge();
+						RenderScript.methods.minimizeToEdge();
 
 						const getCurrentChapter = () =>
 							$qsa('header > div.flex.flex-wrap.items-center.gap-3 button.rounded-\\[8px\\]')[0];
@@ -703,7 +703,7 @@ function workAndExam(
 		questionPositionSyncHandlerType: 'icourse'
 	});
 
-	const titleTransform = (titles: (HTMLElement | undefined)[]): { text: string; images: string[] } => {
+	const titleTransform = (titles: (HTMLElement | null)[]): { text: string; images: string[] } => {
 		const images: string[] = [];
 		const text = removeRedundantWords(
 			titles
@@ -726,21 +726,21 @@ function workAndExam(
 		return { text, images };
 	};
 	/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
-	const titleText = (titles: (HTMLElement | undefined)[]) => titleTransform(titles).text;
+	const titleText = (titles: (HTMLElement | null)[]) => titleTransform(titles).text;
 	const work_type = type;
 
 	/** 新建答题器 */
 	const worker = new OCSWorker({
 		root: type === 'exam' ? '[class*=questionBody]' : '.u-questionItem',
 		elements: {
-			title: type === 'exam' ? '[class*=questionInfo]' : '.j-title .j-richTxt',
+			titles: type === 'exam' ? '[class*=questionInfo]' : '.j-title .j-richTxt',
 			options: type === 'exam' ? '[class*=index-module__optionBody]' : '.choices li,.inputArea'
 		},
 		thread: 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.title),
+			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.titles),
 			optionsTransform: (elements: any, ctx: any) => {
 				const optResults = ctx.elements.options.map((o: any) => extractTextWithImages(o));
 				return {
@@ -869,7 +869,7 @@ function chapter_v2(
 	rp: RemotePage,
 	{ answererWrappers, redundanceWordsText, upload, stopSecondWhenFinish, answerSeparators }: CommonWorkOptions
 ) {
-	const titleTransform = (titles: (HTMLElement | undefined)[]): { text: string; images: string[] } => {
+	const titleTransform = (titles: (HTMLElement | null)[]): { text: string; images: string[] } => {
 		const images: string[] = [];
 		const text = removeRedundantWords(
 			titles
@@ -892,20 +892,20 @@ function chapter_v2(
 		return { text, images };
 	};
 	/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
-	const titleText = (titles: (HTMLElement | undefined)[]) => titleTransform(titles).text;
+	const titleText = (titles: (HTMLElement | null)[]) => titleTransform(titles).text;
 
 	/** 新建答题器 */
 	const worker = new OCSWorker({
 		root: '[data-testid="lesson-quiz-unit"] article',
 		elements: {
-			title: '.lesson-quiz-question-rich-text',
+			titles: '.lesson-quiz-question-rich-text',
 			options: 'label.cursor-pointer'
 		},
 		thread: 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.title),
+			titleTransform: (elements: any, _ctx: any) => titleTransform(elements.titles),
 			optionsTransform: (elements: any, ctx: any) => {
 				const optResults = ctx.elements.options.map((o: any) => extractTextWithImages(o));
 				return {

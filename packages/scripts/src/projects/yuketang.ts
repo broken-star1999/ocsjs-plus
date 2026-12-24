@@ -28,7 +28,7 @@ import {
 	updateDynamicResult
 } from '../utils/work';
 
-import debounce from 'lodash/debounce';
+import { debounce } from '../utils/debounce';
 
 /**
  * 雨课堂作业/考试字体解密用的参考特征表（FRB2 位打包格式，wght 250 字重特征）。
@@ -959,11 +959,24 @@ function cloneYktForTextExtract(el: HTMLElement): HTMLElement {
  * 如 "…内容包括：____、____、____、____。"
  */
 function extractYktTitleText(el: HTMLElement): string {
+	return extractYktTitle(el).text;
+}
+
+/**
+ * 提取题干文本与图片：横线填空题的答案输入框（placeholder="输入答案"）无文本内容，
+ * 提取时会"消失"导致题库无法识别这是填空题；
+ * 这里先克隆元素并把每个横线输入框替换为 ____ 文本再提取，
+ * 如 "…内容包括：____、____、____、____。"
+ *
+ * images 按文档顺序收集题目图片 URL（雨课堂图片题为 qn-sc0.yuketang.cn/ue_i/ 无扩展名链接），
+ * 供 buildAnswererEnv 图片题优化（suggestion 提示词 + base64 上传）使用。
+ */
+function extractYktTitle(el: HTMLElement): { text: string; images: string[] } {
 	const clone = cloneYktForTextExtract(el);
 	for (const input of Array.from(clone.querySelectorAll(selectors.question.blank))) {
 		input.replaceWith('____');
 	}
-	return extractTextWithImages(clone).text;
+	return extractTextWithImages(clone);
 }
 
 function createYktAnswerWorker({
@@ -974,7 +987,7 @@ function createYktAnswerWorker({
 	answerSeparators
 }: CommonWorkOptions) {
 	const redundanceWords = redundanceWordsText.split('\n').filter(Boolean);
-	const aiTitleExtract = (titles: (HTMLElement | undefined)[]) => {
+	const aiTitleExtract = (titles: (HTMLElement | null)[]) => {
 		const parts = titles
 			.filter((title): title is HTMLElement => !!title)
 			.map((title) => extractYktAIContent(title, selectors.question.blank));
@@ -987,22 +1000,27 @@ function createYktAnswerWorker({
 			images: parts.flatMap((part) => part.images)
 		};
 	};
-	const titleTransform = (titles: (HTMLElement | undefined)[]) =>
-		titles
+	/** 题干提取（含图片 URL 数组，供图片题优化：suggestion 提示词占位符 + base64 上传题库） */
+	const titleTransformWithImages = (titles: (HTMLElement | null)[]) => {
+		const results = titles
 			// 纯公式/图片题干 innerText 为空但仍是有效题目（公式会提取为 LaTeX 文本），不能过滤
-			.filter((t) => !!t && (!!t.textContent?.trim() || !!t.querySelector('img')))
-			.map((t) =>
-				t
-					? removeRedundantWords(
-							StringUtils.of(extractYktTitleText(t)).nowrap(' ').nospace().toString().trim(),
-							redundanceWords
-					  )
-					: ''
-			)
-			.join(',');
+			.filter((t): t is HTMLElement => !!t && (!!t.textContent?.trim() || !!t.querySelector('img')))
+			.map((t) => {
+				const extracted = extractYktTitle(t);
+				return {
+					text: removeRedundantWords(
+						StringUtils.of(extracted.text).nowrap(' ').nospace().toString().trim(),
+						redundanceWords
+					),
+					images: extracted.images
+				};
+			});
+		return { text: results.map((r) => r.text).join(','), images: results.flatMap((r) => r.images) };
+	};
+	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
-	/** 选项文本：取选项内容部分（去掉 A/B/C/D 字母与勾选框） */
-	const optionExtract = (option: HTMLElement) => {
+	/** 选项提取：取选项内容部分（去掉 A/B/C/D 字母与勾选框），文本与图片分离 */
+	const optionExtract = (option: HTMLElement): { text: string; images: string[] } => {
 		// 判断题选项为 √/× 图标（无文本，input value="true/false"），
 		// 用 value 合成文本供默认答案解析器匹配（对/错词表）
 		const input = option.querySelector('input');
@@ -1033,9 +1051,10 @@ function createYktAnswerWorker({
 	};
 	const createAnswerer = (wrappers: CommonWorkOptions['answererWrappers'], forAI: boolean) =>
 		createCommonAnswerer({
-			titleTransform: (elements) => (forAI ? aiTitleExtract(elements.title) : titleTransform(elements.title)),
+			titleTransform: (elements) =>
+				forAI ? aiTitleExtract(elements.titles) : titleTransformWithImages(elements.titles),
 			optionsTransform: (elements, ctx) => optionsTransform(elements, ctx, forAI),
-			bankTitleTransform: forAI ? (elements) => titleTransform(elements.title) : undefined,
+			bankTitleTransform: forAI ? (elements) => titleTransformWithImages(elements.titles) : undefined,
 			bankOptionsTransform: forAI ? (elements, ctx) => optionsTransform(elements, ctx, false) : undefined,
 			bankOptionText: optionText,
 			answererWrappers: wrappers,
@@ -1082,7 +1101,7 @@ function createYktAnswerWorker({
 		elements: {
 			// 题干：选择题/主观题为 .problem-body；填空题的题干与空格输入框混排在
 			// .item-body 的第一个 div 中（无 .problem-body），取该容器兜底
-			title: (root) => {
+			titles: (root) => {
 				const pb = $qsa(root as HTMLElement, selectors.question.titleBody);
 				return pb.length ? pb : $qsa(root as HTMLElement, selectors.question.titleBodyFallback).slice(0, 1);
 			},
@@ -1547,7 +1566,7 @@ function examination(opts: CommonWorkOptions) {
 	});
 
 	const redundanceWords = opts.redundanceWordsText.split('\n').filter(Boolean);
-	const titleTransform = (titles: (HTMLElement | undefined)[]) =>
+	const titleTransform = (titles: (HTMLElement | null)[]) =>
 		titles
 			.filter((t) => t?.innerText)
 			.map((t) =>
@@ -1559,7 +1578,7 @@ function examination(opts: CommonWorkOptions) {
 					: ''
 			)
 			.join(',');
-	const titleForDisplay = (titles: (HTMLElement | undefined)[]) =>
+	const titleForDisplay = (titles: (HTMLElement | null)[]) =>
 		opts.answererWrappers.some((wrapper) => wrapper.ai || wrapper.aiEnsemble)
 			? titles
 					.filter((node): node is HTMLElement => !!node)
@@ -1581,9 +1600,9 @@ function examination(opts: CommonWorkOptions) {
 	const createAnswerer = (wrappers: CommonWorkOptions['answererWrappers'], forAI: boolean) =>
 		createCommonAnswerer({
 			titleTransform: (elements, ctx) => {
-				if (elements.title) {
-					if (!forAI) return titleTransform(elements.title);
-					const items: { text: string; images: string[] }[] = elements.title
+				if (elements.titles) {
+					if (!forAI) return titleTransform(elements.titles);
+					const items: { text: string; images: string[] }[] = elements.titles
 						.filter(Boolean)
 						.map((node: HTMLElement) => extractYktAIContent(node));
 					return { text: items.map((item) => item.text).join('\n'), images: items.flatMap((item) => item.images) };
@@ -1592,7 +1611,7 @@ function examination(opts: CommonWorkOptions) {
 			},
 			// Plus 原生 AI 必须在发起请求前拿到网页题型、逐项选项与实际空位。
 			optionsTransform: (elements, ctx) => optionsTransform(elements, ctx, forAI),
-			bankTitleTransform: forAI ? (elements) => titleTransform(elements.title || []) : undefined,
+			bankTitleTransform: forAI ? (elements) => titleTransform(elements.titles || []) : undefined,
 			bankOptionsTransform: forAI ? (elements, ctx) => optionsTransform(elements, ctx, false) : undefined,
 			bankOptionText: (option, index, ctx) =>
 				ctx.type === 'judgement' ? ['对', '错'][index] || '' : extractTextWithImages(option).text,
@@ -1623,7 +1642,7 @@ function examination(opts: CommonWorkOptions) {
 	const worker = new OCSWorker({
 		root: selectors.exam.question,
 		elements: {
-			title: selectors.exam.title,
+			titles: selectors.exam.title,
 			// 单选题/判断题/多选题选项统一由 selectors.exam.option 覆盖
 			options: selectors.exam.option,
 			type: selectors.question.type,

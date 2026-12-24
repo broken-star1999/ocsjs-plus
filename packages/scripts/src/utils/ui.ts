@@ -1,8 +1,10 @@
 /* eslint-disable max-len */
-import { h, $ui, $gm, $message, ConfigElement } from 'easy-us';
+import { h, $ui, $gm, $message, $modal, ConfigElement } from 'easy-us';
 import { request, $ } from '@ocsjs/core';
 import type { AnswererWrapper } from '@ocsjs/core';
 import { $modalq } from './modal-queue';
+import { createReadonlyFeaturesView, fetchAnswererGui } from './extra.features';
+import { parseSafeHttpUrl } from './url';
 
 /**
  * OCS 通用 UI 组件库
@@ -16,7 +18,7 @@ import { $modalq } from './modal-queue';
 /**
  * OCS 图标 SVG（唯一数据源）
  * - entry.js 标题栏使用（经 index.ts 导出后从 OCS 全局解构）
- * - edge-minimize.ts 边缘最小化图标模式使用
+ * - easy-us 边缘最小化图标模式使用
  */
 export const logoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 1080 1080" style="vertical-align:middle;"><path fill-rule="evenodd" d="M504.5 1.109c-72.713 4.577-147.529 25.339-212.035 58.842-50.191 26.068-92.985 57.474-133.527 97.996-41.255 41.234-72.652 84.102-98.549 134.553-63.294 123.306-76.989 265.444-38.445 399 25.189 87.279 71.847 166.103 136.667 230.88 51 50.967 110.694 90.846 176.835 118.135 49.129 20.27 108.457 34.223 163.504 38.452 17.303 1.329 66.996 1.333 83.655.006 55.204-4.397 107.295-16.401 158.822-36.6 17.371-6.81 57.946-26.767 74.073-36.433 41.445-24.842 72.509-49.199 110.493-86.637l21.507-21.198-71.734-71.786-71.734-71.785-19.766 19.567c-10.871 10.762-23.591 22.705-28.266 26.54-53.604 43.971-115.935 69.551-185 75.921-81.757 7.541-165.599-15.992-231.454-64.964-6.35-4.722-11.546-8.93-11.546-9.349s11.385-12.142 25.3-26.049l25.3-25.286 4.777-3.648c13.463 10.28 36.952 23.436 55.855 31.285 52.351 21.738 113.089 25.925 168.768 11.634 35.263-9.05 73.276-28.363 100.754-51.188C722.543 734.838 751 705.231 751 702.338c0-1.002-47.194-48.338-48.193-48.338-.39 0-4.279 4.388-8.642 9.75-24.686 30.342-55.543 51.652-92.165 63.652-22.77 7.461-33.447 9.027-61.5 9.025-20.917-.002-25.46-.293-35.363-2.266-31.598-6.297-58.925-18.374-83.801-37.035-4.858-3.644-16.847-14.474-26.642-24.066l-17.809-17.44-73.994 73.94-73.994 73.94 21.324 21c28.787 28.349 48.737 44.364 77.279 62.033 15.029 9.303 48.315 26.086 63 31.763 35.072 13.559 69.772 21.993 108 26.249 20.372 2.268 63.437 2.268 84-.001 76.772-8.471 146.44-36.203 205.832-81.934 6.508-5.01 12.471-9.558 13.252-10.106 1.101-.773 6.563 4.151 24.406 22l22.988 22.996-10.739 8.675c-65.679 53.053-141.564 86.866-223.817 99.729-27.363 4.279-43.823 5.505-73.922 5.505-46.468 0-83.994-5.037-127.455-17.107C272.797 955.351 156.557 850.805 102.504 715c-22.28-55.977-32.803-111.402-32.94-173.5-.116-52.401 7.047-99.278 22.432-146.793C147.295 223.918 294.816 99.581 473 73.582c41.922-6.117 98.943-5.919 138.5.481 72.78 11.775 134.913 36.126 194.048 76.05C823.221 162.046 848 181.418 848 183.304c0 .661-32.624 33.823-72.498 73.694-55.881 55.877-72.815 72.265-73.88 71.498-41.919-30.237-86.474-47.748-133.478-52.458-13.265-1.329-41.947-1.334-55.288-.01-78.286 7.774-150.572 51.845-194.318 118.472-31.523 48.011-46.706 105.616-42.723 162.094 1.179 16.71 3.688 33.737 6.74 45.73C287.22 620.654 297.35 649 299.235 649c.53 0 12.635-11.675 26.9-25.945l25.936-25.944-1.984-7.806c-4.264-16.777-5.55-28.045-5.569-48.805-.019-21.105.931-29.802 5.136-47 13.445-54.989 48.145-99.893 98.346-127.264 16.503-8.998 39.898-16.833 60.379-20.222 15.558-2.575 45.897-2.791 61.002-.436C638.18 356.306 694.057 399.38 721.704 463c15.443 35.539 19.804 79.228 11.676 117-1.36 6.325-2.706 12.85-2.989 14.5-.482 2.81 1.166 4.677 25.998 29.444 25.179 25.113 26.56 26.321 27.443 24 .512-1.344 2.056-5.144 3.432-8.444 22.118-53.055 24.905-120.158 7.36-177.223-8.309-27.026-22.775-56.32-38.077-77.106-2.501-3.397-4.547-6.512-4.547-6.922s43.893-44.64 97.54-98.289l97.539-97.543-23.289-22.984c-24.441-24.12-39.625-37.373-61.265-53.476C760.232 29.842 634.23-7.058 504.5 1.109m453.75 253.895C944.913 268.521 934 279.798 934 280.065s4.308 7.673 9.574 16.46c22.263 37.147 39.526 77.171 50.801 117.778 3.005 10.825 4.205 15.733 7.623 31.197 10.804 48.879 12.225 117.979 3.485 169.5-11.438 67.422-31.332 118.888-70.557 182.535l-1.87 3.036 24.863 24.848 24.863 24.848 7.942-11.884c45.969-68.783 75.805-150.569 85.686-234.883 5.282-45.065 4.544-97.517-2.004-142.5-11.025-75.743-37.133-146.086-78.498-211.5-4.87-7.7-9.878-15.141-11.131-16.536l-2.277-2.536z"/></svg>`;
 
@@ -160,6 +162,123 @@ function formatProbeLatency(r: AnswererProbeResult): string | undefined {
 	return r.latency !== undefined ? `延迟 ${r.latency}毫秒` : undefined;
 }
 
+/** 题库图标统一适配：图片仅允许安全 HTTP/HTTPS，文本最多 8 个字符，固定 16×16。 */
+export function createAnswererIcon(icon: unknown, className = 'aw-card-icon'): HTMLElement {
+	const raw = typeof icon === 'string' ? icon.trim() : '';
+	const imageUrl = parseSafeHttpUrl(raw);
+	if (imageUrl) {
+		const image = h('img', {
+			className: className + '-img',
+			src: imageUrl.toString(),
+			alt: '',
+			width: 16,
+			height: 16,
+			referrerPolicy: 'no-referrer'
+		});
+		image.setAttribute('aria-hidden', 'true');
+		image.onerror = () => {
+			const fallback = createAnswererIcon(undefined, className);
+			image.parentNode?.replaceChild(fallback, image);
+		};
+		return image;
+	}
+	const text = raw && !/^[a-z][a-z\d+.-]*:/i.test(raw) ? Array.from(raw).slice(0, 8).join('') : '🏠';
+	const label = h('span', { className }, text);
+	label.setAttribute('aria-hidden', 'true');
+	return label;
+}
+
+/** 题库卡片只读 GUI：信息弹窗、复合刷新、disabled 零请求和旧响应隔离。 */
+function createAnswererGuiSection(
+	item: AnswererWrapper,
+	handlers: AnswererListHandlers,
+	options: { description: HTMLElement; homepage?: string; onRefresh: () => void }
+) {
+	const view = createReadonlyFeaturesView({ placement: 'answerer-list' });
+	const status = h('span', { className: 'aw-gui-status' }, '等待加载');
+	const home = h(
+		'button',
+		{
+			className: 'base-style-button-secondary aw-gui-action',
+			title: options.homepage ? '打开题库主页' : '此题库未配置主页或地址无效',
+			disabled: !options.homepage
+		},
+		'🏠 主页'
+	);
+	home.onclick = (event) => {
+		event.stopPropagation();
+		if (options.homepage) window.open(options.homepage, '_blank', 'noopener,noreferrer');
+	};
+	const info = h(
+		'button',
+		{ className: 'base-style-button-secondary aw-gui-action', style: { /** 已经有gap控制间隔 */ marginLeft: '0px' } },
+		'📄 题库信息'
+	);
+	info.onclick = (event) => {
+		event.stopPropagation();
+		$modal.alert({ title: item.name, width: 480, content: options.description, confirmButtonText: '关闭' });
+	};
+	const refresh = h(
+		'button',
+		{ className: 'base-style-button-secondary aw-gui-refresh', title: '刷新控件并重新检测题库状态' },
+		'⟳ 刷新'
+	);
+	const section = h('section', { className: 'aw-gui-section' }, [
+		h('div', { className: 'aw-gui-toolbar' }, [home, info, status, refresh]),
+		view.body
+	]);
+	let generation = 0;
+
+	const setDisabledState = () => {
+		generation++;
+		view.update([]);
+		status.innerText = '已停用，启用后加载控件';
+		refresh.innerText = '⟳ 刷新';
+		refresh.disabled = true;
+	};
+
+	const load = async () => {
+		if (handlers.isDisabled(item.name)) {
+			setDisabledState();
+			return;
+		}
+		const current = ++generation;
+		refresh.disabled = true;
+		refresh.innerText = '加载中…';
+		status.innerText = '正在加载只读控件…';
+		try {
+			const data = await fetchAnswererGui(item);
+			if (current !== generation || handlers.isDisabled(item.name)) return;
+			view.update(data.features);
+			status.innerText = view.hasFeatures() ? '控件已更新' : '暂无只读控件';
+		} catch (error) {
+			if (current !== generation || handlers.isDisabled(item.name)) return;
+			view.update([]);
+			status.innerText = error instanceof Error ? error.message : '控件加载失败';
+		} finally {
+			if (current === generation) {
+				refresh.disabled = handlers.isDisabled(item.name);
+				refresh.innerText = '⟳ 刷新';
+			}
+		}
+	};
+
+	refresh.onclick = (event) => {
+		event.stopPropagation();
+		options.onRefresh();
+		load();
+	};
+	load();
+
+	return {
+		section,
+		onToggle(disabled: boolean) {
+			if (disabled) setDisabledState();
+			else load();
+		}
+	};
+}
+
 /**
  * 题库配置卡片列表
  *
@@ -208,12 +327,16 @@ export function createAnswererWrapperList(aw: AnswererWrapper[], handlers: Answe
 					? '连接超时（>10秒）'
 					: '题库配置 URL 无法解析';
 		};
+		let probeGeneration = 0;
 		/** 发起延迟探测（列表渲染 / 题库变更 / 重新启用时自动调用；非 GM 环境为空操作） */
 		const startProbe = () => {
 			if (!statusEl) return;
+			const generation = ++probeGeneration;
 			statusEl.replaceChildren(h('span', { className: 'aw-card-status probing' }, '检测中…'));
 			statusEl.title = '正在检测题库连接状态';
-			probeAnswerer(item, handlers.isDisabled(item.name)).then(renderStatus);
+			probeAnswerer(item, handlers.isDisabled(item.name)).then((result) => {
+				if (generation === probeGeneration) renderStatus(result);
+			});
 		};
 		startProbe();
 
@@ -233,8 +356,10 @@ export function createAnswererWrapperList(aw: AnswererWrapper[], handlers: Answe
 			const disabled = !checkbox.checked;
 			card.classList.toggle('disabled', disabled);
 			handlers.onToggle(item.name, disabled);
-			// 停用时直接标记，重新启用时自动探测
+			gui?.onToggle(disabled);
+			// 停用时直接标记并使旧探测失效，重新启用时自动探测
 			if (disabled) {
+				probeGeneration++;
 				renderStatus({ status: 'disabled' });
 			} else {
 				startProbe();
@@ -250,17 +375,16 @@ export function createAnswererWrapperList(aw: AnswererWrapper[], handlers: Answe
 			}
 		})();
 
-		/** 主页图标：点击进入题库主页（阻止冒泡，避免触发卡片展开） */
-		const hasHomepage = !!item.homepage && item.homepage !== '#';
+		/** 主页图标：仅允许 HTTP/HTTPS，非法地址不提供导航 */
+		const homepage = parseSafeHttpUrl(item.homepage)?.toString();
 		const homeLink = h(
-			'a',
+			homepage ? 'a' : 'span',
 			{
-				className: 'aw-card-home' + (hasHomepage ? '' : ' no-home'),
-				href: hasHomepage ? item.homepage! : 'javascript:void(0)',
-				target: '_blank',
-				title: hasHomepage ? '前往题库首页' : '此题库未配置首页'
+				className: 'aw-card-home' + (homepage ? '' : ' no-home'),
+				...(homepage ? { href: homepage, target: '_blank', rel: 'noopener noreferrer' } : {}),
+				title: homepage ? '前往题库首页' : '此题库未配置首页或地址无效'
 			},
-			'🏠'
+			[createAnswererIcon(item.icon)]
 		);
 		homeLink.onclick = (e) => e.stopPropagation();
 		const moveButtons =
@@ -282,10 +406,37 @@ export function createAnswererWrapperList(aw: AnswererWrapper[], handlers: Answe
 						return button;
 				  })
 				: [];
+		const homepageDetail = homepage
+			? h('a', { href: homepage, target: '_blank', rel: 'noopener noreferrer' }, homepage)
+			: h('span', item.homepage ? '地址无效' : '无');
+		const safeHeaders = Object.fromEntries(
+			Object.entries(item.headers || {}).map(([key, value]) => [
+				key,
+				/^(accept|content-type)$/i.test(key) ? value : '***'
+			])
+		);
+		/** 配置 GUI 时，描述信息收纳到“题库信息”弹窗，卡片内容默认展示控件。 */
+		const descriptionRows = h('ul', { className: 'aw-card-rows' }, [
+			row('名字', item.name),
+			row('官网', homepageDetail),
+			row('接口', item.url),
+			row('请求方法', item.method),
+			row('请求类型', item.type),
+			row('请求头', JSON.stringify(safeHeaders, null, 4) || '无'),
+			row('请求体', JSON.stringify(item.data, null, 4) || '无')
+		]);
+		const gui = item.gui
+			? createAnswererGuiSection(item, handlers, {
+					description: descriptionRows,
+					homepage,
+					onRefresh: startProbe
+			  })
+			: undefined;
 
 		/** 卡片头：主页图标 + 名称 + 域名徽标 + 状态徽标 + 右侧开关 + 箭头，点击整行展开/收起 */
 		const card = createAccordionCard({
 			className: 'aw-card' + (handlers.isDisabled(item.name) ? ' disabled' : ''),
+			expanded: !!item.gui,
 			header: [
 				homeLink,
 				h('span', { className: 'aw-card-name' }, item.name),
@@ -293,22 +444,7 @@ export function createAnswererWrapperList(aw: AnswererWrapper[], handlers: Answe
 				...(statusEl ? [statusEl] : [])
 			],
 			headerTrailing: [...moveButtons, switchWrapper],
-			body: [
-				h('ul', { className: 'aw-card-rows' }, [
-					row('名字', item.name),
-					row(
-						'官网',
-						h('span', {
-							innerHTML: `<a target="_blank" href=${item.homepage}>${item.homepage || '无'}</a>`
-						})
-					),
-					row('接口', item.url),
-					row('请求方法', item.method),
-					row('请求类型', item.type),
-					row('请求头', JSON.stringify(item.headers, null, 4) || '无'),
-					row('请求体', JSON.stringify(item.data, null, 4) || '无')
-				])
-			]
+			body: [gui ? gui.section : descriptionRows]
 		});
 
 		return card;
@@ -352,46 +488,6 @@ export function createSteps(items: string[]): HTMLElement {
 		}
 	});
 	return h('div', { className: 'aw-steps' }, children);
-}
-
-/** 状态提示类型：info 进行中 / success 成功 / error 失败 */
-export type StatusType = 'info' | 'success' | 'error';
-
-/**
- * 状态提示框（默认隐藏，setStatus 后显示并按类型着色）
- * @returns el 状态框元素；setStatus 更新文本与类型
- */
-export function createStatusBox(): { el: HTMLElement; setStatus: (text: string, type: StatusType) => void } {
-	const el = h('div', { className: 'aw-connect-status' });
-	const setStatus = (text: string, type: StatusType) => {
-		el.innerHTML = text;
-		el.className = 'aw-connect-status ' + type;
-	};
-	return { el, setStatus };
-}
-
-/** Hero 头部配置 */
-export interface HeroOptions {
-	/** 图标（emoji 文本） */
-	icon: string;
-	/** 主标题 */
-	title: string;
-	/** 副标题说明 */
-	subtitle: string;
-	/** 额外信息行（如题库源与官网链接） */
-	extra?: HTMLElement | string;
-}
-
-/**
- * Hero 头部（简洁浅色底 + 居中图标/标题/副标题 + 可选附加信息行）
- */
-export function createHero(opts: HeroOptions): HTMLElement {
-	return h('div', { className: 'aw-connect-hero' }, [
-		h('div', { className: 'aw-connect-hero-icon' }, opts.icon),
-		h('div', { className: 'aw-connect-hero-title' }, opts.title),
-		h('div', { className: 'aw-connect-hero-subtitle' }, opts.subtitle),
-		...(opts.extra ? [h('div', { className: 'aw-connect-hero-extra' }, [opts.extra])] : [])
-	]);
 }
 
 /* -------------------------------------------------------------------------- */

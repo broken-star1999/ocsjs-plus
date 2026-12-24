@@ -69,7 +69,7 @@ const deps = {
 	},
 	BackgroundProject: { scripts: { dev: { cfg: { enable_answerer_debug: false } } } },
 	simplifyWorkResult: (value: any, transform: (titles: HTMLElement[]) => string) => {
-		const question = transform(value.ctx?.elements.title || []);
+		const question = transform(value.ctx?.elements.titles || []);
 		displayedTitles.push(question);
 		return { question };
 	},
@@ -81,7 +81,14 @@ const deps = {
 	Event: window.Event
 };
 const factorySource = ts.transpileModule(
-	['selectors', 'cloneYktForTextExtract', 'extractYktTitleText', 'parseYktQuestionType', 'examination']
+	[
+		'selectors',
+		'cloneYktForTextExtract',
+		'extractYktTitle',
+		'extractYktTitleText',
+		'parseYktQuestionType',
+		'examination'
+	]
 		.map((name) => declaration(yktPath, name))
 		.join('\n') + '\nreturn examination;',
 	{ compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }
