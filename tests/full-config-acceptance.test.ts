@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import { CommonProject } from '../packages/scripts/src/projects/common';
 import { inspectAIWorkConfiguration } from '../packages/scripts/src/utils/ai-work-status';
+import { uploadSummary } from '../packages/scripts/src/utils/upload-policy';
 import { aiModelKey } from '../packages/core/src/core/answer-wrapper/ai-providers';
 import { getAIKeyStorage } from '../packages/core/src/core/answer-wrapper/ai';
 import { OCSWorker, waitForWorkerActive } from '../packages/core/src/core/worker/worker';
@@ -103,6 +104,7 @@ function completionFixture(
 	const context = vm.createContext({
 		worker,
 		upload,
+		uploadSummary,
 		stopSecondWhenFinish: 1,
 		visual_state: 'normal',
 		waitForWorkerActive,

@@ -367,6 +367,16 @@ async function main() {
 		await assert.rejects(f.results[0].retry!, /失效/);
 		f.cleanup();
 	});
+	await test('a missing editor at retry preflight clears the stale completion flag before searching', async () => {
+		const f = await fixture('completion');
+		assert.equal(f.results[0].result?.finish, true);
+		f.roots[0].querySelector('textarea')!.remove();
+		await assert.rejects(f.results[0].retry!, /填空区域/);
+		assert.equal(f.results[0].result?.finish, false);
+		assert.equal(f.updates[f.updates.length - 1].finish, false);
+		assert.deepEqual(f.calls, [1, 1]);
+		f.cleanup();
+	});
 	await test('failed page clicks are not reported as successful fills', async () => {
 		const f = await fixture();
 		f.setAnswers(['D']);

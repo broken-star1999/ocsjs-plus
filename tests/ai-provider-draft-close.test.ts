@@ -58,10 +58,11 @@ function attachContents(wrapper: HTMLElement): FixtureModal {
 	return modal;
 }
 
-function fixture() {
+function fixture(withModel = false) {
 	document.body.replaceChildren();
 	values.clear();
 	let state = initial();
+	if (withModel) state.sources[0].models = [{ id: 'm1', name: 'First', enabled: true, vision: false, extraBody: {} }];
 	let writes = 0;
 	let credentialChanges = 0;
 	const storage = getAIKeyStorage(state.sources[0].endpoint, state.sources[0].id);
@@ -173,6 +174,103 @@ async function main() {
 		assert.equal(view.writes(), 0);
 		assert.equal(view.credentialChanges(), 0);
 	});
+	await test('editing then cancelling a model cannot commit a provider rename or key removal', async () => {
+		const view = fixture(true);
+		view.type('提供商名称', 'Unsaved');
+		await view.press('清除密钥');
+		await view.press('编辑');
+		view.confirmation().onCancel!();
+		assert.equal(view.input('提供商名称').value, 'Unsaved');
+		await view.press('测试');
+		assert.match(view.modal.querySelector('.status')!.textContent!, /先点击/);
+		await view.press('设为普通模式模型');
+		assert.equal(view.writes(), 0);
+		await view.press('关闭');
+		await view.confirmation().onConfirm!();
+		assert.equal(view.read().sources[0].name, 'Saved provider');
+		assert.equal(view.storedKey(), 'saved-offline-fixture-key');
+		assert.equal(view.credentialChanges(), 0);
+	});
+	await test('model edits, toggles and manual additions stay in the draft until explicit save', async () => {
+		const view = fixture(true);
+		view.type('提供商名称', 'Changed');
+		view.type('API Key', 'changed-offline-fixture-key');
+		await view.press('编辑');
+		const editor = view.confirmation();
+		editor.querySelector<HTMLInputElement>('[aria-label="显示名称"]')!.value = 'Renamed';
+		await editor.onConfirm!();
+		view.modal.querySelector<HTMLInputElement>('.model-row input[type="checkbox"]')!.click();
+		await view.press('手动添加模型');
+		const add = view.confirmation();
+		add.querySelector<HTMLInputElement>('[aria-label="模型 ID"]')!.value = 'm2';
+		await add.onConfirm!();
+		assert.equal(view.writes(), 0);
+		assert.equal(view.read().sources[0].models.length, 1);
+		assert.equal(view.storedKey(), 'saved-offline-fixture-key');
+		assert.equal(view.input('API Key').value, 'changed-offline-fixture-key');
+		await view.press('保存配置');
+		assert.equal(view.writes(), 1);
+		assert.equal(view.credentialChanges(), 1);
+		assert.equal(view.storedKey(), 'changed-offline-fixture-key');
+		assert.equal(view.read().sources[0].name, 'Changed');
+		assert.deepEqual(
+			view.read().sources[0].models.map(({ id, name, enabled }) => [id, name, enabled]),
+			[
+				['m1', 'Renamed', false],
+				['m2', 'm2', true]
+			]
+		);
+	});
+	await test('deleting a model with a dirty provider can be discarded', async () => {
+		const view = fixture(true);
+		view.type('提供商名称', 'Temporary');
+		await view.press('删除');
+		await view.confirmation().onConfirm!();
+		assert.equal(view.modal.querySelectorAll('.model-row').length, 0);
+		await view.press('关闭');
+		await view.confirmation().onConfirm!();
+		assert.equal(view.writes(), 0);
+		assert.equal(view.read().sources[0].models.length, 1);
+	});
+	for (const outcome of ['failure', 'edit', 'dismiss', 'concurrent', 'success']) {
+		await test('save and list models stages credentials until a current successful response: ' + outcome, async () => {
+			const view = fixture(true);
+			const previousRequest = runtime.GM_xmlhttpRequest;
+			let request: any;
+			let aborted = 0;
+			runtime.GM_xmlhttpRequest = (options: any) => {
+				request = options;
+				return { abort: () => aborted++ };
+			};
+			try {
+				view.type('API Key', 'draft-only');
+				const done = view.press('保存并获取模型');
+				assert.equal(request.headers.Authorization, 'Bearer draft-only');
+				assert.equal(view.storedKey(), 'saved-offline-fixture-key');
+				if (outcome === 'edit') view.type('提供商名称', 'Later edit');
+				if (outcome === 'dismiss') {
+					await view.press('关闭');
+					await view.confirmation().onConfirm!();
+				}
+				if (outcome === 'concurrent') view.read().sources[0].models = [];
+				request.onload({
+					status: outcome === 'failure' ? 503 : 200,
+					responseText: JSON.stringify({ data: [{ id: 'available' }] })
+				});
+				await done;
+				const saved = outcome === 'success';
+				assert.equal(view.writes(), saved ? 1 : 0);
+				assert.equal(view.storedKey(), saved ? 'draft-only' : 'saved-offline-fixture-key');
+				assert.equal(view.read().sources[0].catalog.length, saved ? 1 : 0);
+				assert.equal(aborted, outcome === 'edit' || outcome === 'dismiss' ? 1 : 0);
+				if (outcome === 'concurrent') assert.equal(view.read().sources[0].models.length, 0);
+				if (outcome === 'edit') assert.match(view.modal.querySelector('.status')!.textContent!, /取消/);
+				if (outcome === 'failure') assert.match(view.modal.querySelector('.status')!.textContent!, /503/);
+			} finally {
+				runtime.GM_xmlhttpRequest = previousRequest;
+			}
+		});
+	}
 	await test('an unchanged provider closes directly through its footer', async () => {
 		const view = fixture();
 		await view.press('关闭');

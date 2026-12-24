@@ -5,7 +5,7 @@ import {
 	$,
 	StringUtils,
 	createDefaultQuestionResolver,
-	DefaultWork,
+	RetryAnswer,
 	splitAnswer,
 	domSearch,
 	SearchInformation,
@@ -16,11 +16,17 @@ import {
 	getOrderByChar,
 	PrecomputedElements
 } from '@ocsjs/core';
-import { createCXQuestionRetryAdapter } from '../utils/cx-question-retry';
+import {
+	applyCXAnswers,
+	canFillEmptyChapterQuestion,
+	createCXQuestionRetryAdapter,
+	CXLayout
+} from '../utils/cx-question-retry';
 import { inspectAIWorkConfiguration } from '../utils/ai-work-status';
 import { matchBankSelections } from '../utils/bank-fallback';
 import { extractCxAIContent } from '../utils/ai-cx-mathjax';
 import { readCXQuestionTypeCode } from '../utils/cx-question-type';
+import { uploadSummary } from '../utils/upload-policy';
 import { crackFont, collectChars, decryptElements, extractFontFromStyle, loadRefTable } from '../utils/font-decrypt';
 import { $modal, h, $store, MessageElement, Project, Script, $qs, $gm, $qsa, $ui, cors, $message } from 'easy-us';
 
@@ -1254,6 +1260,44 @@ function formatCompletionAnswer(answer: string): string {
 	return sign + numerator + '/' + denominator;
 }
 
+async function resolveCXQuestion(ctx: WorkContext<any>, type: NonNullable<QuestionTypes>, layout: CXLayout) {
+	const options = ctx.elements.options as HTMLElement[];
+	if (!options?.length)
+		throw new Error(type === 'completion' ? '未找到本题可编辑的填空区域。' : '未找到本题可用的选项。');
+	const plan: RetryAnswer[] = [];
+	const resolver = createDefaultQuestionResolver(ctx, (option) => extractTextWithImages(option).text)[type];
+	const result = await resolver(ctx.searchInfos, options, (type, answer, option) => {
+		plan.push({ type, answer, option });
+	});
+	if (!result.finish || !plan.length) return { finish: false };
+	await applyCXAnswers(plan, ctx, layout, formatCompletionAnswer);
+	return result;
+}
+
+function practiceQuestionType(ctx: WorkContext<any>): NonNullable<QuestionTypes> {
+	const cl = ctx.root.classList;
+	if (cl.contains('single-choice')) return 'single';
+	if (cl.contains('multiple-choice')) return 'multiple';
+	if (ctx.root.querySelector('.option-result textarea, .option-result input[type="text"], .option-result iframe'))
+		return 'completion';
+	return ctx.elements.options?.length === 2 ? 'judgement' : 'completion';
+}
+
+/** Keep nested wrappers for one blank together and never borrow a sibling subquestion's editor. */
+function examOptions(root: HTMLElement, completion: boolean, reader = false) {
+	// The page also uses readingItem-prefixed classes on headings and layout wrappers.
+	const local = (element: HTMLElement) => !reader || (element.closest('[class*=readingItem][qtype]') ?? root) === root;
+	if (!completion) return $qsa(root, reader ? '.stem_answer .answer_p' : '.answerBg .answer_p').filter(local);
+	const selectors = '.textDIV, .eidtDiv, .editDiv';
+	const editors = $qsa(root, selectors + ', .stem_answer .answer_p, .answerBg .answer_p').filter(
+		(node) =>
+			local(node) &&
+			(node.matches(selectors) ||
+				!!node.querySelector('textarea, iframe, input[type="text"], .InpDIV, [contenteditable="true"]'))
+	);
+	return editors.filter((node) => !editors.some((other) => other !== node && node.contains(other)));
+}
+
 function workOrExam(
 	type: 'work' | 'exam' = 'work',
 	{
@@ -1427,7 +1471,11 @@ function workOrExam(
 		}
 
 		if (questionType === 'reader') {
-			const readingItems = $qsa(root, '[class*=readingItem]');
+			const readingItems = $qsa(root, '[class*=readingItem]').filter(
+				(item) =>
+					item.hasAttribute('qtype') ||
+					(!item.querySelector('[class*=readingItem]') && !!item.querySelector('.reader_answer_tit'))
+			);
 			elements.push(
 				...readingItems.map((item) => {
 					// 创建新 input type，走选择题复用流程
@@ -1439,7 +1487,7 @@ function workOrExam(
 						root: item,
 						type: [readingTypeInput],
 						titles: [...titles, $qs(item, '.reader_answer_tit')],
-						options: $qsa(item, '.stem_answer .answer_p')
+						options: examOptions(item, getQuestionType(Number(readingTypeInput.value)) === 'completion', true)
 					};
 				})
 			);
@@ -1467,7 +1515,7 @@ function workOrExam(
 				root,
 				type: questionTypeInput,
 				titles,
-				options: $qsa(root, '.answerBg .answer_p, .textDIV, .eidtDiv')
+				options: examOptions(root, questionType === 'completion')
 			});
 		}
 		return elements;
@@ -1491,31 +1539,7 @@ function workOrExam(
 			const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[]));
 
 			if (type && (type === 'completion' || type === 'multiple' || type === 'judgement' || type === 'single')) {
-				const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
-				return await resolver(searchInfos, elements.options as HTMLElement[], async (type, answer, option) => {
-					// 如果存在已经选择的选项
-					if (type === 'judgement' || type === 'single' || type === 'multiple') {
-						if (option?.parentElement && $qsa(option.parentElement, '[class*="check_answer"]').length === 0) {
-							option.click();
-							await $.sleep(500);
-						}
-					} else if (type === 'completion' && answer.trim()) {
-						const formatted = formatCompletionAnswer(answer);
-						const text = option?.querySelector('textarea');
-						const textareaFrame = option?.querySelector('iframe');
-						if (text) {
-							text.value = formatted;
-						}
-						if (textareaFrame?.contentDocument) {
-							textareaFrame.contentDocument.body.textContent = formatted;
-						}
-						if (option?.parentElement?.parentElement) {
-							/** 如果存在保存按钮则点击 */
-							$qs(option?.parentElement?.parentElement, '[onclick*=saveQuestion]')?.click();
-							await $.sleep(500);
-						}
-					}
-				});
+				return resolveCXQuestion(ctx, type, 'exam');
 			}
 			// 连线题自定义处理
 			else if (type && type === 'line') {
@@ -1688,6 +1712,7 @@ function mobilelearn(opts: CommonWorkOptions) {
 				? () => ensureCxFontDecrypted()
 				: undefined,
 			titleTransform: (elements, ctx) => {
+				ctx.type = practiceQuestionType(ctx);
 				if (elements.titles) {
 					return titleTransform(elements.titles);
 				}
@@ -1697,42 +1722,7 @@ function mobilelearn(opts: CommonWorkOptions) {
 			period: opts.period
 		}),
 
-		work: {
-			type(ctx) {
-				const cl = ctx.root.classList;
-				return cl.contains('single-choice')
-					? 'single'
-					: cl.contains('multiple-choice')
-					? 'multiple'
-					: ctx.elements.options.length === 2
-					? 'judgement'
-					: 'completion';
-			},
-			async handler(type, answer, option, ctx) {
-				// 如果存在已经选择的选项
-				if (type === 'judgement' || type === 'single' || type === 'multiple') {
-					if (!option?.classList.contains('active')) {
-						option.click();
-						await $.sleep(500);
-					}
-				} else if (type === 'completion' && answer.trim()) {
-					const formatted = formatCompletionAnswer(answer);
-					const text = option?.querySelector('textarea');
-					const textareaFrame = option?.querySelector('iframe');
-					if (text) {
-						text.value = formatted;
-					}
-					if (textareaFrame?.contentDocument) {
-						textareaFrame.contentDocument.body.textContent = formatted;
-					}
-					if (option?.parentElement?.parentElement) {
-						/** 如果存在保存按钮则点击 */
-						$qs(option?.parentElement?.parentElement, '[onclick*=saveQuestion]')?.click();
-						await $.sleep(500);
-					}
-				}
-			}
-		},
+		work: async (ctx) => resolveCXQuestion(ctx, practiceQuestionType(ctx), 'practice'),
 		/** 元素准备完毕后回调（仅一次）：填充全部题目，面板立即显示全部题目 */
 		async onResultsInit(_curr, _index, res) {
 			await CommonProject.scripts.workResults.methods.fillAll(
@@ -1751,10 +1741,7 @@ function mobilelearn(opts: CommonWorkOptions) {
 		createCXQuestionRetryAdapter({
 			layout: 'practice',
 			formatCompletion: formatCompletionAnswer,
-			type: (ctx) =>
-				typeof worker.opts.work === 'object' && typeof worker.opts.work.type === 'function'
-					? worker.opts.work.type(ctx)
-					: undefined,
+			type: practiceQuestionType,
 			optionText: (option) => extractTextWithImages(option).text
 		})
 	);
@@ -1818,39 +1805,11 @@ function questionnaire(opts: CommonWorkOptions) {
 		}),
 
 		async work(ctx) {
-			const { elements, searchInfos } = ctx;
 			const typeInput = $qs<HTMLInputElement>(ctx.root, '.que-type');
 			const type = getQuestionType(parseInt(typeInput?.getAttribute('value') || '0'));
 
 			if (type && (type === 'completion' || type === 'multiple' || type === 'judgement' || type === 'single')) {
-				const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
-				return await resolver(searchInfos, elements.options as HTMLElement[], async (type, answer, option) => {
-					// 如果存在已经选择的选项
-					if (type === 'judgement' || type === 'single' || type === 'multiple') {
-						if (
-							option?.parentElement &&
-							!$qs<HTMLInputElement>(option.parentElement, 'input[name*="answer"]')?.checked
-						) {
-							option.click();
-							await $.sleep(500);
-						}
-					} else if (type === 'completion' && answer.trim()) {
-						const formatted = formatCompletionAnswer(answer);
-						const text = option?.querySelector('textarea');
-						const textareaFrame = option?.querySelector('iframe');
-						if (text) {
-							text.value = formatted;
-						}
-						if (textareaFrame?.contentDocument) {
-							textareaFrame.contentDocument.body.textContent = formatted;
-						}
-						if (option?.parentElement?.parentElement) {
-							/** 如果存在保存按钮则点击 */
-							$qs(option?.parentElement?.parentElement, '[onclick*=saveQuestion]')?.click();
-							await $.sleep(500);
-						}
-					}
-				});
+				return resolveCXQuestion(ctx, type, 'questionnaire');
 			}
 			return { finish: false };
 		},
@@ -2269,14 +2228,14 @@ export async function study(opts: typeof CXProject.scripts.study.cfg) {
 				'3.⚙️ 设置推荐：',
 				$ui.notes([
 					' 学习设置-倍速：1x',
-					' 全局设置-提交率：强制提交',
+					' 强制自动提交，即使没有填写任何答案。完成比例不代表正确率，提交后可能无法修改。',
 					' 全局设置-随机答题：开启',
 					' 全局设置-随机填空：开启'
 				])
 			]).outerHTML,
 			maskCloseable: true,
 			cancelButtonText: '我自己设置',
-			confirmButtonText: '自动应用推荐的设置',
+			confirmButtonText: '开启强制提交和随机作答',
 			onConfirm() {
 				CXProject.scripts.study.cfg.playbackRate = 1;
 				CommonProject.scripts.settings.cfg.upload = 'force';
@@ -2506,7 +2465,7 @@ function searchJob(opts: typeof CXProject.scripts.study.cfg, searchedJobs: Job[]
 									$message.warn({ content: readiness.error, duration: 0 });
 								} else {
 									func = () => {
-										$msgwc.info(`开始答题 : ` + jobName);
+										$msgwc.info(`章节测试 · ${jobName} · ${uploadSummary(workOptions.upload)}`);
 										return JobRunner.chapter(root, workOptions);
 									};
 								}
@@ -3140,8 +3099,7 @@ const JobRunner = {
 					// 小题类型，直接复用单选填空等
 					const typeInputs = $qsa(item, 'input[name="readCompreHension-childType"]');
 					elements.push({
-						// 小题根元素，替代 WorkOptions.root
-						root,
+						root: item,
 						// 小题题目
 						titles: [title, $qs(item, 'div')],
 						options,
@@ -3238,45 +3196,7 @@ const JobRunner = {
 				const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[]));
 
 				if (type && (type === 'completion' || type === 'multiple' || type === 'judgement' || type === 'single')) {
-					const resolver = createDefaultQuestionResolver(ctx, (o) => extractTextWithImages(o).text)[type];
-
-					const handler: DefaultWork<any>['handler'] = (type, answer, option, ctx) => {
-						if (type === 'judgement' || type === 'single' || type === 'multiple') {
-							// 检查是否已经选择
-							const checked =
-								option?.parentElement?.querySelector('label input')?.getAttribute('checked') === 'checked' ||
-								// 适配2023/9月最新版本
-								option?.parentElement?.getAttribute('aria-checked') === 'true' ||
-								// 适配2023/9月最新版本（阅读理解里）
-								!!option?.parentElement?.querySelector('.check_answer');
-							if (checked) {
-								// 跳过
-							} else {
-								option?.click();
-							}
-						} else if (type === 'completion' && answer.trim()) {
-							const formatted = formatCompletionAnswer(answer);
-							const text = option?.parentElement?.querySelector('textarea');
-							const textareaFrame = option?.parentElement?.querySelector('iframe');
-							// 26年下半年新版单行填空题
-							const InpDIV = option?.parentElement?.querySelector('.InpDIV');
-							if (text) {
-								text.value = formatted;
-							}
-							if (textareaFrame?.contentDocument) {
-								textareaFrame.contentDocument.body.textContent = formatted;
-							}
-							if (InpDIV) {
-								InpDIV.textContent = formatted;
-							}
-							if (option?.parentElement?.parentElement) {
-								/** 如果存在保存按钮则点击 */
-								$qs(option.parentElement.parentElement, '[onclick*=saveQuestion]')?.click();
-							}
-						}
-					};
-
-					return await resolver(searchInfos, elements.options as HTMLElement[], handler);
+					return resolveCXQuestion(ctx, type, 'chapter');
 				}
 				// 连线题自定义处理
 				else if (type && type === 'line') {
@@ -3372,11 +3292,18 @@ const JobRunner = {
 				if (
 					curr.result?.finish === false &&
 					curr.resolved === true &&
-					!curr.ctx?.searchInfos.some((info) => info.ensemble)
+					!curr.ctx?.searchInfos.some((info) => info.ensemble || info.results.length > 0)
 				) {
 					const options = curr.ctx?.elements?.options || [];
 
 					const type = getQuestionType(readCXQuestionTypeCode(curr.ctx?.elements?.type as HTMLInputElement[]));
+					if (
+						!curr.ctx ||
+						!type ||
+						!['single', 'multiple', 'judgement', 'completion'].includes(type) ||
+						!canFillEmptyChapterQuestion(curr.ctx, type as QuestionTypes)
+					)
+						return;
 
 					const commonSetting = CommonProject.scripts.settings.cfg;
 
@@ -3392,25 +3319,21 @@ const JobRunner = {
 					} else if (commonSetting['randomWork-complete'] && type === 'completion') {
 						$console.log('正在随机作答');
 
-						// 随机填写答案
-						for (const option of options) {
-							const textarea = option?.parentElement?.querySelector('textarea');
-							const completeTexts = commonSetting['randomWork-completeTexts-textarea'].split('\n').filter(Boolean);
-							const text = completeTexts[Math.floor(Math.random() * completeTexts.length)];
-							const textareaFrame = option?.parentElement?.querySelector('iframe');
-
-							if (text) {
-								if (textarea) {
-									textarea.value = text;
-								}
-								if (textareaFrame?.contentDocument) {
-									textareaFrame.contentDocument.body.innerHTML = text;
-								}
-							} else {
-								$console.error('请设置随机填空的文案');
-							}
-
-							await $.sleep(500);
+						const texts = commonSetting['randomWork-completeTexts-textarea'].split('\n').filter(Boolean);
+						if (!texts.length) return $console.error('请设置随机填空的文案');
+						try {
+							await applyCXAnswers(
+								(options as HTMLElement[]).map((option) => ({
+									option,
+									type: 'completion',
+									answer: texts[Math.floor(Math.random() * texts.length)]
+								})),
+								curr.ctx,
+								'chapter',
+								(answer) => answer
+							);
+						} catch (error) {
+							$console.error('随机填空未完成', error);
 						}
 					}
 				}
@@ -3455,7 +3378,7 @@ const JobRunner = {
 			const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
 			if (!(await waitForWorkerActive(worker))) return;
 
-			const msg = `答题完成，将等待 ${stopSecondWhenFinish} 秒后进行保存或提交。`;
+			const msg = `答题完成，等待 ${stopSecondWhenFinish} 秒。${uploadSummary(upload)}。`;
 			$console.info(msg);
 			$message.info({ content: msg, duration: stopSecondWhenFinish });
 			await $.sleep(stopSecondWhenFinish * 1000);
