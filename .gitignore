@@ -1,0 +1,4 @@
+/.public/
+/.wrangler/
+/edge/.wrangler/
+/node_modules/

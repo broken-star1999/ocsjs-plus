@@ -1,0 +1,28 @@
+{
+  "integrated": {
+    "version": "0.1.13",
+    "date": "2026-12-24",
+    "name": "ocs",
+    "meta": {
+      "sha256": "42966c4555fe9e8dced91d0d380b9b1796ecfd7ed20428aab67b1ed9ae01869f",
+      "size": 3441
+    },
+    "user": {
+      "sha256": "9d588cf1b8f75e9b30834be870eedde700c941bdc768fe7016224c9f67cf5842",
+      "size": 1269450
+    }
+  },
+  "companion": {
+    "version": "0.2.4",
+    "date": "2026-12-29",
+    "name": "ocs-plus-companion",
+    "meta": {
+      "sha256": "531c2927fe4a279b7c6c682906387559c3a697289f70330125bb10fe68479bfa",
+      "size": 2652
+    },
+    "user": {
+      "sha256": "7deb3a6537eccba0eedee73124bd81d59c847885f4e19d4ff45945655aa602ce",
+      "size": 405588
+    }
+  }
+}

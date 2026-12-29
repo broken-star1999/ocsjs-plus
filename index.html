@@ -1,403 +1,142 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-en="OCS Plus · Multi-model answers with human review">OCS Plus · 多模型作答与人工核对</title>
-  <meta name="description" content="OCS Plus 为 OCS 网课助手加上自定义题库、多模型投票、总结模型与人工核对。可单独安装整合版，也可作为搭档接入官方 OCS。" data-en-content="OCS Plus adds custom question banks, multi-model voting, summary models and human review to OCS. Install it standalone or as a companion for official OCS.">
-  <meta name="theme-color" content="#fbfaff">
-  <meta property="og:title" content="OCS Plus · 多模型作答与人工核对">
-  <meta property="og:description" content="自定义题库、多模型投票、总结模型与人工核对。开源 · MIT。">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://broken-star1999.github.io/ocsjs-plus/">
-  <meta property="og:image" content="https://broken-star1999.github.io/ocsjs-plus/assets/companion-records.png">
-  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <script src="./theme.js?v=5"></script>
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script src="./app.js?v=5" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1027">
+<title data-en="OCS Plus · Your AI study companion">OCS Plus · 网课答题的 AI 搭档</title>
+<meta name="description" content="将题库和 AI 模型接入课程页。选择独立使用的整合版，或保留官方 OCS 的搭档版，体验多模型投票与人工核对。" data-en-content="Connect your question banks and AI models to your course. Compare answers and choose between Integrated and Companion.">
+<link rel="canonical" href="https://ocs.brokenstar.cn.eu.org/">
+<meta property="og:title" content="OCS Plus · 网课答题的 AI 搭档">
+<meta property="og:description" content="将题库和 AI 模型接入课程页。选择独立使用的整合版，或保留官方 OCS 的搭档版，体验多模型投票与人工核对。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ocs.brokenstar.cn.eu.org/">
+<meta property="og:image" content="https://ocs.brokenstar.cn.eu.org/assets/study.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="OCS Plus 自习室与多模型投票演示">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+<script src="./theme.js?v=studio1"></script>
+<link rel="stylesheet" href="./style.css?v=studio1">
+<script defer src="./landscape.js?v=studio1"></script>
+<script defer src="./app.js?v=studio1"></script>
 </head>
-<body>
-  <a class="skip" href="#main" data-en="Skip to content">跳到主要内容</a>
-
-  <header class="site-header" id="top">
-    <div class="wrap header-inner">
-      <a href="./" class="brand" data-local aria-label="OCS Plus">
-        <img src="./assets/favicon.svg" alt="" width="28" height="28">
-        <span>OCS Plus</span>
-      </a>
-      <nav class="nav" id="nav" aria-label="页面导航" data-en-label="Page navigation">
-        <a href="#how" data-en="How it works">工作原理</a>
-        <a href="#features" data-en="Features">功能</a>
-        <a href="#install" data-en="Editions">两个版本</a>
-        <a href="#faq" data-en="FAQ">常见问题</a>
-      </nav>
-      <div class="header-actions">
-        <a class="gh-link" href="https://github.com/broken-star1999/ocsjs-plus" aria-label="GitHub">
-          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          <span class="gh-stars" data-stars hidden></span>
-        </a>
-        <button class="icon-button" id="theme-toggle" type="button" aria-label="主题">
-          <svg class="i-system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-          <svg class="i-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <svg class="i-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
-        </button>
-        <a id="language" class="lang-link" href="?lang=en" hreflang="en" lang="en">EN</a>
-        <a class="btn btn-primary btn-sm nav-cta" href="#install" data-en="Install">安装</a>
-        <button class="icon-button menu-button" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="菜单" data-en-label="Menu">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main id="main">
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-glow" aria-hidden="true"></div>
-      <div class="hero-grid" aria-hidden="true"></div>
-      <div class="wrap hero-inner">
-        <div class="hero-copy reveal">
-          <a class="pill" href="https://github.com/broken-star1999/ocsjs-plus/releases" data-release-pill>
-            <span class="pill-dot"></span>
-            <span data-en="Open source · MIT">开源 · MIT</span>
-            <span class="pill-sep">/</span>
-            <span data-release data-en="See releases">查看版本记录</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-          </a>
-          <h1>
-            <span data-en="Let several models answer.">让多个模型一起作答，</span>
-            <span class="gradient-text" data-en="You make the final call.">分歧由你拍板。</span>
-          </h1>
-          <p class="lead" data-en="OCS Plus adds custom question banks, multi-model voting, summary models and human review to the OCS course assistant. Use the all-in-one script, or plug it into official OCS as a companion.">OCS Plus 为 OCS 网课助手加上自定义题库、多模型投票、总结模型与人工核对。可以单独安装整合版，也可以作为搭档接入官方 OCS。</p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" href="#install">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
-              <span data-en="Install OCS Plus">安装 OCS Plus</span>
-            </a>
-            <a class="btn btn-ghost btn-lg" href="#how" data-en="How it works">看看怎么工作</a>
-          </div>
-          <ul class="providers" aria-label="支持的模型服务" data-en-label="Supported providers">
-            <li>DeepSeek</li><li>MiMo</li><li>OpenAI</li><li data-en="Any OpenAI-compatible API">任意 OpenAI 兼容接口</li>
-          </ul>
-        </div>
-
-        <div class="hero-visual reveal" aria-hidden="true">
-          <div class="shot shot-back">
-            <img src="./assets/companion-strategy.png" width="536" height="672" alt="" loading="eager">
-          </div>
-          <div class="shot shot-front">
-            <img src="./assets/companion-records.png" width="462" height="740" alt="" loading="eager">
-          </div>
-          <div class="float-card fc-vote">
-            <span class="fc-label" data-en="Agreement">一致率</span>
-            <strong>3 / 4</strong>
-            <span class="meter"><i style="--v:75%"></i></span>
-          </div>
-          <div class="float-card fc-ok">
-            <span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
-            <span data-en="Sent back to OCS">已回传给 OCS</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- HOW IT WORKS -->
-    <section class="section" id="how">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-en="How it works">工作原理</p>
-          <h2 data-en="What happens to one question">一道题经过了什么</h2>
-          <p data-en="Each step is optional and configurable. Use a single answer when you trust it, or bring in more models when you don't.">每一步都可开关、可配置。信得过就用一次回答，拿不准就多请几个模型。</p>
-        </div>
-
-        <ol class="pipeline reveal">
-          <li class="stage">
-            <span class="stage-num">01</span>
-            <span class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span>
-            <h3 data-en="Read the question">读取题目</h3>
-            <p data-en="Integrated reads the course page; Companion receives it from official OCS via a custom question bank.">整合版直接读取课程页；搭档版由官方 OCS 通过自定义题库传入。</p>
-          </li>
-          <li class="stage">
-            <span class="stage-num">02</span>
-            <span class="stage-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
-            <h3 data-en="Question bank first">题库优先</h3>
-            <p data-en="Check your enabled banks in order. Only ask a model when no usable answer comes back.">按顺序查询已启用的题库，查不到可用答案再交给模型。</p>
-          </li>
-          <li class="stage">
-            <span class="stage-num">03</span>
-            <span class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8.5l2.8 6.5M16 8.5l-2.8 6.5M8.5 7h7"/></svg></span>
-            <h3 data-en="Answer in parallel">多路作答</h3>
-            <p data-en="Repeat one model several times, or mix models. Every reply is recorded as a candidate.">同一模型多次作答，或多个模型一起答，每份回复都记录为候选。</p>
-          </li>
-          <li class="stage">
-            <span class="stage-num">04</span>
-            <span class="stage-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
-            <h3 data-en="Vote or summarise">投票或总结</h3>
-            <p data-en="Adopt the answer once agreement reaches your threshold, or let a summary model decide.">一致率达到阈值即采用，或交给总结模型综合所有回答。</p>
-          </li>
-          <li class="stage stage-accent">
-            <span class="stage-num">05</span>
-            <span class="stage-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span>
-            <h3 data-en="Human review">人工核对</h3>
-            <p data-en="When they disagree, the candidates wait for you. Pick one and it is filled in.">出现分歧时，候选留给你挑，选定后回传并填写。</p>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- DEMO -->
-    <section class="section section-tint" id="demo">
-      <div class="wrap demo-layout">
-        <div class="demo-copy reveal">
-          <p class="eyebrow" data-en="Try it">动手试试</p>
-          <h2 data-en="Disagreement? It's your call.">模型吵架了？你来定。</h2>
-          <p data-en="Four replies came back for this question, but only three agree — below the 100% threshold — so the question is held for review. Pick a candidate and send it back to OCS.">这道题收到 4 份回答，只有 3 份一致，没达到 100% 的阈值，于是留给人工核对。选一个候选，回传给 OCS 试试。</p>
-          <ul class="ticks">
-            <li data-en="Every candidate shows which model and which attempt it came from">每份候选都标明来自哪个模型、第几次作答</li>
-            <li data-en="Agreement only counts identical answers — it is not a probability of being right">一致率只统计相同答案的占比，不代表正确概率</li>
-            <li data-en="Offline demo: nothing on this page talks to a model">离线演示，本页不会调用任何模型</li>
-          </ul>
-        </div>
-
-        <div class="demo-card reveal" role="group" aria-labelledby="demo-q">
-          <div class="demo-top">
-            <div class="demo-brand"><img src="./assets/favicon.svg" alt="" width="20" height="20"><span>OCS Plus</span><em data-en="Companion">搭档</em></div>
-            <span class="status" id="demo-state" data-en="Awaiting review">等待人工核对</span>
-          </div>
-          <div class="demo-q">
-            <span class="tag" data-en="Single choice">单选题</span>
-            <p id="demo-q" data-en="Which built-in function returns the length of a string in Python?">在 Python 中，哪个内置函数返回字符串的长度？</p>
-          </div>
-          <div class="consensus">
-            <div class="consensus-row">
-              <span data-en="Agreement">一致率</span>
-              <strong>75%</strong>
-              <span class="muted" data-en="threshold 100%">阈值 100%</span>
-            </div>
-            <div class="bar"><i style="--v:75%"></i><b style="--t:100%"></b></div>
-          </div>
-          <form id="review-form" autocomplete="off">
-            <fieldset id="candidates" disabled>
-              <legend class="sr-only" data-en="Candidates">候选答案</legend>
-              <label class="cand">
-                <input type="radio" name="candidate" value="B">
-                <span class="cand-letter">B</span>
-                <span class="cand-body"><code>len(s)</code><small data-en="swift-v1 × 2 · atlas-v2 × 1">swift-v1 × 2 · atlas-v2 × 1</small></span>
-                <span class="votes"><i></i><i></i><i></i></span>
-              </label>
-              <label class="cand">
-                <input type="radio" name="candidate" value="C">
-                <span class="cand-letter">C</span>
-                <span class="cand-body"><code>s.size()</code><small data-en="swift-v1 · attempt 3">swift-v1 · 第 3 次</small></span>
-                <span class="votes"><i></i></span>
-              </label>
-            </fieldset>
-            <div class="demo-actions">
-              <button class="btn btn-primary" id="send-answer" type="submit" disabled data-en="Adopt and send">采用并回传</button>
-              <button class="btn btn-ghost" id="reset-example" type="button" hidden data-en="Try again">重新体验</button>
-            </div>
-            <p id="demo-result" class="demo-result" role="status"></p>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- FEATURES -->
-    <section class="section" id="features">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-en="Features">功能</p>
-          <h2 data-en="Built for the questions you're not sure about">为拿不准的题而设计</h2>
-        </div>
-        <div class="bento">
-          <article class="card card-wide reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="17" r="2.5"/><path d="M8 8.5l2.8 6.5M16 8.5l-2.8 6.5M8.5 7h7"/></svg></div>
-            <h3 data-en="Multi-model voting">多模型投票</h3>
-            <p data-en="Give each model 1–8 attempts per question. Run one model several times for self-consistency, or let different models cross-check each other.">每个模型每题可设 1–8 次。单模型多次作答检验自洽，或让不同模型互相印证。</p>
-            <div class="mini-votes" aria-hidden="true">
-              <span><b>DeepSeek</b><i class="v-on"></i><i class="v-on"></i><i class="v-on"></i></span>
-              <span><b>MiMo</b><i class="v-on"></i><i class="v-off"></i></span>
-              <span><b>OpenAI</b><i class="v-on"></i></span>
-            </div>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></div>
-            <h3 data-en="Custom question banks">自定义题库</h3>
-            <p data-en="Bank-first mode checks your banks in order before spending a model request.">题库优先模式先按顺序查题库，查不到再花模型请求。</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M17 15l2 2 3-4"/></svg></div>
-            <h3 data-en="Summary model">总结模型</h3>
-            <p data-en="One extra call sends the question and every reply to a model you choose, which writes the final answer.">额外调用一次，把题目和所有回答交给指定模型综合作答。</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></div>
-            <h3 data-en="Human review">人工核对</h3>
-            <p data-en="Set separate rules for objective and subjective questions. Anything below your bar waits for you.">客观题、主观题分别设定采用规则，达不到要求的题留给你决定。</p>
-          </article>
-          <article class="card reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg></div>
-            <h3 data-en="Image questions">图文搜题</h3>
-            <p data-en="Select text and images on the page and send them together to a vision-capable model.">在页面上框选文字和图片，一起发给支持图片输入的模型。</p>
-          </article>
-          <article class="card card-wide card-full reveal">
-            <div class="card-icon"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
-            <h3 data-en="Your keys, your providers">你的模型，你的密钥</h3>
-            <p data-en="Questions and enabled images go only to the providers and banks you configure. No middleman server — it's all in your browser.">题目和启用的图片只发给你配置的模型服务和题库，没有中转服务器，一切在你的浏览器里完成。</p>
-            <ul class="chips" aria-hidden="true"><li>DeepSeek</li><li>MiMo</li><li>OpenAI</li><li data-en="Custom endpoint">自定义接口</li></ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- SCREENSHOTS -->
-    <section class="section section-tint" id="screens">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-en="Screenshots">实际界面</p>
-          <h2 data-en="See it in action">看看真实界面</h2>
-        </div>
-        <div class="tabs reveal" role="tablist" aria-label="截图" data-en-label="Screenshots">
-          <button role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true" data-en="Integrated · Advanced mode">整合版 · 高级模式</button>
-          <button role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1" data-en="Companion · Strategy">搭档版 · 作答策略</button>
-          <button role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1" data-en="Companion · History">搭档版 · 搜题记录</button>
-        </div>
-        <div class="tab-panels reveal">
-          <figure role="tabpanel" id="panel-1" aria-labelledby="tab-1" class="panel">
-            <div class="browser"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/advanced-mode.jpg" width="1320" height="1111" loading="lazy" alt="整合版高级模式：设置参与模型、每题请求次数、一致率阈值和总结模型" data-en-alt="Integrated advanced mode: models, attempts per question, agreement threshold and summary model"></div>
-            <figcaption data-en="Choose models and attempts per question, set the agreement threshold and a summary model. Captured on a Chaoxing course page.">选择参与模型与每题次数，设置一致率阈值和总结模型。截自学习通页面。</figcaption>
-          </figure>
-          <figure role="tabpanel" id="panel-2" aria-labelledby="tab-2" class="panel" hidden>
-            <div class="browser browser-narrow"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/companion-strategy.png" width="536" height="672" loading="lazy" alt="搭档版作答策略：两个模型分别分配三次和一次回答" data-en-alt="Companion strategy panel: two models assigned three and one attempts"></div>
-            <figcaption data-en="Two models share four attempts per question; objective answers are decided by a summary model. Captured on a test fixture.">两个模型合计每题作答 4 次，客观题由总结模型决定。截自浏览器测试页。</figcaption>
-          </figure>
-          <figure role="tabpanel" id="panel-3" aria-labelledby="tab-3" class="panel" hidden>
-            <div class="browser browser-narrow"><div class="browser-bar"><i></i><i></i><i></i></div><img src="./assets/companion-records.png" width="462" height="740" loading="lazy" alt="搭档版搜题记录：显示候选答案、一致率与核对状态" data-en-alt="Companion history showing candidates, agreement and review status"></div>
-            <figcaption data-en="Every question keeps its candidates, sources and agreement so you can review later.">每道题都保留候选、来源和一致率，方便事后核对。</figcaption>
-          </figure>
-        </div>
-      </div>
-    </section>
-
-    <!-- INSTALL -->
-    <section class="section" id="install">
-      <div class="wrap">
-        <div class="section-head reveal">
-          <p class="eyebrow" data-en="Install">安装</p>
-          <h2 data-en="Two editions. Pick one.">两个版本，选一个就好</h2>
-          <p data-en="Both need a userscript manager such as Tampermonkey or ScriptCat. Use only one OCS Plus edition on a course page.">都需要先安装油猴（Tampermonkey）或脚本猫等脚本管理器。同一课程页只启用一种 OCS Plus 版本。</p>
-        </div>
-        <div class="editions">
-          <article class="edition reveal">
-            <div class="edition-head">
-              <h3 data-en="Integrated">整合版</h3>
-              <span class="badge" data-en="One script">只装一个</span>
-            </div>
-            <p class="edition-fit" data-en="Course support, question banks and model settings — all in one script.">课程适配、题库和模型设置都在一个脚本里。</p>
-            <ul class="ticks">
-              <li data-en="Replaces official OCS on the page">替代原版 OCS 运行</li>
-              <li data-en="Advanced mode, summary model, image search">高级模式、总结模型、图文搜题</li>
-              <li data-en="Settings → Manage providers & models">通用 → 全局设置 → 管理提供商与模型</li>
-            </ul>
-            <a class="btn btn-primary btn-block" href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js" data-en="Install Integrated">安装整合版</a>
-            <div class="copy-field">
-              <input id="integrated-url" type="text" readonly value="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js" aria-label="整合版安装地址" data-en-label="Integrated install URL">
-              <button type="button" class="copy-btn" data-copy="integrated-url" data-en="Copy">复制</button>
-            </div>
-            <div class="edition-links">
-              <a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/docs/usage.md" data-en="User guide">使用指南</a>
-              <a href="https://github.com/broken-star1999/ocsjs-plus/releases/latest" data-en="Latest release">最新版本</a>
-            </div>
-          </article>
-
-          <article class="edition edition-featured reveal">
-            <div class="edition-head">
-              <h3 data-en="Companion">搭档版</h3>
-              <span class="badge badge-accent" data-en="Keeps official OCS">保留原版 OCS</span>
-            </div>
-            <p class="edition-fit" data-en="Already using official OCS? Add AI answering through its custom question bank.">已经在用官方 OCS？通过它的自定义题库接入 AI。</p>
-            <ul class="ticks">
-              <li data-en="Official OCS reads and fills; the Companion answers">原版负责读题和填写，搭档负责作答</li>
-              <li data-en="Joint answering, strategy and history panels">联合答题、作答策略、搜题记录</li>
-              <li data-en="Connect → Copy bank config → paste into OCS">接入 → 复制题库配置 → 粘贴到原版</li>
-            </ul>
-            <a class="btn btn-primary btn-block" href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" data-en="Install Companion">安装搭档版</a>
-            <div class="copy-field">
-              <input id="companion-url" type="text" readonly value="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" aria-label="搭档版安装地址" data-en-label="Companion install URL">
-              <button type="button" class="copy-btn" data-copy="companion-url" data-en="Copy">复制</button>
-            </div>
-            <div class="edition-links">
-              <a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md" data-en="Setup guide">接入指南</a>
-              <a href="https://github.com/broken-star1999/ocsjs-plus/releases?q=companion" data-en="Companion releases">搭档版发布记录</a>
-            </div>
-          </article>
-        </div>
-        <p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>
-      </div>
-    </section>
-
-    <!-- FAQ -->
-    <section class="section section-tint" id="faq">
-      <div class="wrap faq-layout">
-        <div class="section-head section-head-left reveal">
-          <p class="eyebrow" data-en="FAQ">常见问题</p>
-          <h2 data-en="Questions, answered">你可能想问</h2>
-          <p data-en="Can't find the answer?">没找到答案？</p>
-          <a class="btn btn-ghost" href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Open an issue on GitHub">去 GitHub 提 Issue</a>
-        </div>
-        <div class="faq reveal">
-          <details>
-            <summary data-en="Which edition should I choose?">两个版本怎么选？</summary>
-            <p data-en="If you already use official OCS and want to keep it, install the Companion. If you'd rather have one script that does everything, install Integrated. Don't enable both on the same course page.">已经在用官方 OCS 并想保留它，装搭档版；想一个脚本搞定课程适配、题库和模型，装整合版。不要在同一课程页同时启用两者。</p>
-          </details>
-          <details>
-            <summary data-en="Where do my questions and images go?">题目和图片会发到哪里？</summary>
-            <p data-en="Only to the model providers you configure, plus any external question bank you enable (with the fields that bank's request needs). There is no OCS Plus server in between.">只发给你配置的模型服务，以及你启用的外部题库（按题库配置发送对应字段）。中间没有任何 OCS Plus 服务器。</p>
-          </details>
-          <details>
-            <summary data-en="What does “agreement” mean?">「一致率」是什么意思？</summary>
-            <p data-en="It's the share of candidates that gave the same answer — e.g. 3 of 4 identical is 75%. Failed or invalid replies count toward the total. It is not the probability that the answer is correct.">即给出相同答案的候选占比，例如 4 次中 3 次相同即为 75%。失败和无效回答也计入总数。它不代表答案正确的概率。</p>
-          </details>
-          <details>
-            <summary data-en="Official OCS says the Companion is unreachable?">原版题库显示搭档「连接失败」？</summary>
-            <p data-en-html="The OCS bank list probes over HTTP, but the Companion connects inside the browser, so the probe can fail even when it works. Try a question with OCS online search, then check the connection status and history in the Companion panel. &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md&quot;&gt;Companion guide&amp;nbsp;→&lt;/a&gt;">原版题库列表用 HTTP 探测，而搭档在浏览器内部接入，所以即便能用也可能显示失败。用原版的「在线搜题」试查一次，再看搭档面板里的连接状态和记录。<a href="https://github.com/broken-star1999/ocsjs-plus/blob/companion/docs/companion.md">搭档接入指南&nbsp;→</a></p>
-          </details>
-          <details id="evidence">
-            <summary data-en="How is compatibility tested?">接入和回填是怎么验证的？</summary>
-            <p data-en-html="Companion 0.1.9 was replayed with official OCS 5.8.0 against a 20-question offline fixture: 9 single-choice selections, 1 intentionally blank question and 12 text fields were verified. &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/blob/484ce47ac827fff2a3318b387cf3c3ad686f339e/tests/fixtures/chaoxing-work/sample.html&quot;&gt;Test fixture&lt;/a&gt; · &lt;a href=&quot;https://github.com/broken-star1999/ocsjs-plus/actions/runs/47076374146&quot;&gt;CI run&lt;/a&gt;">用已发布的搭档版 0.1.9 和官方 OCS 5.8.0 重放 20 题离线样例，验证了 9 道单选实际选中、1 道题留空和 12 个编辑控件的值。<a href="https://github.com/broken-star1999/ocsjs-plus/blob/484ce47ac827fff2a3318b387cf3c3ad686f339e/tests/fixtures/chaoxing-work/sample.html">测试样例</a> · <a href="https://github.com/broken-star1999/ocsjs-plus/actions/runs/47076374146">CI 记录</a></p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <!-- CTA -->
-    <section class="cta-band">
-      <div class="wrap cta-inner reveal">
-        <h2 data-en="Ready when your models are.">准备好你的模型，就可以开始了。</h2>
-        <div class="hero-actions">
-          <a class="btn btn-primary btn-lg" href="#install" data-en="Install OCS Plus">安装 OCS Plus</a>
-          <a class="btn btn-ghost btn-lg" href="https://github.com/broken-star1999/ocsjs-plus">
-            <span data-en="Star on GitHub">在 GitHub 点个 Star</span>
-            <span class="gh-stars" data-stars hidden></span>
-          </a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="wrap footer-inner">
-      <div class="footer-brand">
-        <a href="./" class="brand" data-local><img src="./assets/favicon.svg" alt="" width="24" height="24"><span>OCS Plus</span></a>
-        <p><span data-en="Maintained by">维护者</span> <a href="https://github.com/broken-star1999">broken-star1999</a> · <span data-en="Built on">基于</span> <a href="https://github.com/ocsjs/ocsjs">OCS</a> · <a href="https://github.com/broken-star1999/ocsjs-plus/blob/main/LICENSE">MIT License</a></p>
-      </div>
-      <nav class="footer-links" aria-label="页脚" data-en-label="Footer">
-        <a href="./install.html" data-local data-en="Install">安装</a>
-        <a href="https://github.com/broken-star1999/ocsjs-plus/releases" data-en="Releases">版本记录</a>
-        <a href="https://github.com/broken-star1999/ocsjs-plus/issues" data-en="Issues">问题反馈</a>
-        <a href="https://github.com/broken-star1999/ocsjs-plus" >GitHub</a>
-      </nav>
-    </div>
-  </footer>
-</body>
-</html>
+<body data-page="home">
+<a class="skip" href="#main"><span data-en="Skip to content">跳到主要内容</span></a><header class="masthead" id="top"><div class="wrap head-inner">
+ <a href="./" class="brand" aria-label="OCS Plus" data-local><img width="38" height="38" src="./assets/favicon.svg" alt=""><span>OCS <b>Plus</b></span></a>
+ <nav id="nav" aria-label="主导航" data-en-label="Main navigation">
+   <a href="#overview" data-local aria-current="location"><span data-en="Home">首页</span></a>
+   <a href="#install" data-local><span data-en="Download">下载安装</span></a>
+   <a href="#demo" data-local><span data-en="Explore">功能体验</span></a>
+   <a href="./install.html" data-local ><span data-en="Setup guide">安装指南</span></a>
+   <a href="#faq" data-local><span data-en="FAQ">常见问题</span></a>
+ </nav>
+ <div class="tools">
+   <button class="tool" id="theme-toggle" type="button" aria-label="切换主题" data-en-label="Change theme"><svg class="i i-sun" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="i i-moon" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M20.8 14.55A9 9 0 1 1 9.4 3.2a8 8 0 0 0 11.4 11.35z"/></svg></button>
+   <a class="tool language" href="?lang=en" id="language" lang="en" hreflang="en" aria-label="EN English">EN</a>
+   <span class="tool-split"></span>
+   <a class="github-link" aria-label="GitHub" href="https://github.com/broken-star1999/ocsjs-plus" target="_blank" rel="noopener noreferrer"><svg class="i i-github" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.58.11.8-.25.8-.56v-2.18c-3.25.7-3.94-1.37-3.94-1.37-.53-1.35-1.3-1.71-1.3-1.71-1.06-.73.09-.71.09-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.78 2.74 1.27 3.4.97.1-.76.4-1.28.74-1.57-2.6-.3-5.33-1.3-5.33-5.79 0-1.28.45-2.33 1.2-3.15-.12-.29-.52-1.48.12-3.1 0 0 .98-.32 3.22 1.2a11.1 11.1 0 0 1 5.86 0c2.23-1.52 3.21-1.2 3.21-1.2.64 1.62.24 2.81.12 3.1.75.82 1.2 1.87 1.2 3.15 0 4.5-2.74 5.49-5.35 5.78.42.37.8 1.08.8 2.18v3.2c0 .31.21.68.81.56A11.7 11.7 0 0 0 12 .6Z"/></svg><span>GitHub</span><svg class="i i-out" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+   <button class="tool menu" type="button" aria-controls="nav" aria-expanded="false" id="menu-toggle" aria-label="菜单" data-en-label="Navigation"><svg class="i i-menu" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h18M3 12h18M3 18h18"/></svg><svg class="i i-close" width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+ </div>
+ </div></header><main id="main"><section id="overview" class="hero" aria-labelledby="title">
+ <canvas id="study" aria-hidden="true"></canvas>
+ <div class="hero-inner wrap">
+ <h1 id="title"><span class="sr-only">OCS Plus</span><svg class="wordmark" viewBox="0 0 84 14" shape-rendering="crispEdges" aria-hidden="true"><g class="ocs" transform="translate(0 0)">
+   <defs><g id="type-ocs" fill-rule="evenodd"><path transform="translate(0 0)" d="M2 0h7v1h1v1h1v8h-1v1H9v1H2v-1H1v-1H0V2h1V1h1zM3 3v6h5V3Z"/><path transform="translate(13 0)" d="M2 0h7v1h1v1h1v2H8V3H3v6h5V8h3v2h-1v1H9v1H2v-1H1v-1H0V2h1V1h1Z"/><path transform="translate(26 0)" d="M2 0h8v1h1v2H3v2h7v1h1v5h-1v1H1v-1H0V9h8V7H1V6H0V2h1V1h1Z"/></g></defs>
+   <use href="#type-ocs" y="1.5" x=".5" class="word-shadow"/><use href="#type-ocs" y=".75" class="word-edge"/><use href="#type-ocs" class="word-face"/></g><g class="plus" transform="translate(0 0)">
+   <defs><g id="type-plus" fill-rule="evenodd"><path transform="translate(43 0)" d="M0 0h9v1h1v1h1v4h-1v1H9v1H3v4H0ZM3 3v2h5V3Z"/><path transform="translate(56 0)" d="M0 0h3v9h1v3H1v-1H0Z"/><path transform="translate(62 0)" d="M0 3h3v6h4V3h3v9H7v-1H6v1H2v-1H1v-1H0Z"/><path transform="translate(74 0)" d="M1 3h8v2H3v1h5v1h1v4H8v1H0v-2h6V9H1V8H0V4h1Z"/></g></defs>
+   <use href="#type-plus" y="1.5" x=".5" class="word-shadow"/><use href="#type-plus" y=".75" class="word-edge"/><use href="#type-plus" class="word-face"/></g></svg></h1>
+ <p class="tagline"><span data-en="Your AI study companion">多模型协作的网课助手</span></p>
+ <p class="lead"><span data-en="Check question banks and compare AI answers.">先查题库，再让多个 AI 比对答案。</span><br><span data-en="Review each vote and make the final call.">遇到分歧，查看投票结果，自己做决定。</span></p>
+ <div class="hero-actions">
+  <a class="button primary" href="#install"><svg class="i i-download" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 16v4h16v-4"/></svg><span data-en="Get OCS Plus">下载安装</span></a>
+  <a class="button ghost" href="#demo"><svg class="i i-play" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M5 2h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg><span data-en="Try the demo">体验投票</span></a>
+ </div>
+ </div>
+ <button type="button" id="motion" class="motion" aria-pressed="false" aria-label="暂停场景动画" data-en-label="Pause scenery"><svg class="i i-pause" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M8.2 5.5v13m7.6-13v13"/></svg><svg class="i i-play" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M5 2h3v2h3v2h3v2h3v2h3v4h-3v2h-3v2h-3v2H8v2H5z"/></svg></button>
+ </section><section class="section editions" id="install"><div class="wrap tight">
+  <div class="heading">
+    <h2><span data-en="Choose your edition">选择适合你的版本</span></h2>
+    <p><span data-en="Enable Tampermonkey or ScriptCat, then choose one setup.">先启用篡改猴或脚本猫，再选择一种安装方式。</span></p>
+  </div>
+  <div class="edition-row" id="editions"><article class="edition-card integrated">
+   <div class="ed-top">
+     <svg viewBox="0 0 22 22" shape-rendering="crispEdges" class="edition-icon" aria-hidden="true"><path fill="#b06053" d="M2 5h18v14H2z"/><path fill="#f39750" d="M1 4h18v13H1z"/>
+    <path fill="#ffcf76" d="M2 3h16v2H2zM1 5h18v2H1z"/><path fill="#fff1be" d="M3 4h1v1H3zM5 4h1v1H5z"/>
+    <path fill="#633553" d="M2 7h16v9H2z"/><path fill="#463154" d="M2 7h16v1H2z"/>
+    <path fill="#fff2be" d="M9 9h2v2h2v2h-2v2H9v-2H7v-2h2z"/>
+    <path fill="#ffce74" d="M19 0h1v2h2v1h-2v2h-1V3h-2V2h2z"/></svg>
+     <div class="ed-copy"><p><span data-en="Start with one script">只想安装一个脚本</span></p><div><h3><span data-en="Integrated">整合版</span></h3><a class="version" href="https://github.com/broken-star1999/ocsjs-plus/releases/tag/v0.1.13" data-version="integrated" target="_blank" rel="noopener noreferrer" aria-label="v0.1.13 版本说明" data-en-label="v0.1.13 release notes">v0.1.13</a></div></div>
+   </div>
+   <p class="ed-desc"><span data-en="One script for course pages, question banks and AI.">把课程适配、题库和 AI 装进一个脚本。</span></p>
+   <div class="download-actions"><a class="button primary" data-install="integrated" href="https://ocs.brokenstar.cn.eu.org/download/ocs.user.js"><svg class="i i-download" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 16v4h16v-4"/></svg><span data-en="Install Integrated">安装整合版</span></a>
+    <button class="copy" data-copy="integrated" type="button" aria-label="复制整合版安装地址" data-en-label="Copy Integrated URL"><svg class="i i-copy" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2zM4 16q-1-1-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><svg class="i i-check" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m4 12 5 5 11-11"/></svg></button>
+   </div>
+   <div class="ed-links">
+    <a href="./install.html?edition=integrated#setup" data-local class="guide-link"><span data-en="Setup guide">安装指南</span><svg class="i i-right" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m9 5 7 7-7 7"/></svg></a>
+    <a class="backup" data-backup="integrated" href="https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js"><span data-en="GitHub download">GitHub 备用下载</span><svg class="i i-out" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+   </div>
+   <div class="ed-tip"><svg class="i i-info" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM12 11v5m0-9v.3"/></svg><span data-en="Turn off the official OCS script and Companion when using Integrated.">启用整合版时，请停用官方原版和搭档版。</span></div>
+ </article><article class="edition-card companion">
+   <div class="ed-top">
+     <svg viewBox="0 0 22 22" shape-rendering="crispEdges" class="edition-icon" aria-hidden="true"><path fill="#7059a8" d="M6 7h15v10h-2v3h-2v-2h-2v-1H6z"/>
+    <path fill="#b795fb" d="M7 6h13v9H7z"/><path fill="#6b52a4" d="M1 5h1V4h13v1h1v9H8v2H6v2H4v-4H1z"/>
+    <path fill="#d4bdff" d="M1 4h1V3h13v1h1v8H6v1H4v-1H1z"/>
+    <path fill="#f6eaff" d="M2 3h13v1H2z"/><path fill="#503368" d="M4 6h2v3H4zM11 6h2v3h-2zM7 9h3v1H7z"/>
+    <path fill="#ffcb73" d="M19 0h1v2h2v1h-2v2h-1V3h-2V2h2z"/></svg>
+     <div class="ed-copy"><p><span data-en="Already using OCS">已经安装官方 OCS</span></p><div><h3><span data-en="Companion">搭档版</span></h3><a class="version" href="https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.4" data-version="companion" target="_blank" rel="noopener noreferrer" aria-label="v0.2.4 版本说明" data-en-label="v0.2.4 release notes">v0.2.4</a></div></div>
+   </div>
+   <p class="ed-desc"><span data-en="Keep official OCS and add Companion as a custom question bank.">保留官方 OCS，把搭档添加到自定义题库。</span></p>
+   <div class="download-actions"><a class="button primary" data-install="companion" href="https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js"><svg class="i i-download" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 16v4h16v-4"/></svg><span data-en="Install Companion">安装搭档版</span></a>
+    <button class="copy" data-copy="companion" type="button" aria-label="复制搭档版安装地址" data-en-label="Copy Companion URL"><svg class="i i-copy" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2zM4 16q-1-1-1-2V5q0-2 2-2h9q2 0 2 1"/></svg><svg class="i i-check" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m4 12 5 5 11-11"/></svg></button>
+   </div>
+   <div class="ed-links">
+    <a href="./install.html?edition=companion#setup" data-local class="guide-link"><span data-en="Setup guide">安装指南</span><svg class="i i-right" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m9 5 7 7-7 7"/></svg></a>
+    <a class="backup" data-backup="companion" href="https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js"><span data-en="GitHub download">GitHub 备用下载</span><svg class="i i-out" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+   </div>
+   <div class="ed-tip"><svg class="i i-info" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0zM12 11v5m0-9v.3"/></svg><a href="./install.html?edition=companion#upgrade" data-local><span data-en="Re-import your question bank after upgrading to 0.2.4.">升级到 0.2.4 后，请重新导入搭档题库配置。</span><svg class="i i-right" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m9 5 7 7-7 7"/></svg></a></div>
+ </article></div>
+  <p class="section-note"><svg class="i i-guide" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 6Q7 2 2 5v14q5-3 10 1 5-4 10-1V5q-5-3-10 1v14"/></svg><a href="./install.html#manager" data-local><span data-en="Need a userscript manager? See the setup guide">还没装脚本管理器？查看完整步骤</span><svg class="i i-right" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m9 5 7 7-7 7"/></svg></a></p>
+ </div></section><section class="section lab" id="demo"><div class="wrap lab-layout" id="how">
+ <div class="lab-copy">
+  <div class="section-tag"><svg class="i i-spark" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 4q1 9 8 9-7 1-8 9-1-8-8-9 7 0 8-9Zm8-3v7m-3.5-3.5h7"/></svg><span data-en="Interactive demo">交互演示</span></div>
+  <h2><span data-en="Different answers?">模型有分歧，</span><br><span data-en="You decide.">你会怎么选？</span></h2>
+  <p><span data-en="Change the agreement threshold to see when the majority wins and when a question needs a second look.">试着调整最低一致率，看看哪种情况下可以直接采用多数答案，哪种情况下需要你来核对。</span></p>
+  <div class="models">DeepSeek <i></i> MiMo <i></i> OpenAI <i></i> <span data-en="Custom API">自定义接口</span></div>
+ </div>
+ <div class="voter" role="group" aria-label="多模型投票演示" data-en-label="Voting demo">
+  <div class="voter-head"><span class="tiny-brand"><img src="./assets/favicon.svg" width="22" height="22" alt=""><span data-en="Multi-model vote">联合答题</span></span><button type="button" id="next"><svg class="i i-swap" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 9H4l5-5m-5 11h16l-5 5"/></svg><span data-en="Next question">换一题</span></button></div>
+  <h3 id="question" aria-live="polite"></h3>
+  <div id="choices" class="choices"></div>
+  <div class="votes" id="votes"></div>
+  <div class="rule-setting"><label for="threshold"><span data-en="Minimum agreement">最低一致率</span></label><input id="threshold" type="range" min="50" max="100" value="80" step="5"><output for="threshold" id="amount">80%</output></div>
+  <div id="vote-result" class="vote-result" aria-live="polite"></div>
+  <div class="sample-bottom"><span><span data-en="Local example. No API calls.">本地示例，不调用真实模型</span></span><button type="button" id="undo" hidden><svg class="i i-retry" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M21 11a9 9 0 1 0-2.4 7M21 4v7h-7"/></svg><span data-en="Choose again">重新选择</span></button></div>
+  <noscript><span data-en="Enable JavaScript to try the demo.">请启用 JavaScript 体验投票。</span></noscript>
+ </div>
+ </div></section><section class="section features" id="features"><div class="wrap tight" id="evidence">
+ <div class="heading"><h2><span data-en="See the work behind each answer">把搜题过程看清楚</span></h2></div>
+ <div class="feature-grid"><div><div class="feature-icon"><svg class="i i-bank" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m12 3 9 4-9 4-9-4z M3 12l9 4 9-4M3 17l9 4 9-4"/></svg></div><h3><span data-en="Question banks first">先查题库</span></h3><p><span data-en="Check your own question banks first. Use your model if there is no match.">优先使用已有题库。没找到时，再由你配置的 AI 接手。</span></p></div><div><div class="feature-icon"><svg class="i i-board" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2zM8 15v-4m4 4V8m4 7v-2"/></svg></div><h3><span data-en="Parallel answers">多模型协作</span></h3><p><span data-en="Ask several models or sample one repeatedly, then compare the results.">同一题可以问多个模型，也可以让同一模型回答几次，再比较结果。</span></p></div><div><div class="feature-icon"><svg class="i i-photo" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3.5h14q2 0 2 2v13q0 2-2 2H5q-2 0-2-2v-13q0-2 2-2zM3 17l6-6 5 5 2-2 5 5M15 8.3a1.35 1.35 0 1 0 0 .01"/></svg></div><h3><span data-en="Images in context">带图一起问</span></h3><p><span data-en="On supported pages, preview selected text and images before sending them to a vision model.">在支持的页面选取文字和图片，预览后发送给具备视觉能力的模型。</span></p></div><div><div class="feature-icon"><svg class="i i-shield" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m12 2 8 3v6c0 4.5-2.7 8.4-8 11-5.3-2.6-8-6.5-8-11V5zM8 12l3 3 5-6"/></svg></div><h3><span data-en="Human review">自己做决定</span></h3><p><span data-en="Review candidates before picking one, or skip a question and revisit it later.">核对候选答案，决定采用哪一项。也可以跳过留空，稍后再看。</span></p></div></div>
+ <div class="screens" id="screens"><b><span data-en="View screenshots">查看实际界面</span></b>
+ <div class="shot-links"><a class="shot-link" href="https://github.com/broken-star1999/ocsjs-plus/blob/gh-pages/assets/advanced-mode.jpg" target="_blank" rel="noopener noreferrer"><span data-en="Integrated · Advanced mode">整合版 · 高级模式</span><svg class="i i-out" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="shot-link" href="https://github.com/broken-star1999/ocsjs-plus/blob/gh-pages/assets/companion-strategy.png" target="_blank" rel="noopener noreferrer"><span data-en="Companion · Strategy">搭档版 · 作答策略</span><svg class="i i-out" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a><a class="shot-link" href="https://github.com/broken-star1999/ocsjs-plus/blob/gh-pages/assets/companion-records.png" target="_blank" rel="noopener noreferrer"><span data-en="Companion · History">搭档版 · 搜题记录</span><svg class="i i-out" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div></div>
+ </div></section><section id="faq" class="section faq"><div class="wrap tight faq-layout"><div><h2><span data-en="FAQ">常见问题</span></h2><p><span data-en="Have another question?">还有其他问题？</span></p><a class="guide-link" href="https://github.com/broken-star1999/ocsjs-plus/issues" target="_blank" rel="noopener noreferrer"><span data-en="Open GitHub Issues">前往 GitHub 反馈</span><svg class="i i-out" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+  <div class="questions"><details><summary><span data-en="Should I enable both editions?">整合版和搭档版可以同时启用吗？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="Choose one setup. Run Integrated alone, or use official OCS together with Companion. Only one script should be filling in a page.">两种装法选一种。使用整合版时，停用官方 OCS 和搭档版。使用搭档版时，保留官方 OCS 并停用整合版。这样同一页面只有一个脚本负责填写。</span></p></details><details><summary><span data-en="Why does Zhihuishu show “Failed to fetch”?">智慧树共享课出现 Failed to fetch 怎么办？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="When OCS sees the question but Companion shows no record, update Companion and re-import the configuration. OCS retains the old connector until you replace it. If the title is missing, check the OCS Desktop connection.">如果官方 OCS 已有题干，搭档却没有收题记录，请先升级搭档并重新导入一次配置。原版保留了导入时的通信代码。如果记录提示未读到题干，请检查 OCS Desktop 与课程页的连接。</span></p><a href="./install.html?edition=companion#upgrade" data-local class="guide-link"><span data-en="See the import steps">查看重新导入步骤</span><svg class="i i-right" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="m9 5 7 7-7 7"/></svg></a></details><details><summary><span data-en="Where do questions go? Does it cost money?">题目和图片会发到哪里？需要付费吗？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="The scripts are open source. This demo runs locally. In real use, questions, options and selected images go to your configured providers. They may charge fees. Keep API keys and pairing data private.">脚本开源，网站演示只在本机运行。实际使用时，题干、选项和选中的图片会发送到你配置的题库或模型服务，相关服务可能收费。请勿把密钥或本机配对配置发给别人。</span></p></details><details><summary><span data-en="Does agreement measure accuracy?">一致率越高，答案就越准确吗？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="Agreement counts matching answers. All models can still make the same mistake. Check the course material before deciding.">一致率只说明有多少候选给出了相同答案。即使所有模型都选了同一项，也可能一起出错。请结合课程材料核对。</span></p></details><details><summary><span data-en="How can I check my setup?">怎样确认安装成功？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="Refresh a supported course page while idle. Look for the OCS Plus panel. For Companion, import the question bank first and test with General → Online search in OCS. Check the receipt badge and History. Test searches may incur provider charges.">在支持的空闲课程页刷新。整合版应显示 OCS Plus 面板。搭档版需要先导入题库配置，再用原版「通用 → 在线搜题」试查，确认搭档显示「本页收题」并在记录里核对回传。试查可能发生模型费用。</span></p></details><details><summary><span data-en="Why do I still see an older version?">为什么更新后仍然显示旧版本？</span><svg class="i i-plus" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14m-7-7v14"/></svg></summary><p><span data-en="Check the installed version in your userscript manager and refresh an idle page. Companion caches update checks for 24 hours. Click the version number to check manually. You can also update in place using this site.">在脚本管理器里核对已安装的版本，再刷新空闲课程页。搭档的自动检查结果会缓存 24 小时，点击标题栏版本号即可手动检查。也可使用本页安装按钮覆盖更新，保留原配置。</span></p></details></div>
+ </div></section></main><footer>
+  <div class="wrap foot-content">
+   <div><a href="./" class="brand" aria-label="OCS Plus" data-local><img width="38" height="38" src="./assets/favicon.svg" alt=""><span>OCS <b>Plus</b></span></a><p><span data-en="Built on">基于</span> <a class="" href="https://github.com/ocsjs/ocsjs" target="_blank" rel="noopener noreferrer">OCS</a> · <a class="" href="https://github.com/broken-star1999/ocsjs-plus/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></p></div>
+   <div class="foot-links">
+    <a href="./install.html" data-local><span data-en="Setup guide">安装指南</span></a>
+    <a class="" href="https://github.com/broken-star1999/ocsjs-plus/releases" target="_blank" rel="noopener noreferrer"><span data-en="Releases">版本记录</span></a>
+    <a class="" href="https://github.com/broken-star1999/ocsjs-plus/issues" target="_blank" rel="noopener noreferrer"><span data-en="Report an issue">问题反馈</span></a>
+    <a class="" href="https://github.com/broken-star1999/ocsjs-plus" target="_blank" rel="noopener noreferrer"><span data-en="Source code">源代码</span><svg class="i i-out" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+   </div>
+  </div>
+  <div class="wrap credits"><p><span data-en="Maintained by">由</span> <a class="" href="https://github.com/broken-star1999" target="_blank" rel="noopener noreferrer">broken-star1999</a> <span data-en="">维护</span> · <span data-en="Thanks to the OCS contributors">感谢 OCS 的所有贡献者</span></p>
+   <div class="foot-right"><button id="system-colors" type="button"><svg class="i i-monitor" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2zm4 17h8m-4-3v3"/></svg><span data-en="Use system theme">跟随系统主题</span></button>
+   <a href="https://broken-star1999.github.io/ocsjs-plus/" id="other-site"><span data-en="Mirror site">备用站点</span><svg class="i i-out" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+  </div>
+ </footer>
+ <div class="toast" id="status" role="status" aria-live="polite" hidden></div>
+ <dialog class="dialog" id="copy-dialog"><form method="dialog"><button class="dismiss" aria-label="关闭" data-en-label="Close"><svg class="i i-close" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M5 19 19 5"/></svg></button></form><h2><span data-en="Copy the install URL">手动复制安装地址</span></h2><p><span data-en="Select the URL, copy it and use Install from URL in your userscript manager.">选中下方地址，复制到脚本管理器的「从 URL 安装」。</span></p><input readonly aria-label="安装地址" data-en-label="Install URL"></dialog>
+ </body></html>

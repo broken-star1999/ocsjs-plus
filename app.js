@@ -1,207 +1,362 @@
+// The mirror and the public domain share this file. Installation URLs never
+// come from the network, a URL parameter, or user-provided text.
 (() => {
+  'use strict';
   const root = document.documentElement;
-  const pageUrl = new URL(window.location.href);
-  const english = pageUrl.searchParams.get('lang') === 'en';
+  const $ = (selector) => document.querySelector(selector);
+  const all = (selector) => [...document.querySelectorAll(selector)];
+  const english = root.lang === 'en';
   const t = (zh, en) => (english ? en : zh);
-
-  /* ---------- i18n ---------- */
-  const language = document.querySelector('#language');
+  const production = 'https://ocs.brokenstar.cn.eu.org';
+  const github = 'https://github.com/broken-star1999/ocsjs-plus';
+  const mirror = 'https://broken-star1999.github.io/ocsjs-plus/';
+  const isMirror = location.hostname === 'broken-star1999.github.io';
+  const language = $('#language');
+  function languageLink() {
+    const dest = new URL(location.href);
+    if (english) dest.searchParams.delete('lang');
+    else dest.searchParams.set('lang', 'en');
+    language.href = dest.href;
+  }
   if (english) {
-    root.lang = 'en';
-    document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = el.dataset.en; });
-    document.querySelectorAll('[data-en-html]').forEach((el) => { el.innerHTML = el.dataset.enHtml; });
-    document.querySelectorAll('[data-en-alt]').forEach((el) => { el.alt = el.dataset.enAlt; });
-    document.querySelectorAll('[data-en-label]').forEach((el) => { el.setAttribute('aria-label', el.dataset.enLabel); });
-    document.querySelectorAll('[data-en-content]').forEach((el) => { el.content = el.dataset.enContent; });
-    document.querySelectorAll('a[data-local]').forEach((link) => {
-      const url = new URL(link.href);
-      url.searchParams.set('lang', 'en');
-      link.href = url;
+    all('[data-en]').forEach((el) => {
+      el.textContent = el.dataset.en;
     });
-    pageUrl.searchParams.delete('lang');
-    if (language) {
-      language.textContent = '中';
-      language.lang = 'zh-CN';
-      language.hreflang = 'zh-CN';
-      language.title = '简体中文';
+    all('[data-en-label]:not(#motion)').forEach((el) => el.setAttribute('aria-label', el.dataset.enLabel));
+    all('[data-en-content]').forEach((el) => {
+      el.content = el.dataset.enContent;
+    });
+    all('a[data-local]').forEach((a) => {
+      if (a.getAttribute('href').startsWith('#')) return;
+      const dest = new URL(a.href);
+      dest.searchParams.set('lang', 'en');
+      a.href = dest.href;
+    });
+    language.textContent = '中';
+    language.lang = language.hreflang = 'zh-CN';
+  }
+  language.title = t('English', '简体中文');
+  language.setAttribute('aria-label', language.textContent + ' ' + language.title);
+  languageLink();
+  window.addEventListener('hashchange', languageLink);
+  const other = $('#other-site');
+  if (isMirror) other.querySelector('span').textContent = t('访问加速站点', 'Accelerated site');
+  const otherBase = isMirror ? production + '/' : mirror;
+  function updateOther() {
+    const dest = new URL(document.body.dataset.page === 'install' ? 'install.html' : '', otherBase);
+    if (english) dest.searchParams.set('lang', 'en');
+    if (location.search.includes('edition=companion')) dest.searchParams.set('edition', 'companion');
+    if (/^#[a-z-]+$/.test(location.hash)) dest.hash = location.hash;
+    other.href = dest.href;
+  }
+  updateOther();
+  window.addEventListener('hashchange', updateOther);
+  const header = $('.masthead'),
+    nav = $('#nav'),
+    menu = $('#menu-toggle');
+  function toggleMenu(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    nav.classList.toggle('open', open);
+  }
+  menu.addEventListener('click', (e) => {
+    const open = !nav.classList.contains('open');
+    toggleMenu(open);
+    if (open && e.detail === 0) nav.querySelector('a').focus();
+  });
+  nav.addEventListener('click', () => toggleMenu(false));
+  document.addEventListener('click', (e) => {
+    if (!menu.contains(e.target)) toggleMenu(false);
+  });
+  document.addEventListener('focusin', (e) => {
+    if (!header.contains(e.target)) toggleMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('open')) {
+      toggleMenu(false);
+      menu.focus();
     }
-  } else {
-    pageUrl.searchParams.set('lang', 'en');
-    if (language) language.title = 'English';
+  });
+  matchMedia('(max-width: 740px)').addEventListener('change', () => toggleMenu(false));
+  const home = document.body.dataset.page === 'home';
+  const sections = home ? all('#nav a[href^="#"]').map((a) => [a, $(a.hash)]) : [];
+  let current;
+  function updateScroll() {
+    header.classList.toggle('scrolled', window.scrollY > 18);
+    if (!home) return;
+    const active = sections
+      .filter(([, s]) => s && s.getBoundingClientRect().top < Math.max(133, innerHeight * 0.32))
+      .pop()?.[0];
+    if (active !== current) {
+      sections.forEach(([a]) => a.removeAttribute('aria-current'));
+      active?.setAttribute('aria-current', 'location');
+      current = active;
+    }
   }
-  if (language) language.href = pageUrl;
-  if (window.ocsTheme) window.ocsTheme.apply();
+  window.addEventListener('scroll', updateScroll, { passive: true });
+  window.addEventListener('resize', updateScroll);
+  updateScroll();
 
-  /* ---------- header ---------- */
-  const header = document.querySelector('.site-header');
-  const onScroll = () => header && header.classList.toggle('scrolled', window.scrollY > 8);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
-
-  const menu = document.querySelector('#menu-toggle');
-  const nav = document.querySelector('#nav');
-  if (menu && nav) {
-    const close = () => { nav.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); };
-    menu.addEventListener('click', () => {
-      const open = nav.classList.toggle('open');
-      menu.setAttribute('aria-expanded', String(open));
-    });
-    nav.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  const theme = $('#theme-toggle'),
+    system = $('#system-colors');
+  function syncTheme() {
+    const label =
+      root.dataset.theme === 'dark'
+        ? t('切换到晨光主题', 'Use dawn theme')
+        : t('切换到暮色主题', 'Use dusk theme');
+    theme.setAttribute('aria-label', label);
+    theme.title = label;
+    system.classList.toggle('system-mode', root.dataset.themePref === 'system');
+    system.setAttribute('aria-pressed', String(root.dataset.themePref === 'system'));
   }
+  theme.addEventListener('click', () => window.ocsTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+  system.addEventListener('click', () =>
+    window.ocsTheme(root.dataset.themePref === 'system' ? root.dataset.theme : 'system')
+  );
+  window.addEventListener('ocs-theme', syncTheme);
+  syncTheme();
 
-  /* ---------- reveal on scroll ---------- */
-  const pending = new Set(document.querySelectorAll('.reveal'));
-  const sweep = () => {
-    const limit = window.innerHeight - 24;
-    pending.forEach((el) => {
-      if (el.getBoundingClientRect().top < limit) { el.classList.add('in'); pending.delete(el); }
-    });
+  const installs = {
+    integrated: { file: 'ocs.user.js', tag: 'v', original: github + '/releases/latest/download/ocs.user.js' },
+    companion: {
+      file: 'ocs-plus-companion.user.js',
+      tag: 'companion-v',
+      original:
+        'https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js',
+    },
   };
-  let ticking = false;
-  const onSweep = () => {
-    if (ticking || !pending.size) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; sweep(); });
-  };
-  sweep();
-  window.addEventListener('scroll', onSweep, { passive: true });
-  window.addEventListener('resize', onSweep);
-  window.addEventListener('hashchange', () => setTimeout(sweep, 50));
-  window.addEventListener('load', sweep);
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) { entry.target.classList.add('in'); pending.delete(entry.target); io.unobserve(entry.target); }
+  const installUrl = (id) =>
+    isMirror ? installs[id].original : production + '/download/' + installs[id].file;
+  for (const a of all('[data-install]')) {
+    const id = a.dataset.install;
+    a.href = installUrl(id);
+    const box = $('#' + id + '-url');
+    if (box) {
+      box.value = a.href;
+      box.addEventListener('click', () => box.select());
+    }
+  }
+  if (isMirror) {
+    for (const a of all('[data-backup]')) {
+      a.href = production + '/download/' + installs[a.dataset.backup].file;
+      a.querySelector('span').textContent = t('加速下载', 'CDN download');
+    }
+  }
+  const versionPattern = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
+  const versionNumber = (v) => v.split('.').reduce((a, n) => a * 1000000n + BigInt(n), 0n);
+  async function syncVersions() {
+    if (!all('[data-version]').length || isMirror || location.protocol === 'file:') return;
+    try {
+      const response = await fetch('/api/releases.json', {
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: AbortSignal.timeout(5500),
       });
-    }, { threshold: 0 });
-    pending.forEach((el) => io.observe(el));
+      if (!response.ok) return;
+      const data = await response.json();
+      for (const a of all('[data-version]')) {
+        const id = a.dataset.version,
+          version = data?.[id]?.version;
+        if (typeof version !== 'string' || !versionPattern.test(version)) continue;
+        if (versionNumber(version) < versionNumber(a.textContent.slice(1))) continue;
+        a.textContent = 'v' + version;
+        a.setAttribute('aria-label', a.textContent + t(' 版本说明', ' release notes'));
+        a.href = github + '/releases/tag/' + installs[id].tag + version;
+      }
+    } catch {
+      /* Embedded stable versions and direct links remain usable offline. */
+    }
   }
-  document.querySelectorAll('.bento .reveal, .pipeline .stage, .editions .reveal, .steps-grid .reveal').forEach((el) => {
-    const i = [...el.parentElement.children].indexOf(el);
-    el.style.transitionDelay = `${Math.min(i * 50, 200)}ms`;
-  });
-
-  /* ---------- tabs ---------- */
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = (tab) => {
-    tabs.forEach((other) => {
-      const on = other === tab;
-      other.setAttribute('aria-selected', String(on));
-      other.tabIndex = on ? 0 : -1;
-      document.getElementById(other.getAttribute('aria-controls')).hidden = !on;
-    });
-  };
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => select(tab));
-    tab.addEventListener('keydown', (e) => {
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (!d) return;
-      const next = tabs[(i + d + tabs.length) % tabs.length];
-      select(next);
-      next.focus();
-    });
-  });
-
-  /* ---------- copy install url ---------- */
-  const copyStatus = document.querySelector('#copy-status');
-  document.querySelectorAll('[data-copy]').forEach((button) => {
-    const input = document.getElementById(button.dataset.copy);
-    const label = button.textContent;
+  syncVersions();
+  const status = $('#status'),
+    dialog = $('#copy-dialog'),
+    input = dialog.querySelector('input');
+  let toastTimer;
+  for (const button of all('[data-copy]')) {
     button.addEventListener('click', async () => {
+      const target = installUrl(button.dataset.copy);
       try {
-        await navigator.clipboard.writeText(input.value);
-        button.textContent = t('已复制', 'Copied');
+        await navigator.clipboard.writeText(target);
+        clearTimeout(toastTimer);
+        all('.copied').forEach((el) => el.classList.remove('copied'));
         button.classList.add('copied');
-        if (copyStatus) copyStatus.textContent = t('已复制安装地址，粘贴到脚本管理器的「从 URL 安装」即可。', 'Link copied. Paste it into your userscript manager\u2019s “Install from URL”.');
-        setTimeout(() => { button.textContent = label; button.classList.remove('copied'); }, 2000);
+        status.textContent = t('已复制安装地址', 'Installation URL copied');
+        status.hidden = false;
+        toastTimer = setTimeout(() => {
+          status.hidden = true;
+          button.classList.remove('copied');
+        }, 2300);
       } catch {
+        input.value = target;
+        dialog.showModal();
         input.focus();
         input.select();
-        if (copyStatus) copyStatus.textContent = t('已选中地址，请手动复制。', 'The link is selected — copy it manually.');
       }
     });
+  }
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
   });
-
-  /* ---------- demo ---------- */
-  const form = document.querySelector('#review-form');
-  if (form) {
-    const candidates = form.querySelector('#candidates');
-    const send = form.querySelector('#send-answer');
-    const reset = form.querySelector('#reset-example');
-    const state = document.querySelector('#demo-state');
-    const result = form.querySelector('#demo-result');
-    const waiting = state.textContent;
-    candidates.disabled = false;
-    form.addEventListener('change', () => { send.disabled = false; });
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const picked = form.elements.candidate.value;
-      if (!picked) return;
-      candidates.disabled = true;
-      send.disabled = true;
-      reset.hidden = false;
-      state.dataset.sent = '';
-      state.textContent = t('已回传', 'Sent');
-      result.textContent = picked === 'B'
-        ? t('✓ 已将候选 B「len(s)」回传给 OCS 并填写。答对了！', '✓ Sent candidate B “len(s)” to OCS. Correct!')
-        : t('已回传候选 C。其实 Python 字符串没有 size() 方法——这正是人工核对的意义。', 'Sent candidate C. Python strings have no size() method — that\u2019s why review matters.');
-      result.style.color = picked === 'B' ? '' : 'var(--warn)';
-      reset.focus();
-    });
-    reset.addEventListener('click', () => {
-      form.reset();
-      candidates.disabled = false;
-      send.disabled = true;
-      reset.hidden = true;
-      delete state.dataset.sent;
-      state.textContent = waiting;
-      result.textContent = '';
-      candidates.querySelector('input').focus();
-    });
-  }
-
-  const evidence = document.querySelector('#evidence');
-  if (evidence && window.location.hash === '#evidence') evidence.open = true;
-
-  /* ---------- live repo info ---------- */
-  const repo = 'broken-star1999/ocsjs-plus';
-  const cacheKey = 'ocs-plus-repo-info';
-  const fmt = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
-
-  function render(info) {
-    if (!info) return;
-    if (typeof info.stars === 'number') {
-      document.querySelectorAll('[data-stars]').forEach((el) => { el.textContent = fmt(info.stars); el.hidden = false; });
-    }
-    const release = document.querySelector('[data-release]');
-    if (release && (info.integrated || info.companion)) {
-      const parts = [];
-      if (info.integrated) parts.push(t(`整合版 ${info.integrated}`, `Integrated ${info.integrated}`));
-      if (info.companion) parts.push(t(`搭档版 ${info.companion}`, `Companion ${info.companion}`));
-      release.textContent = parts.join(' · ');
-    }
-  }
-
-  let cached = null;
-  try { cached = JSON.parse(sessionStorage.getItem(cacheKey)); } catch { /* ignore */ }
-  if (cached && Date.now() - cached.time < 30 * 60 * 1000) {
-    render(cached);
-  } else if (window.fetch) {
-    const get = (path) => fetch(`https://api.github.com/repos/${repo}${path}`, { headers: { Accept: 'application/vnd.github+json' } })
-      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    Promise.all([get(''), get('/releases?per_page=30')]).then(([meta, releases]) => {
-      const info = { time: Date.now() };
-      if (meta) info.stars = meta.stargazers_count;
-      if (Array.isArray(releases)) {
-        const stable = releases.filter((r) => !r.draft && !r.prerelease);
-        const integrated = stable.find((r) => /^v\d/.test(r.tag_name));
-        const companion = stable.find((r) => /^companion-v\d/.test(r.tag_name));
-        if (integrated) info.integrated = integrated.tag_name;
-        if (companion) info.companion = companion.tag_name.replace(/^companion-/, '');
+  const tabs = all('[data-edition]');
+  if (tabs.length) {
+    const special = ['#upgrade', '#import', '#guide-companion', '#companion-url'];
+    function select(id, commit = false) {
+      for (const tab of tabs) {
+        const chosen = tab.dataset.edition === id;
+        tab.setAttribute('aria-selected', String(chosen));
+        tab.tabIndex = chosen ? 0 : -1;
+        $('#guide-' + tab.dataset.edition).hidden = !chosen;
       }
-      render(info);
-      try { sessionStorage.setItem(cacheKey, JSON.stringify(info)); } catch { /* ignore */ }
+      if (commit) {
+        const url = new URL(location.href);
+        url.searchParams.set('edition', id);
+        if (special.includes(url.hash) || ['#integrated-url', '#guide-integrated'].includes(url.hash))
+          url.hash = 'editions';
+        if (url.href !== location.href) history.pushState(null, '', url);
+      }
+      languageLink();
+      updateOther();
+    }
+    function fromUrl() {
+      const requested = new URLSearchParams(location.search).get('edition');
+      const isCompanion =
+        special.includes(location.hash) ||
+        (requested === 'companion' && !['#integrated-url', '#guide-integrated'].includes(location.hash));
+      select(isCompanion ? 'companion' : 'integrated');
+      if (special.includes(location.hash))
+        requestAnimationFrame(() =>
+          document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })
+        );
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab.dataset.edition, true));
+      tab.addEventListener('keydown', (e) => {
+        const n = {
+          ArrowRight: (i + 1) % tabs.length,
+          ArrowLeft: (i + tabs.length - 1) % tabs.length,
+          Home: 0,
+          End: tabs.length - 1,
+        }[e.key];
+        if (!Number.isInteger(n)) return;
+        e.preventDefault();
+        tabs[n].focus();
+        select(tabs[n].dataset.edition, true);
+      });
     });
+    window.addEventListener('popstate', fromUrl);
+    window.addEventListener('hashchange', fromUrl);
+    fromUrl();
   }
+
+  // This demonstration is local, uses fixed examples and sends nothing to an AI.
+  if (!home) return;
+  const examples = [
+    [
+      t('十进制的 10，写成二进制是多少？', 'Which binary number equals decimal 10?'),
+      ['1010', '1001', '1100', '1011'],
+      [0, 0, 1, 0],
+    ],
+    [
+      t('以下哪一种是样式表语言？', 'Which is a style sheet language?'),
+      ['HTML', 'CSS', 'JSON', 'XML'],
+      [1, 0, 1, 0],
+    ],
+    [t('一小时有多少秒？', 'How many seconds are in an hour?'), ['60', '600', '3600', '6000'], [2, 2, 2, 2]],
+    [
+      t('在 RGB 颜色模型中，B 代表哪种颜色？', 'What does B stand for in RGB?'),
+      [t('红色', 'Red'), t('绿色', 'Green'), t('黑色', 'Black'), t('蓝色', 'Blue')],
+      [2, 3, 3, 3],
+    ],
+  ];
+  const choices = $('#choices'),
+    votes = $('#votes'),
+    slider = $('#threshold'),
+    result = $('#vote-result'),
+    undo = $('#undo');
+  let index = 0,
+    manual = -1;
+  const letters = 'ABCD';
+  const node = (tag, label, cls) => {
+    const el = document.createElement(tag);
+    el.textContent = label;
+    if (cls) el.className = cls;
+    return el;
+  };
+  function updateVote() {
+    const [, options, answers] = examples[index];
+    const count = options.map((_, n) => answers.filter((value) => value === n).length);
+    const size = Math.max(...count),
+      majority = count.indexOf(size);
+    const percent = (size / answers.length) * 100,
+      limit = Number(slider.value);
+    const tied = count.filter((value) => value === size).length > 1;
+    const pass = !tied && percent >= limit;
+    const picked = manual >= 0 ? manual : pass ? majority : -1;
+    $('#amount').value = limit + '%';
+    [...choices.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === picked)));
+    result.className = 'vote-result' + (manual >= 0 ? ' manual' : pass ? ' accepted' : '');
+    const line = node('div', '');
+    const explanation = tied
+      ? t('票数相同，需要核对', 'Tie. Review the options.')
+      : pass
+        ? t('达到门槛，采用 ' + letters[majority], 'Threshold met. Use ' + letters[majority] + '.')
+        : t('未达门槛，需要核对', 'Below the threshold. Review the options.');
+    const note =
+      manual >= 0
+        ? t('可撤销，恢复按一致率判断。', 'Undo to restore the voting rule.')
+        : tied
+          ? t('平票时不会自动选择，请点击上方选项。', 'Choose an option above to break the tie.')
+          : t(
+              size + ' 个候选选择了 ' + letters[majority] + '。点击选项可手动改选。',
+              size + ' of 4 votes for ' + letters[majority] + '. Select an option to override.'
+            );
+    line.append(
+      node('strong', manual >= 0 ? t('你选择了 ', 'You chose ') + letters[manual] : explanation),
+      node('span', note)
+    );
+    result.replaceChildren(node('b', percent + '%', 'result-percent'), line);
+    undo.hidden = manual < 0;
+  }
+  function renderVote() {
+    const [question, options, answers] = examples[index];
+    $('#question').textContent = question;
+    choices.replaceChildren();
+    votes.replaceChildren();
+    options.forEach((caption, i) => {
+      const option = node('button', caption, 'option');
+      option.type = 'button';
+      option.dataset.choice = letters[i];
+      option.setAttribute('aria-label', letters[i] + ' ' + caption);
+      option.append($('.copy .i-check').cloneNode(true));
+      option.addEventListener('click', () => {
+        manual = i;
+        updateVote();
+      });
+      choices.append(option);
+    });
+    const maxVotes = Math.max(...options.map((_, i) => answers.filter((answer) => answer === i).length));
+    answers.forEach((answer, i) => {
+      const minor = answers.filter((n) => n === answer).length < maxVotes;
+      const candidate = node('div', '', 'candidate' + (minor ? ' minority' : ''));
+      const robot = node('i', '');
+      robot.setAttribute('aria-hidden', 'true');
+      candidate.append(robot, node('span', t('模型 ', 'Model ') + (i + 1)), node('b', letters[answer]));
+      votes.append(candidate);
+    });
+    window.dispatchEvent(new CustomEvent('ocs-vote', { detail: answers }));
+    updateVote();
+  }
+  slider.addEventListener('input', updateVote);
+  $('#next').addEventListener('click', () => {
+    index = (index + 1) % examples.length;
+    manual = -1;
+    renderVote();
+  });
+  undo.addEventListener('click', () => {
+    const previous = manual;
+    manual = -1;
+    updateVote();
+    choices.children[previous]?.focus({ preventScroll: true });
+  });
+  undo.querySelector('span').textContent = t('撤销选择', 'Undo');
+  renderVote();
 })();
