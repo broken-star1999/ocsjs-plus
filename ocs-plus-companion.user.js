@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.2.3
+// @version        0.2.4
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -113,7 +113,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.2.3", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.2.4", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -758,7 +758,7 @@ ${performance.timeOrigin}
       }
     };
   }
-  function makeField(secret, url, prefix, timeout, transport) {
+  function makeField(secret, prefix, timeout, transport) {
     return (env) => {
       if (!crypto.subtle) throw new Error("OCS Plus 搭档需要在 HTTPS 页面中运行。");
       const id = crypto.randomUUID();
@@ -767,105 +767,51 @@ ${performance.timeOrigin}
         native ?? (typeof GM_getValue === "function" ? GM_getValue("common.settings.answerWrapperHandlerTimeout", timeout / 1e3) : timeout / 1e3)
       );
       const expires = Date.now() + (Number.isFinite(seconds) ? Math.min(180, Math.max(10, seconds)) * 1e3 : timeout);
-      const localUrl = "data:application/json,%22ocs-plus-" + id + "%22";
-      const response = Response.prototype;
-      const registry = /* @__PURE__ */ Symbol.for(prefix + ":responses");
-      const installed = Object.getOwnPropertyDescriptor(response, registry)?.value;
-      let routes;
-      if (installed && response.json === installed.read) {
-        routes = installed;
-      } else {
-        let read2 = function() {
-          const pending2 = waiting.get(this.url);
-          return pending2 ? pending2() : previous2.call(this);
-        };
-        var read = read2;
-        const previous2 = response.json;
-        const waiting = /* @__PURE__ */ new Map();
-        routes = { previous: previous2, read: read2, waiting };
-        Object.defineProperty(response, registry, { value: routes, configurable: true });
-        response.json = read2;
-      }
-      if (!routes.stream && typeof ReadableStream === "function") {
-        const descriptor = Object.getOwnPropertyDescriptor(response, "body");
-        const previous2 = descriptor?.get;
-        if (descriptor?.configurable && previous2) {
-          let get2 = function() {
-            const pending2 = urls.has(this.url) && routes.waiting.get(this.url);
-            if (!pending2) return previous2.call(this);
-            const stream2 = new ReadableStream({
-              async start(controller) {
-                const result = await pending2();
-                controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
-                controller.close();
-              }
-            });
-            if (Object.isExtensible(this)) Object.defineProperty(this, "body", { configurable: true, value: stream2 });
-            return stream2;
-          };
-          var get = get2;
-          const urls = /* @__PURE__ */ new Set();
-          Object.defineProperty(response, "body", { ...descriptor, get: get2 });
-          routes.stream = { descriptor, get: get2, urls };
-        }
-      }
-      const stream = routes.stream;
-      stream?.urls.add(localUrl);
-      const release = () => {
-        clearTimeout(lease);
-        if (!routes.waiting.delete(localUrl)) return;
-        if (stream && stream.urls.delete(localUrl) && !stream.urls.size) {
-          if (Object.getOwnPropertyDescriptor(response, "body")?.get === stream.get)
-            Object.defineProperty(response, "body", stream.descriptor);
-          delete routes.stream;
-        }
-        if (routes.waiting.size) return;
-        if (response.json === routes.read) response.json = routes.previous;
-        if (Object.getOwnPropertyDescriptor(response, registry)?.value === routes)
-          Reflect.deleteProperty(response, registry);
-      };
-      const lease = setTimeout(release, 1e4);
-      routes.waiting.set(localUrl, () => {
-        release();
-        return askCompanion();
-      });
-      const urlPrototype = URL.prototype;
-      const urlRegistry = /* @__PURE__ */ Symbol.for(prefix + ":urls");
-      let urlRoutes = Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value;
-      if (!urlRoutes || urlPrototype.toString !== urlRoutes.stringify) {
-        let stringify2 = function() {
-          const value = previous2.call(this);
-          for (let i3 = pending2.length - 1; i3 >= 0; i3--) {
-            const lease2 = pending2[i3];
-            if (lease2.url === value) {
-              lease2.release();
-              return lease2.localUrl;
-            }
+      function reserve() {
+        const key2 = /* @__PURE__ */ Symbol.for(prefix + ":race");
+        const previous = Promise.race;
+        const installed = Object.getOwnPropertyDescriptor(previous, key2)?.value;
+        if (installed) return installed;
+        const route2 = {
+          users: 0,
+          release() {
+            if (--route2.users === 0 && Promise.race === race) Promise.race = previous;
           }
-          return value;
         };
-        const previous2 = urlPrototype.toString;
-        const pending2 = [];
-        urlRoutes = { previous: previous2, stringify: stringify2, pending: pending2 };
-        Object.defineProperty(urlPrototype, urlRegistry, { value: urlRoutes, configurable: true });
-        urlPrototype.toString = stringify2;
+        function race(values) {
+          const recover = route2.recover;
+          if (!recover || !Array.isArray(values) || values.length !== 2 || !(values[0] instanceof Promise))
+            return Reflect.apply(previous, this, arguments);
+          delete route2.recover;
+          return previous.call(this, [values[0].catch(recover), values[1]]);
+        }
+        Object.defineProperty(race, key2, { value: route2 });
+        if (!Reflect.set(Promise, "race", race) || Promise.race !== race)
+          throw new Error("搭档无法建立本地连接。请更新脚本管理器和搭档题库配置。");
+        return route2;
       }
-      const { pending, previous, stringify } = urlRoutes;
-      const urlLease = { url, localUrl, release: releaseURL };
-      function releaseURL() {
-        const index = pending.indexOf(urlLease);
-        if (index === -1) return;
-        pending.splice(index, 1);
-        if (pending.length) return;
-        if (urlPrototype.toString === stringify) urlPrototype.toString = previous;
-        if (Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value === urlRoutes)
-          Reflect.deleteProperty(urlPrototype, urlRegistry);
+      const route = reserve();
+      route.users++;
+      let active = true;
+      function release() {
+        if (!active) return;
+        active = false;
+        route.release();
       }
-      pending.push(urlLease);
-      queueMicrotask(() => {
-        if (pending.includes(urlLease)) {
-          releaseURL();
+      queueMicrotask(release);
+      return Object.defineProperty({}, "toJSON", {
+        value(key2) {
+          if (!active || key2 !== "bridge") return "local";
           release();
+          const marker = new Error("搭档未收到题目。请检查官方 OCS 版本并重新导入搭档题库配置。");
+          route.recover = async (reason) => {
+            if (reason !== marker) throw reason;
+            const result = await askCompanion();
+            if (new TextEncoder().encode(JSON.stringify(result)).byteLength > 1e6)
+              throw new Error("响应内容超过大小限制");
+            return result;
+          };
+          throw marker;
         }
       });
       async function askCompanion() {
@@ -924,21 +870,14 @@ ${performance.timeOrigin}
             resolve({ title, ...reply.result });
           }
           document.addEventListener(eventName, onReply);
-          wire.send("request", { id, deadline: expires - 1500, question, supportsStream: Boolean(stream) }).catch(fail);
+          wire.send("request", { id, deadline: expires - 1500, question, supportsStream: true }).catch(fail);
         });
       }
-      return "local";
     };
   }
   function createOCSConfig(secret, fallbackSeconds) {
     const timeout = Number.isInteger(fallbackSeconds) && fallbackSeconds >= 10 && fallbackSeconds <= 180 ? fallbackSeconds * 1e3 : 12e4;
-    const parameters = [
-      JSON.stringify(secret),
-      JSON.stringify(address),
-      JSON.stringify(channel),
-      timeout,
-      localTransport.toString()
-    ];
+    const parameters = [JSON.stringify(secret), JSON.stringify(channel), timeout, localTransport.toString()];
     return JSON.stringify(
       [
         {
@@ -3416,6 +3355,13 @@ ${performance.timeOrigin}
         retry,
         ...question.expected_image_count ? { imagePage: pageId(), imageRetryUntil: images.keep(id, question) } : {}
       };
+      if (via === "ocs" && question.title === "题目读取失败" && /(^|\.)zhihuishu\.com$/i.test(location.hostname) && location.pathname === "/stuExamWeb.html" && /^#\/webExamList\/(dohomework|doexamination)(?:[/?&]|$)/.test(location.hash)) {
+        record.status = "error";
+        record.message = "原版 OCS 未读到智慧树题干，已跳过查询。请检查 OCS Desktop 与课程页的连接。";
+        delete record.retry;
+        save(record, true);
+        return { error: record.message };
+      }
       function deliver(handoff) {
         record.answer = resolveAIQuestionType(question) === "completion" || groupedType(question.type) ? JSON.parse(handoff).join("#") : handoff;
         return { answer: handoff };
@@ -6148,7 +6094,7 @@ ${performance.timeOrigin}
           }
         ),
         /* @__PURE__ */ a3("h2", { children: title }),
-        /* @__PURE__ */ a3("p", { children: legacy ? "使用 OCS 5.11.0 时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。" : received ? `${here ? "本页最近收题" : "上次收题"} ${timeFormat.format(received)}${here ? "。" : "，本页尚未收到请求。"}` : "把搭档添加到原版题库，就能在课程页调用自己的模型。" }),
+        /* @__PURE__ */ a3("p", { children: legacy ? "使用 OCS 5.11 系列时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。" : received ? `${here ? "本页最近收题" : "上次收题"} ${timeFormat.format(received)}${here ? "。" : "，本页尚未收到请求。"}` : "把搭档添加到原版题库，就能在课程页调用自己的模型。" }),
         /* @__PURE__ */ a3("div", { class: "hero-metrics", children: [
           /* @__PURE__ */ a3(
             "button",
@@ -6209,7 +6155,7 @@ ${performance.timeOrigin}
             }
           )
         ] }),
-        /* @__PURE__ */ a3("p", { class: "import-hint", children: "已有题库请保留原文，用 ### 追加。升级时只替换旧搭档条目。" }),
+        /* @__PURE__ */ a3("p", { class: "import-hint", children: "原版会保留导入时的代码。升级配置时只替换旧搭档条目，有多个题库可在下方合并。" }),
         /* @__PURE__ */ a3(
           "button",
           {
@@ -6310,6 +6256,11 @@ ${performance.timeOrigin}
             ]
           }
         )
+      ] }),
+      paired && settings.enabled && !connected && /* @__PURE__ */ a3("details", { class: "card help", children: [
+        /* @__PURE__ */ a3("summary", { children: "原版报 Failed to fetch，搭档没有记录？" }),
+        /* @__PURE__ */ a3("p", { class: "muted", children: "如果报错出现在「OCS Plus 搭档」下，可能是页面限制了旧配置的本地请求。请重新复制上方配置，在原版「通用 → 全局设置 → 题库配置」中替换旧搭档条目。无需重置配对或更换模型。" }),
+        /* @__PURE__ */ a3("p", { class: "muted", children: "保存后在空闲的课程页刷新，从原版「在线搜题」试查，确认出现「本页收题」。" })
       ] }),
       /* @__PURE__ */ a3("p", { class: "muted", children: "原版 OCS 5.11.0 新安装时，部分章节测试完成 80% 就会自动提交。完成比例不代表正确率。开始前请核对原版「全局设置 → 提交方式」，需要先检查时请选择「自动保存（不提交）」。" }),
       complete ? /* @__PURE__ */ a3("details", { class: "card setup-card setup-collapsed", children: [
@@ -8612,7 +8563,7 @@ ${performance.timeOrigin}
     const waitingCount = waitingIds.length;
     const needsConfig = settings.enabled && connection.legacy;
     const baseLauncherLabel = minimized ? "还原 OCS Plus 搭档" : "打开 OCS Plus 搭档";
-    const launcherTitle = waitingCount ? `有 ${waitingCount} 道题可回传，打开最先到期的一题` : needsConfig ? "使用 OCS 5.11.0 需更新搭档题库配置" : updateState.newer ? `搭档有新版本 v${updateState.newer}` : `${baseLauncherLabel}，可拖动`;
+    const launcherTitle = waitingCount ? `有 ${waitingCount} 道题可回传，打开最先到期的一题` : needsConfig ? "使用 OCS 5.11 系列需更新搭档题库配置" : updateState.newer ? `搭档有新版本 v${updateState.newer}` : `${baseLauncherLabel}，可拖动`;
     const launcherAriaLabel = waitingCount ? launcherTitle : baseLauncherLabel;
     const here = Boolean(connection.received && connection.page === pageId());
     const connectionText = !settings.enabled ? "已暂停" : needsConfig ? "旧配置" : here ? "本页收题" : connection.received ? "曾收题" : "待连接";
