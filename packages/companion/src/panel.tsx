@@ -355,7 +355,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	const launcherTitle = waitingCount
 		? `有 ${waitingCount} 道题可回传，打开最先到期的一题`
 		: needsConfig
-		? '使用 OCS 5.11.0 需更新搭档题库配置'
+		? '使用 OCS 5.11 系列需更新搭档题库配置'
 		: updateState.newer
 		? `搭档有新版本 v${updateState.newer}`
 		: `${baseLauncherLabel}，可拖动`;

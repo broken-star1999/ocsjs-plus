@@ -10,15 +10,23 @@
 
 搭档的新功能先在 `companion-beta` 测试，验收后合入 `companion`。要试用开发中的改动，可在对应提交的 Actions 运行页下载测试附件 `ocs-plus-companion-userscript`。正式发布使用 `companion-v` 开头的标签。[搭档 Beta 分支](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) · [Beta 测试构建](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/verify-plus.yml?query=branch%3Acompanion-beta)
 
-### 升级到官方 OCS 5.11.0
+### 智慧树共享课提示 Failed to fetch
 
-已导入搭档 **0.2.2** 生成的题库配置时，直接更新至 **0.2.3** 并刷新课程页即可，无需重新导入。搭档 0.2.2 起生成的配置支持 OCS 5.11.0 的流式读取，也兼容旧版 OCS。
+在 OCS Desktop 的共享课作业或考试页，如果原版已经显示题干，「OCS Plus 搭档」下方报 `TypeError: Failed to fetch`，同时搭档没有这道题的记录，先检查导入的题库配置。旧配置需要浏览器读取一个临时 `data:` 地址。页面限制这类请求时，题目还没送到搭档就会中断。
 
-**仍使用 0.2.1 或更早版本生成的配置时，请按下列步骤替换一次搭档题库条目。** 原版 OCS 会保留导入时的通信代码，仅更新脚本无法替换它。
+搭档 0.2.4 生成的配置在浏览器内直接交接题目。原版会保留导入时的通信代码，旧配置不会随脚本更新。请按下方步骤替换旧条目，无需关闭页面安全限制、重置配对或更换模型。正在作答时请先保留当前进度，等到空闲时再更新和刷新。
 
-1. 在同一个脚本管理器中[更新搭档](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)，刷新课程页并确认搭档版本为 0.2.2 或更高。无需卸载或重置配对，原有模型、密钥和记录可继续使用。
+如果记录里显示「原版 OCS 未读到智慧树题干」，说明原版送来了「题目读取失败」这条占位文字。搭档会跳过这次查询。请检查 Desktop 的课程页连接和原版的题干显示。如果记录里有完整题干，请根据记录中的题库或模型错误排查。
+
+<a id="升级到官方-ocs-5110"></a>
+
+### 升级到搭档 0.2.4
+
+**从 0.2.3 或更早版本升级后，请重新导入一次搭档题库配置。** 只更新脚本无法启用本次修复。已有多个题库时，请保留其他条目。
+
+1. 在同一个脚本管理器中更新原有搭档，在空闲时刷新课程页并核对版本。无需卸载或重置配对，原有模型、密钥和记录可继续使用。
 2. 在原版打开 **通用 → 全局设置 → 题库配置 → 自定义题库**。只有搭档一个题库时，点 **搭档 → 接入 → 复制题库配置** 替换旧配置。有多个题库时，先将原配置完整复制到 **合并已有题库**，核对顺序后点 **复制合并后配置**，再粘回原版。
-3. 确认保存并刷新课程页，再从原版 **通用 → 在线搜题** 试查一道题。仅复制配置后，**旧配置** 提示会保留。收到新配置发来的题目后，搭档显示 **本页收题**。查看 **最近已回传** 或 **最近未回传** 了解结果。
+3. 确认保存并刷新空闲课程页，再从原版 **通用 → 在线搜题** 试查一道题。搭档显示 **本页收题** 后，打开 **记录** 核对这道题的回传结果。试查可能产生已配置服务的费用。
 
 使用旧版 OCS 时也可以先换好配置。若在其他标签页仍打开着旧配置，保存后一起刷新这些页面。
 
@@ -98,9 +106,11 @@
 
 在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。脚本管理器从 `companion-dist` 分支读取这两个文件。
 
-浏览器回归测试需要 Chrome 或 Edge。将 `OCS_ORIGINAL_SCRIPT` 指向官方 [5.11.0](https://github.com/ocsjs/ocsjs/releases/tag/5.11.0)、[5.10.7](https://github.com/ocsjs/ocsjs/releases/tag/5.10.7)、[5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0) 或 [5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) 的 `ocs.user.js`，再运行 `npm run test:companion`。默认路径为 `.temp/companion-official-5.7.1.user.js`。测试会校验原版文件的 SHA-256，在临时浏览器中加载模拟课程和模型回复。
+浏览器回归测试需要 Chrome 或 Edge。将 `OCS_ORIGINAL_SCRIPT` 指向官方 [5.11.2](https://github.com/ocsjs/ocsjs/releases/tag/5.11.2)、[5.11.1](https://github.com/ocsjs/ocsjs/releases/tag/5.11.1)、[5.11.0](https://github.com/ocsjs/ocsjs/releases/tag/5.11.0)、[5.10.7](https://github.com/ocsjs/ocsjs/releases/tag/5.10.7)、[5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0) 或 [5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) 的 `ocs.user.js`，再运行 `npm run test:companion`。默认路径为 `.temp/companion-official-5.7.1.user.js`。测试会校验原版文件的 SHA-256，在临时浏览器中加载模拟课程和模型回复。
 
-验证升级时，将 `OCS_ORIGINAL_SCRIPT` 指向原版 5.11.0。把原版 5.10.7 和[搭档 0.2.1](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.1) 的安装包分别命名为 `ocs-5.10.7.user.js` 和 `ocs-plus-companion-0.2.1.user.js`，放在同一目录，并将 `OCS_MIGRATION_DIR` 指向该目录。测试会在旧版生成配置，升级后重新导入，并检查刷新后模型、配对和记录是否保留。CI 还会单独运行原版 5.10.7 和 5.8.0 的回归测试。
+验证升级时，将 `OCS_ORIGINAL_SCRIPT` 指向原版 5.11 系列。将原版 5.10.7、[搭档 0.2.1](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.1) 和[搭档 0.2.3](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.3) 的安装包分别命名为 `ocs-5.10.7.user.js`、`ocs-plus-companion-0.2.1.user.js` 和 `ocs-plus-companion-0.2.3.user.js`，放在同一目录，并将 `OCS_MIGRATION_DIR` 指向该目录。测试使用旧版生成配置，检查重新导入后的模型、配对及历史，并在同一限制条件下对照新旧配置的收题结果。
+
+5.11 系列的浏览器测试会在 `connect-src 'self'` 下重放智慧树共享课作业和考试。题干由模拟 Desktop 接口返回，测试检查搭档的收题记录、原版实际填写的控件，以及题干缺失时是否保持空白。测试不连接真实课程或提交答案。
 
 ### 重放学习通整页作业
 

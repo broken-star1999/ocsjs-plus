@@ -80,56 +80,39 @@ async function testBridge() {
 	const parse = Function(config.handler)();
 	assert.throws(() => parse('ocs-plus-unclaimed'), /重新复制题库配置/);
 	assert.throws(() => parse({ error: '搭档未连接' }), /搭档未连接/);
-	const responseLeases: (() => void)[] = [];
-	const registerLease = (release: () => void) => responseLeases.push(release);
-	const newField = () =>
-		Function('setTimeout', 'clearTimeout', config.data.bridge.handler)(registerLease, () => {}) as (
-			question: Question
-		) => string;
+	type Field = (question: Question) => { toJSON: (key: string) => string };
+	const newField = () => Function(config.data.bridge.handler)() as Field;
 	const first = newField();
 	const second = newField();
-	const url = new URL(config.url);
-	const original = URL.prototype.toString;
+	const original = Promise.race;
+	const originalFetch = globalThis.fetch;
+	const originalUrl = URL.prototype.toString;
 	const originalJson = Response.prototype.json;
 	const originalBody = Object.getOwnPropertyDescriptor(Response.prototype, 'body');
-	const ordinary = new Response('ordinary');
-	const ordinaryBody = ordinary.body;
-	try {
-		first({ title: '未发出请求' });
-		await Promise.resolve();
-		assert.equal(URL.prototype.toString, original);
+	const restored = () => {
+		assert.equal(Promise.race, original);
+		assert.equal(globalThis.fetch, originalFetch);
+		assert.equal(URL.prototype.toString, originalUrl);
 		assert.equal(Response.prototype.json, originalJson);
 		assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
+	};
 
-		assert.equal(first({ title: '第一题' }), 'local');
-		const interceptor = URL.prototype.toString;
-		assert.notEqual(interceptor, original);
-		assert.equal(second({ title: '第二题' }), 'local');
-		assert.equal(URL.prototype.toString, interceptor);
-		assert.equal(new URL('https://example.org/other').toString(), 'https://example.org/other');
-		const localUrls = [url.toString(), url.toString()];
-		assert.ok(localUrls.every((value) => /^data:application\/json,%22ocs-plus-[\da-f-]{36}%22$/.test(value)));
-		assert.equal(new Set(localUrls).size, 2);
-		assert.equal(URL.prototype.toString, original);
-		assert.equal(ordinary.body, ordinaryBody);
-		assert.equal(await ordinary.text(), 'ordinary');
-		assert.deepEqual(await new Response('{"ordinary":true}').json(), { ordinary: true });
+	const unused = first({ title: '没有发出的请求' });
+	second({ title: '另一个未使用的字段' });
+	const ordinary = Promise.race(new Set([Promise.resolve('ordinary')]));
+	await Promise.resolve();
+	restored();
+	assert.equal(await ordinary, 'ordinary');
+	assert.equal(JSON.stringify({ bridge: unused }), '{"bridge":"local"}');
 
-		first({ title: '第三题' });
-		second({ title: '第四题' });
-		first({ title: '第五题' });
-		assert.match(url.toString(), /^data:/);
-		await Promise.resolve();
-		assert.equal(URL.prototype.toString, original, 'Unused same-tick leases must also be released');
-		assert.equal(url.toString(), config.url);
-		assert.equal(Object.getOwnPropertyDescriptor(URL.prototype, Symbol.for('ocs-plus-companion:1:urls')), undefined);
-	} finally {
-		for (const release of responseLeases) release();
-		assert.equal(Response.prototype.json, originalJson);
-		assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
-	}
+	// A third party changing race in the same tick keeps its hook.
+	first({ title: '已被替换' });
+	const other = original.bind(Promise);
+	Promise.race = other;
+	await Promise.resolve();
+	assert.equal(Promise.race, other);
+	Promise.race = original;
 
-	// Run both readers at once against the real, signed DOM transport with local data URLs.
 	const received: string[] = [];
 	module.exports.startBridge(
 		() => 'a'.repeat(64),
@@ -139,26 +122,53 @@ async function testBridge() {
 			return { answer: request.question.title + ' ✅' };
 		}
 	);
-	const ask = (title: string) => {
-		const field = Function(config.data.bridge.handler)();
-		assert.equal(field({ title }), 'local');
-		return fetch(url.toString(), { method: 'POST' });
-	};
-	const [modern, legacy] = await Promise.all([ask('新版本'), ask('旧版本')]);
-	const body = modern.body;
-	assert.ok(body);
-	assert.equal(modern.body, body);
-	const [streamed, json] = await Promise.all([new Response(body).json(), legacy.json()]);
-	assert.deepEqual(parse(streamed), [['新版本', '新版本 ✅']]);
-	assert.deepEqual(parse(json), [['旧版本', '旧版本 ✅']]);
-	assert.deepEqual(received.sort(), ['新版本', '旧版本'].sort());
-	assert.equal(modern.body, body);
-	assert.equal(Response.prototype.json, originalJson);
-	assert.deepEqual(Object.getOwnPropertyDescriptor(Response.prototype, 'body'), originalBody);
-	assert.equal(
-		Object.getOwnPropertyDescriptor(Response.prototype, Symbol.for('ocs-plus-companion:1:responses')),
-		undefined
-	);
+	// Use OCS's actual evaluation order. A native fetch would run after serialization.
+	const never = new Promise<never>(() => {});
+	let sent = 0;
+	const request = (bridge: ReturnType<Field>) =>
+		new Promise<unknown>(() => {
+			JSON.stringify({ bridge });
+			sent++;
+			throw new Error('Unexpected network request');
+		});
+	const ask = (bridge: ReturnType<Field>) => Promise.race([request(bridge), never]);
+
+	const left = first({ title: '第一题' });
+	const right = second({ title: '第二题' });
+	const unrelated = Promise.race([Promise.resolve(123), never]);
+	const pending = [ask(right), ask(left)];
+	restored();
+	assert.equal(await unrelated, 123);
+	const [two, one] = await Promise.all(pending);
+	assert.deepEqual(parse(one), [['第一题', '第一题 ✅']]);
+	assert.deepEqual(parse(two), [['第二题', '第二题 ✅']]);
+	// OCS serializes the search result including request data again for the cache.
+	assert.equal(JSON.stringify({ bridge: left }), '{"bridge":"local"}');
+	assert.equal(JSON.stringify({ bridge: right }), '{"bridge":"local"}');
+	assert.deepEqual(structuredClone({ bridge: left }), { bridge: {} });
+	assert.deepEqual(received.sort(), ['第一题', '第二题']);
+	assert.equal(sent, 0);
+	restored();
+
+	// Replacing the original error, even with the same text, must not dispatch a question.
+	const mismatched = first({ title: '不应收到' });
+	const replaced = new Error();
+	const result = Promise.race([
+		request(mismatched).catch((error) => {
+			replaced.message = error.message;
+			throw replaced;
+		}),
+		never
+	]);
+	await assert.rejects(result, (error) => error === replaced);
+	assert.equal(received.length, 2);
+	restored();
+
+	// Preserve the original script's timeout even when the companion is still working.
+	const slow = first({ title: '原版超时' });
+	assert.equal(await Promise.race([request(slow), Promise.resolve('timeout')]), 'timeout');
+	assert.equal(sent, 0);
+	restored();
 }
 
 const bank: Bank = {
