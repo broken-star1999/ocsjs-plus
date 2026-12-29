@@ -124,7 +124,7 @@ function footer() {
   </div>
  </footer>
  <div class="toast" id="status" role="status" aria-live="polite" hidden></div>
- <dialog class="dialog" id="copy-dialog"><form method="dialog"><button class="dismiss" ${label('关闭', 'Close')}>${icon('close')}</button></form><h2>${text('手动复制安装地址', 'Copy the install URL')}</h2><p>${text('选中下方地址，复制到脚本管理器的「从 URL 安装」。', 'Select the URL, copy it and use Install from URL in your userscript manager.')}</p><input readonly ${label('安装地址', 'Install URL')}></dialog>
+ <dialog class="dialog" id="copy-dialog"><form method="dialog"><button class="dismiss" ${label('关闭', 'Close')}>${icon('close')}</button></form><h2>${text('手动复制安装地址', 'Copy the install URL')}</h2><p>${text('复制下方地址，粘贴到 OCS Desktop 的「添加网络脚本」或脚本管理器的「从 URL 安装」。', 'Copy the URL below into Add Network Script in OCS Desktop or Install from URL in your userscript manager.')}</p><input readonly ${label('安装地址', 'Install URL')}></dialog>
  </body></html>`;
 }
 
@@ -218,8 +218,13 @@ function versionLink(e) {
   return `<a class="version" href="${repo}/releases/tag/${e.tag}${version}" data-version="${e.id}" target="_blank" rel="noopener noreferrer" ${label('v' + version + ' 版本说明', 'v' + version + ' release notes')}>v${version}</a>`;
 }
 function buttons(e) {
-  return `<div class="download-actions"><a class="button primary" data-install="${e.id}" href="${domain}/download/${e.pkg}.user.js">${icon('download', 18)}${e.id === 'integrated' ? text('安装整合版', 'Install Integrated') : text('安装搭档版', 'Install Companion')}</a>
-    <button class="copy" data-copy="${e.id}" type="button" ${label(e.id === 'integrated' ? '复制整合版安装地址' : '复制搭档版安装地址', e.id === 'integrated' ? 'Copy Integrated URL' : 'Copy Companion URL')}>${icon('copy', 19)}${icon('check', 21)}</button>
+  const url = `${domain}/download/${e.pkg}.user.js`;
+  const solo = e.id === 'integrated';
+  return `<div class="download-actions"><a class="button primary" data-install="${e.id}" href="${url}">${icon('download', 18)}${solo ? text('安装整合版', 'Install Integrated') : text('安装搭档版', 'Install Companion')}</a></div>
+   <label class="url-label" for="${e.id}-url">${text('安装地址', 'Installation URL')}${text('（用于导入 OCS Desktop）', ' (for OCS Desktop)')}</label>
+   <div class="url-box">
+    <textarea readonly rows="2" spellcheck="false" id="${e.id}-url" dir="ltr">${url}</textarea>
+    <button class="copy" data-copy="${e.id}" type="button" ${label(solo ? '复制整合版安装地址' : '复制搭档版安装地址', solo ? 'Copy Integrated URL' : 'Copy Companion URL')}>${icon('copy', 18)}${icon('check', 19)}${text('复制', 'Copy')}</button>
    </div>`;
 }
 function card(e) {
@@ -242,7 +247,7 @@ function install() {
   return `<section class="section editions" id="install"><div class="wrap tight">
   <div class="heading">
     <h2>${text('选择适合你的版本', 'Choose your edition')}</h2>
-    <p>${text('先启用篡改猴或脚本猫，再选择一种安装方式。', 'Enable Tampermonkey or ScriptCat, then choose one setup.')}</p>
+    <p>${text('使用篡改猴或脚本猫安装，或复制下方地址，在 OCS Desktop 中选择「添加网络脚本」。', 'Use Tampermonkey or ScriptCat, or paste a URL below into Add Network Script in OCS Desktop.')}</p>
   </div>
   <div class="edition-row" id="editions">${Object.values(editions).map(card).join('')}</div>
   <p class="section-note">${icon('guide', 17)}<a href="./install.html#manager" data-local>${text('还没装脚本管理器？查看完整步骤', 'Need a userscript manager? See the setup guide')}${icon('right', 14)}</a></p>
@@ -415,9 +420,12 @@ function setup(e) {
         )) +
       `<div class="setup-box"><div class="setup-title"><strong>OCS Plus ${e.name}</strong>${versionLink(e)}</div>
   ${buttons(e)}
-  <div class="url-box"><input readonly id="${e.id}-url" ${label('脚本安装地址', 'Installation URL')} value="${domain}/download/${e.pkg}.user.js"></div>
-  <div class="ed-links"><span data-source>${text('脚本安装地址', 'Install URL')}</span><a class="backup" data-backup="${e.id}" href="${e.original}">${text('GitHub 备用下载', 'GitHub download')}${icon('out', 13)}</a></div>
+  <div class="ed-links"><a class="backup" data-backup="${e.id}" href="${e.original}">${text('GitHub 备用下载', 'GitHub download')}${icon('out', 13)}</a></div>
  </div>` +
+      p(
+        '使用 OCS Desktop 时，复制上方地址，选择「添加网络脚本」，粘贴后点「确定添加」。请勿把安装地址填入题库配置。',
+        'In OCS Desktop, choose Add Network Script, paste the URL above and confirm. Keep this URL out of your question bank settings.'
+      ) +
       p(
         '如果打开后只看到代码，复制上方地址，在脚本管理器里选择「从 URL 安装」。',
         'If the link displays source code, copy the address and use Install from URL in your userscript manager.'

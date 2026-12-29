@@ -133,6 +133,18 @@
     if (box) {
       box.value = a.href;
       box.addEventListener('click', () => box.select());
+      // Older engines need explicit rows when the card wraps or a hidden guide tab opens.
+      if (!CSS.supports('field-sizing', 'content')) {
+        let width = 0;
+        new ResizeObserver(() => {
+          if (!box.clientWidth || width === box.clientWidth) return;
+          width = box.clientWidth;
+          const style = getComputedStyle(box);
+          const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+          box.rows = 2;
+          box.rows = Math.max(2, Math.ceil((box.scrollHeight - padding) / parseFloat(style.lineHeight)));
+        }).observe(box);
+      }
     }
   }
   if (isMirror) {

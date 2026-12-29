@@ -637,9 +637,6 @@ h3 {
   color: var(--text);
   flex: 1;
 }
-.download-actions {
-  gap: 10px;
-}
 .download-actions .button {
   flex: 1;
 }
@@ -650,14 +647,68 @@ h3 {
   --foot: #7753ab;
   color: #23163d;
 }
-.copy {
-  width: 49px;
-  flex: none;
-  border: 2px solid var(--rim);
-  box-shadow: 0 4px 0 var(--depth);
-  background: var(--panel);
+.url-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 21px 0 7px;
   color: var(--text);
+}
+.url-label span + span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.url-box {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 0;
+  border: 1px solid var(--rim);
+  background: var(--surface);
+}
+.url-box:focus-within {
+  border-color: var(--accent);
+}
+.url-box textarea {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: 62px;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  margin: 0;
+  padding: 11px 12px;
+  background: transparent;
+  font: 13px/20px var(--mono);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  border-radius: 0;
+}
+/* Keep the CDN path and filename on separate lines in the two-column layout. */
+.edition-card .url-box textarea {
+  max-width: calc(42.25ch + 24px);
+}
+.url-box :focus-visible {
+  outline-offset: -2px;
+}
+.copy {
+  width: 60px;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  border-left: 1px solid var(--rim);
+  background: var(--panel);
+  color: var(--link);
   position: relative;
+}
+.companion .copy,
+#guide-companion .copy {
+  color: var(--second);
 }
 .copy::after {
   content: attr(aria-label);
@@ -687,7 +738,8 @@ h3 {
   display: block;
   color: var(--second);
 }
-.copy:hover {
+.copy:is(:hover, :active) {
+  transform: none;
   background: var(--soft);
 }
 .ed-links {
@@ -1286,9 +1338,9 @@ body:has(dialog[open]) {
 }
 .setup-box .ed-links {
   margin: 12px 0 0;
+  justify-content: flex-end;
   flex-wrap: wrap;
 }
-.url-box input,
 .dialog input {
   border: 1px solid var(--line);
   font:
@@ -1301,7 +1353,6 @@ body:has(dialog[open]) {
   margin-top: 13px;
   text-overflow: ellipsis;
 }
-.url-box input:focus,
 .dialog input:focus {
   text-overflow: clip;
 }
