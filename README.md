@@ -22,25 +22,33 @@
   <a href="https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js"><img src="docs/assets/button-companion.svg" width="328" alt="搭档版加速下载 · 配合官方 OCS 使用"></a>
 </p>
 
-**[整合版](https://ocs.brokenstar.cn.eu.org/download/ocs.user.js)** · [使用指南](docs/usage.md) · [GitHub 备用](https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js)　停用官方 OCS 和搭档版。
+**手动安装**　点地址栏右上角的复制按钮，粘贴到脚本管理器的「从网址安装」。请勿填入题库配置。
 
-**[搭档版](https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js)** · [接入指南](docs/companion.md#安装与接入) · [GitHub 备用](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)　保留官方 OCS，停用整合版。
-
-<details>
-<summary>复制加速下载地址，手动安装</summary>
-
-如果点击下载后没有弹出安装窗口，请复制对应地址，粘贴到脚本管理器的「从网址安装」。这两个地址只用于安装脚本，请勿填入题库配置。
-
-整合版
+**[整合版安装地址](https://ocs.brokenstar.cn.eu.org/download/ocs.user.js)** · [指南](docs/usage.md) · [备用下载](https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js)　停用官方 OCS 和搭档版。
 
 ```text
 https://ocs.brokenstar.cn.eu.org/download/ocs.user.js
 ```
 
-搭档版
+**[搭档版安装地址](https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js)** · [接入](docs/companion.md#安装与接入) · [备用下载](https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js)　保留官方 OCS，停用整合版。
 
 ```text
 https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js
+```
+
+<details>
+<summary>复制 GitHub 备用安装地址</summary>
+
+整合版
+
+```text
+https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js
+```
+
+搭档版
+
+```text
+https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js
 ```
 
 </details>
