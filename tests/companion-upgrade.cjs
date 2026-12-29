@@ -6,6 +6,7 @@ const path = require('node:path');
 // Use real generated configurations across navigations. Never store pairing data in the repo or logs.
 module.exports = async ({
 	dir,
+	officialVersion,
 	browser,
 	origin,
 	mockKey,
@@ -17,6 +18,11 @@ module.exports = async ({
 	const oldOCS = loadOfficial(path.join(dir, 'ocs-5.10.7.user.js'));
 	assert.equal(oldOCS.version, '5.10.7');
 	const previous = readFileSync(path.join(dir, 'ocs-plus-companion-0.2.1.user.js'), 'utf8');
+	const stable = readFileSync(path.join(dir, 'ocs-plus-companion-0.2.3.user.js'), 'utf8');
+	assert.equal(
+		createHash('sha256').update(stable).digest('hex'),
+		'259f929e6565105bc49d4321cc1ca49a5c23f81772ef309284c3f341b85ce007'
+	);
 	assert.equal(
 		createHash('sha256').update(previous).digest('hex'),
 		'5a3e08ff527f4fbc806f314f5fd71a0f65e1c638b30ca89184baa7a5c80563c1'
@@ -25,9 +31,14 @@ module.exports = async ({
 	context.setDefaultTimeout(8000);
 	const url = origin + '/upgrade';
 	const errors = [];
+	let strict = false;
 	await context.route('**/*', (route) =>
 		route.request().url() === url
-			? route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>OCS</title><main></main>' })
+			? route.fulfill({
+					contentType: 'text/html',
+					headers: strict ? { 'Content-Security-Policy': "connect-src 'self'" } : {},
+					body: '<!doctype html><title>OCS</title><main></main>'
+			  })
 			: route.abort()
 	);
 	async function load(ocs, addon) {
@@ -112,8 +123,52 @@ module.exports = async ({
 		await host.locator('.history-row').filter({ hasText: '升级前' }).waitFor();
 		assert.deepEqual(errors, []);
 		console.log(
-			'Upgraded Companion 0.2.1 and OCS 5.10.7 to OCS 5.11.0. Re-import kept the pairing, model and history.'
+			'Upgraded Companion 0.2.1 and OCS 5.10.7 to OCS ' +
+				officialVersion +
+				'. Re-import kept the pairing, model and history.'
 		);
+		await page.close();
+
+		// Reproduce the reported empty history with the actual configuration saved by 0.2.3.
+		const released = await load(undefined, stable);
+		const oldEntry = await released.configuration();
+		assert.ok(pairing(oldEntry) === pairing(nextConfig));
+		await importConfig(released.page, oldEntry);
+		assert.deepEqual(await released.ask('旧配置普通页'), ['B']);
+		await released.page.close();
+		strict = true;
+		const upgraded = await load();
+		const failure = await upgraded.page.evaluate(async () => {
+			let count = 0;
+			document.addEventListener('ocs-plus-companion:1:request', () => count++);
+			const banks = OCS.CommonProject.scripts.settings.cfg.answererWrappers;
+			const [info] = await OCS.defaultAnswerWrapperHandler(banks, {
+				title: '旧配置受限页',
+				type: 'single',
+				options: '甲\n乙'
+			});
+			return { count, error: info.error };
+		});
+		assert.equal(failure.count, 0);
+		assert.match(failure.error, /Failed to fetch/);
+		const hint = upgraded.host.getByText(/原版报 Failed to fetch/);
+		await hint.click();
+		await upgraded.host.getByText(/无需重置配对或更换模型/).waitFor();
+		const replacement = await upgraded.configuration();
+		assert.ok(replacement !== oldEntry && pairing(replacement) === pairing(oldEntry));
+		await importConfig(upgraded.page, replacement);
+		await upgraded.page.reload();
+		await upgraded.button('打开 OCS Plus 搭档').click();
+		assert.deepEqual(await upgraded.ask('新配置受限页'), ['B']);
+		await upgraded.host.getByText('本页收题', { exact: true }).waitFor();
+		await hint.waitFor({ state: 'detached' });
+		await upgraded.button('记录').click();
+		const rows = upgraded.host.locator('.history-row');
+		await rows.filter({ hasText: '旧配置普通页' }).waitFor();
+		await rows.filter({ hasText: '新配置受限页' }).waitFor();
+		assert.equal(await rows.filter({ hasText: '旧配置受限页' }).count(), 0);
+		assert.deepEqual(errors, []);
+		console.log('Reproduced Failed to fetch with 0.2.3 data URLs. Re-import restored delivery with the same CSP.');
 	} finally {
 		await context.close();
 	}

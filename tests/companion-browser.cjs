@@ -10,7 +10,9 @@ const officialVersions = {
 	'50e53d3474d6cc96f68ac0413eeee1f2fb7b49b468c352ab8a5d7f234f63ace3': '5.7.1',
 	'157759a651b3d44a1efbad9fb0a1b2a4cda0385e35bbc0a78f28b64a294afccd': '5.8.0',
 	c39f573474ab611a30758e3b5742e2ac4273795a33ffba433d6dfe3c74c7beab: '5.10.7',
-	c2698b9e947606f7d377c8b26c818f828712a560a9dbb8251fda14476c956d5d: '5.11.0'
+	c2698b9e947606f7d377c8b26c818f828712a560a9dbb8251fda14476c956d5d: '5.11.0',
+	fef0973b4b756564a148a52e6d147f782744374ed118a86316d5ea61e56e5392: '5.11.1',
+	'08304c9a543e0c0c3305a9b538cbb039a1945cfa164d255179e7b3cf0887f7da': '5.11.2'
 };
 function loadOfficial(file) {
 	const script = readFileSync(file, 'utf8');
@@ -98,6 +100,14 @@ function fakeManager(namespace, metadata, officialVersion) {
 	globalThis.updateRequests = [];
 	globalThis.GM_xmlhttpRequest = (request) => {
 		const url = new URL(request.url);
+		if (
+			namespace === 'original-ocs' &&
+			location.hostname === 'fixture.zhihuishu.com' &&
+			url.href === 'http://localhost:15319/get-actions-key'
+		) {
+			const timer = setTimeout(() => request.onload({ status: 200, responseText: 'desktop-fixture' }), 0);
+			return { abort: () => clearTimeout(timer) };
+		}
 		if (namespace === 'plus-companion' && url.href === metadata.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1]) {
 			updateRequests.push({
 				url: request.url,
@@ -293,7 +303,7 @@ async function importConfig(page, config, version = officialVersion) {
 	await page.locator('textarea[placeholder*="题库配置"]').fill(config);
 	await page.getByRole('button', { name: '保存配置', exact: true }).click();
 	await page.getByRole('button', { name: '我了解风险，仍然使用' }).click();
-	if (version === '5.11.0') await page.getByText('点击刷新页面', { exact: true }).waitFor();
+	if (version.startsWith('5.11.')) await page.getByText('点击刷新页面', { exact: true }).waitFor();
 	else await page.getByRole('button', { name: '稍后刷新' }).click();
 	await page.getByRole('button', { name: '关闭', exact: true }).click();
 	assert.equal(
@@ -314,9 +324,10 @@ async function run() {
 	if (screenshots) mkdirSync(screenshots, { recursive: true });
 	try {
 		if (process.env.OCS_MIGRATION_DIR) {
-			assert.equal(officialVersion, '5.11.0', 'Upgrade checks require the official OCS 5.11.0 userscript.');
+			assert.match(officialVersion, /^5\.11\./, 'Upgrade checks require an official OCS 5.11 userscript.');
 			await require('./companion-upgrade.cjs')({
 				dir: process.env.OCS_MIGRATION_DIR,
+				officialVersion,
 				browser,
 				origin,
 				mockKey,
@@ -447,6 +458,7 @@ async function run() {
 			}.toString()})(${JSON.stringify(question)}, ${JSON.stringify(options)})`;
 		const question = (title, more = {}) => ({ title, options: '青色\n蓝色\n紫色', type: 'single', ...more });
 		await page.evaluate(() => {
+			globalThis.normalRace = Promise.race;
 			globalThis.normalUrlString = URL.prototype.toString;
 			globalThis.normalResponseJson = Response.prototype.json;
 			globalThis.normalResponseBody = Object.getOwnPropertyDescriptor(Response.prototype, 'body').get;
@@ -480,6 +492,7 @@ async function run() {
 		assert.equal(
 			await page.evaluate(
 				() =>
+					normalRace === Promise.race &&
 					normalUrlString === URL.prototype.toString &&
 					normalResponseJson === Response.prototype.json &&
 					normalResponseBody === Object.getOwnPropertyDescriptor(Response.prototype, 'body').get
@@ -489,16 +502,39 @@ async function run() {
 		assert.deepEqual(await fromOriginal('window.fetch("/ordinary").then(response => response.json())'), {
 			ordinary: true
 		});
+		const mixed = await page.evaluate(async (query) => {
+			const native = {
+				name: '普通题库',
+				url: location.origin + '/ordinary',
+				method: 'post',
+				handler: 'return response => response.ordinary ? [["普通题目", "A"]] : []'
+			};
+			const wrappers = OCS.CommonProject.scripts.settings.cfg.answererWrappers;
+			const race = Promise.race;
+			const infos = await OCS.defaultAnswerWrapperHandler([...wrappers, native], query);
+			return {
+				restored: Promise.race === race,
+				answers: Object.fromEntries(infos.map((entry) => [entry.name, entry.results[0]?.answer]))
+			};
+		}, question('并发的普通题库和搭档'));
+		assert.deepEqual(mixed, { restored: true, answers: { 'OCS Plus 搭档': 'B', 普通题库: 'A' } });
+		assert.equal(await fromOriginal('bridgeRequests'), 3);
+		assert.equal(requests.filter((url) => url === origin + '/ordinary').length, 2);
 		assert.equal(requests.filter((url) => url.includes('localhost:0')).length, 0);
-		if (officialVersion === '5.11.0') {
-			// OCS must still cap the whole UTF-8 response, including the question title.
+		if (officialVersion.startsWith('5.11.')) {
+			// The local bridge must cap the whole UTF-8 response, including the question title.
 			const sizeError = await page.evaluate(async () => {
 				const wrappers = OCS.CommonProject.scripts.settings.cfg.answererWrappers;
 				const [info] = await OCS.defaultAnswerWrapperHandler(wrappers, { title: '题'.repeat(334000) });
 				return info.error;
 			});
 			assert.match(sizeError, /响应内容超过大小限制/);
-			console.log('Official OCS rejected an oversized UTF-8 reply from the companion.');
+			console.log('The companion preserved the OCS 5.11 UTF-8 response limit.');
+			await require('./companion-zhs-work.cjs')({
+				browser,
+				storageState: await page.context().storageState(),
+				installUserscripts
+			});
 		}
 		console.log(
 			'Concurrent requests match the correct native controls, forged reply rejected, regular fetch untouched.'
