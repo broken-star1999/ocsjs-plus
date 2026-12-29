@@ -1,7 +1,8 @@
-// Design source for GitHub Pages and the Cloudflare mirror. No bundler or runtime framework.
+// Design source for the Cloudflare site and GitHub Pages mirror. No bundler or runtime framework.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (name) => readFileSync(path.join(root, name), 'utf8').replaceAll('\r\n', '\n');
@@ -78,10 +79,10 @@ function head(page, title, english, desc, alternate) {
 <meta property="og:image:alt" content="OCS Plus 自习室与多模型投票演示">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-<script src="./theme.js?v=studio1"></script>
-<link rel="stylesheet" href="./style.css?v=studio1">
-${page === 'home' ? '<script defer src="./landscape.js?v=studio1"></script>' : ''}
-<script defer src="./app.js?v=studio1"></script>
+<script src="./theme.js"></script>
+<link rel="stylesheet" href="./style.css">
+${page === 'home' ? '<script defer src="./landscape.js"></script>' : ''}
+<script defer src="./app.js"></script>
 </head>
 <body data-page="${page}">
 <a class="skip" href="#main">${text('跳到主要内容', 'Skip to content')}</a>`;
@@ -325,10 +326,16 @@ const questions = [
     'When OCS sees the question but Companion shows no record, update Companion and re-import the configuration. OCS retains the old connector until you replace it. If the title is missing, check the OCS Desktop connection.',
   ],
   [
-    '题目和图片会发到哪里？需要付费吗？',
-    'Where do questions go? Does it cost money?',
-    '脚本开源，网站演示只在本机运行。实际使用时，题干、选项和选中的图片会发送到你配置的题库或模型服务，相关服务可能收费。请勿把密钥或本机配对配置发给别人。',
-    'The scripts are open source. This demo runs locally. In real use, questions, options and selected images go to your configured providers. They may charge fees. Keep API keys and pairing data private.',
+    '脚本猫为什么显示「付费脚本」？',
+    'Why does ScriptCat show a payment label?',
+    'OCS Plus 开源，官网下载安装和投票演示免费。两版脚本都声明了可能涉及付费服务，因此脚本猫会显示这个标签。你配置的第三方题库或 AI 服务可能按请求或用量收费，多模型投票会增加调用次数。',
+    'OCS Plus is open source. Downloads and this demo are free. ScriptCat displays the label because both scripts declare that external services may charge fees. Your question bank or AI provider may bill for usage. Voting can make several requests per question.',
+  ],
+  [
+    '题目和图片会发到哪里？',
+    'Where do my questions and images go?',
+    '官网演示只在本机运行。实际使用脚本时，题干、选项和选中的图片由浏览器发给你配置的题库或模型服务。官网的下载服务不接收这些内容。请勿把密钥或本机配对配置发给别人。',
+    'The demo runs locally. When using the scripts, your browser sends questions, options and any selected images to your configured providers. The download service does not receive them. Keep API keys and pairing data private.',
   ],
   [
     '一致率越高，答案就越准确吗？',
@@ -414,6 +421,10 @@ function setup(e) {
       p(
         '如果打开后只看到代码，复制上方地址，在脚本管理器里选择「从 URL 安装」。',
         'If the link displays source code, copy the address and use Install from URL in your userscript manager.'
+      ) +
+      p(
+        '脚本猫可能显示「付费脚本」。下载安装免费，自己配置的题库或模型服务可能收费。',
+        'ScriptCat may show a payment label. Installation is free. Your question bank or AI provider may charge for usage.'
       )
   );
   const config = alt
@@ -517,7 +528,14 @@ for (const [name, page] of Object.entries({
   'install.html': installGuide(),
   '404.html': missing,
 })) {
-  const data = page.trim() + '\n';
+  const data =
+    page
+      .trim()
+      .replace(
+        /((?:src|href)="\.\/)(theme\.js|style\.css|landscape\.js|app\.js|assets\/favicon\.svg)"/g,
+        (_, start, file) =>
+          start + file + '?v=' + createHash('sha256').update(read(file)).digest('hex').slice(0, 12) + '"'
+      ) + '\n';
   if (process.argv.includes('--check')) {
     if (read(name) !== data) throw new Error('Rebuild ' + name + ' with node source/build.mjs');
   } else writeFileSync(path.join(root, name), data);

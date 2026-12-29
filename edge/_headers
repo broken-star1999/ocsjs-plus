@@ -1,0 +1,16 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+
+/theme.js
+  Cache-Control: public, max-age=86400
+/style.css
+  Cache-Control: public, max-age=86400
+/landscape.js
+  Cache-Control: public, max-age=86400
+/app.js
+  Cache-Control: public, max-age=86400
+/assets/favicon.svg
+  Cache-Control: public, max-age=86400
+/assets/study.png
+  Cache-Control: public, max-age=3600

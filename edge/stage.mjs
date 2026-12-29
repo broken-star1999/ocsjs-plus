@@ -16,10 +16,11 @@ const paths = [
   'landscape.js',
   'assets/favicon.svg',
   'assets/study.png',
+  'edge/_headers',
 ];
 
 for (const name of paths) {
-  const dest = path.join(target, name);
+  const dest = path.join(target, name === 'edge/_headers' ? '_headers' : name);
   mkdirSync(path.dirname(dest), { recursive: true });
   let data = readFileSync(path.join(root, name));
   if (name === '404.html') {
@@ -32,6 +33,7 @@ for (const name of paths) {
 for (const entry of readdirSync(target, { recursive: true, withFileTypes: true })) {
   const relative = path.relative(target, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/');
   if (entry.isDirectory() && relative === 'assets') continue;
-  if (!entry.isFile() || !paths.includes(relative)) throw Error('Unexpected staging entry ' + relative);
+  if (!entry.isFile() || !paths.includes(relative === '_headers' ? 'edge/_headers' : relative))
+    throw Error('Unexpected staging entry ' + relative);
 }
-console.log('Staged ' + paths.length + ' site assets.');
+console.log('Staged ' + paths.length + ' site files.');
