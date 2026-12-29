@@ -1,8 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="250" height="90" viewBox="0 0 250 90" role="img" aria-labelledby="title">
-  <title id="title">安装搭档版</title>
-  <rect x="1" y="1" width="248" height="88" rx="14" fill="#c4b5fa" stroke="#a18bde" stroke-width="2"/>
-  <g fill="none" stroke="#302644" stroke-width="3.5" transform="translate(46 45) rotate(-29)">
-    <rect x="-18" y="-8" width="23" height="16" rx="8"/><rect x="-5" y="-8" width="23" height="16" rx="8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="96" viewBox="-4 0 328 96" role="img" aria-labelledby="title desc">
+  <title id="title">搭档版加速下载</title>
+  <desc id="desc">配合官方 OCS 使用</desc>
+  <g shape-rendering="crispEdges">
+    <path fill="#553e84" d="M12 4h296v4h6v6h4v68h-4v6h-6v4H12v-4H6v-6H2V14h4V8h6Z"/>
+    <path fill="#906dcc" d="M14 7h292v4h5v5h4v64h-4v5h-5v4H14v-4H9v-5H5V16h4v-5h5Z"/>
+    <path fill="#c9b4ff" d="M14 7h292v4h5v5h4v58h-4v5h-5v4H14v-4H9v-5H5V16h4v-5h5Z"/>
+    <path fill="#eee0ff" d="M14 7h292v4H14zM9 11h5v5H9zm-4 5h4v54H5zM306 11h5v5h-5z"/>
+    <g transform="translate(24 23) scale(2)">
+      <path fill="#7059a8" d="M6 7h15v10h-2v3h-2v-2h-2v-1H6z"/>
+      <path fill="#b795fb" d="M7 6h13v9H7z"/><path fill="#6b52a4" d="M1 5h1V4h13v1h1v9H8v2H6v2H4v-4H1z"/>
+      <path fill="#d4bdff" d="M1 4h1V3h13v1h1v8H6v1H4v-1H1z"/>
+      <path fill="#f6eaff" d="M2 3h13v1H2z"/><path fill="#503368" d="M4 6h2v3H4zM11 6h2v3h-2zM7 9h3v1H7z"/>
+      <path fill="#ffcb73" d="M19 0h1v2h2v1h-2v2h-1V3h-2V2h2z"/>
+    </g>
+    <path fill="#2e2052" d="M278 31h6v12h6v3h-3v3h-3v3h-6v-3h-3v-3h-3v-3h6zM268 52h4v4h18v-4h4v8h-26z"/>
   </g>
-  <text x="78" y="55" fill="#302644" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="27" font-weight="700">安装搭档版</text>
+  <g fill="#2e2052" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+    <text x="82" y="44" font-size="22" font-weight="700">搭档版加速下载</text>
+    <text x="83" y="66" font-size="14">配合官方 OCS 使用</text>
+  </g>
 </svg>

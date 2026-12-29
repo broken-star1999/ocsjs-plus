@@ -1,8 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="250" height="90" viewBox="0 0 250 90" role="img" aria-labelledby="title">
-  <title id="title">安装整合版</title>
-  <rect x="1" y="1" width="248" height="88" rx="14" fill="#71e5c8" stroke="#40b69c" stroke-width="2"/>
-  <g fill="none" stroke="#102f2c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M46 29v23m-9-9 9 9 9-9M31 54v7h30v-7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="328" height="96" viewBox="-4 0 328 96" role="img" aria-labelledby="title desc">
+  <title id="title">整合版加速下载</title>
+  <desc id="desc">只需安装一个脚本</desc>
+  <g shape-rendering="crispEdges">
+    <path fill="#783f43" d="M12 4h296v4h6v6h4v68h-4v6h-6v4H12v-4H6v-6H2V14h4V8h6Z"/>
+    <path fill="#cb704f" d="M14 7h292v4h5v5h4v64h-4v5h-5v4H14v-4H9v-5H5V16h4v-5h5Z"/>
+    <path fill="#ffbf73" d="M14 7h292v4h5v5h4v58h-4v5h-5v4H14v-4H9v-5H5V16h4v-5h5Z"/>
+    <path fill="#ffe29a" d="M14 7h292v4H14zM9 11h5v5H9zm-4 5h4v54H5zM306 11h5v5h-5z"/>
+    <g transform="translate(24 23) scale(2)">
+      <path fill="#b06053" d="M2 5h18v14H2z"/><path fill="#f39750" d="M1 4h18v13H1z"/>
+      <path fill="#ffcf76" d="M2 3h16v2H2zM1 5h18v2H1z"/><path fill="#fff1be" d="M3 4h1v1H3zM5 4h1v1H5z"/>
+      <path fill="#633553" d="M2 7h16v9H2z"/><path fill="#463154" d="M2 7h16v1H2z"/>
+      <path fill="#fff2be" d="M9 9h2v2h2v2h-2v2H9v-2H7v-2h2z"/>
+      <path fill="#ffce74" d="M19 0h1v2h2v1h-2v2h-1V3h-2V2h2z"/>
+    </g>
+    <path fill="#3b2036" d="M278 31h6v12h6v3h-3v3h-3v3h-6v-3h-3v-3h-3v-3h6zM268 52h4v4h18v-4h4v8h-26z"/>
   </g>
-  <text x="78" y="55" fill="#102f2c" font-family="'Microsoft YaHei','PingFang SC',sans-serif" font-size="27" font-weight="700">安装整合版</text>
+  <g fill="#3b2036" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+    <text x="82" y="44" font-size="22" font-weight="700">整合版加速下载</text>
+    <text x="83" y="66" font-size="14">只需安装一个脚本</text>
+  </g>
 </svg>
