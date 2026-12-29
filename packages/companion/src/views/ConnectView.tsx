@@ -152,7 +152,7 @@ export function ConnectView({
 				<h2>{title}</h2>
 				<p>
 					{legacy
-						? '使用 OCS 5.11.0 时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。'
+						? '使用 OCS 5.11 系列时，请重新复制配置，替换原版题库中的旧搭档条目，保存后从原版试查一道题。模型和密钥会保留。'
 						: received
 						? `${here ? '本页最近收题' : '上次收题'} ${timeFormat.format(received)}${
 								here ? '。' : '，本页尚未收到请求。'
@@ -207,7 +207,7 @@ export function ConnectView({
 						{showConfig ? '收起配置' : '查看配置'}
 					</button>
 				</div>
-				<p class="import-hint">已有题库请保留原文，用 ### 追加。升级时只替换旧搭档条目。</p>
+				<p class="import-hint">原版会保留导入时的代码。升级配置时只替换旧搭档条目，有多个题库可在下方合并。</p>
 				<button
 					type="button"
 					class="hero-link"
@@ -303,6 +303,17 @@ export function ConnectView({
 					</Field>
 				)}
 			</section>
+
+			{paired && settings.enabled && !connected && (
+				<details class="card help">
+					<summary>原版报 Failed to fetch，搭档没有记录？</summary>
+					<p class="muted">
+						如果报错出现在「OCS Plus 搭档」下，可能是页面限制了旧配置的本地请求。请重新复制上方配置，在原版「通用 →
+						全局设置 → 题库配置」中替换旧搭档条目。无需重置配对或更换模型。
+					</p>
+					<p class="muted">保存后在空闲的课程页刷新，从原版「在线搜题」试查，确认出现「本页收题」。</p>
+				</details>
+			)}
 
 			<p class="muted">
 				原版 OCS 5.11.0 新安装时，部分章节测试完成 80% 就会自动提交。完成比例不代表正确率。开始前请核对原版「全局设置 →

@@ -246,6 +246,21 @@ export function createJobs() {
 			retry,
 			...(question.expected_image_count ? { imagePage: pageId(), imageRetryUntil: images.keep(id, question) } : {})
 		};
+		// OCS gxkWorkAndExam uses this exact placeholder when Desktop has no questionDto.name.
+		// Keep a diagnostic record, but never look up, retry or fill a fabricated question.
+		if (
+			via === 'ocs' &&
+			question.title === '题目读取失败' &&
+			/(^|\.)zhihuishu\.com$/i.test(location.hostname) &&
+			location.pathname === '/stuExamWeb.html' &&
+			/^#\/webExamList\/(dohomework|doexamination)(?:[/?&]|$)/.test(location.hash)
+		) {
+			record.status = 'error';
+			record.message = '原版 OCS 未读到智慧树题干，已跳过查询。请检查 OCS Desktop 与课程页的连接。';
+			delete record.retry;
+			save(record, true);
+			return { error: record.message };
+		}
 		function deliver(handoff: string): BridgeResult {
 			// Keep the native fill envelope out of history and the copy-answer button.
 			record.answer =

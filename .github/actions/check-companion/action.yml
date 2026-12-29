@@ -9,27 +9,29 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        for version in 5.8.0 5.10.7 5.11.0; do
+        for version in 5.8.0 5.10.7 5.11.0 5.11.2; do
           curl --fail --silent --show-error --location --retry 3 \
             "https://github.com/ocsjs/ocsjs/releases/download/$version/ocs.user.js" \
             -o "$RUNNER_TEMP/ocs-$version.user.js"
         done
-        curl --fail --silent --show-error --location --retry 3 \
-          https://github.com/broken-star1999/ocsjs-plus/releases/download/companion-v0.2.1/ocs-plus-companion.user.js \
-          -o "$RUNNER_TEMP/ocs-plus-companion-0.2.1.user.js"
-    - name: Test OCS 5.11.0 and upgrade from Companion 0.2.1
+        for version in 0.2.1 0.2.3; do
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/broken-star1999/ocsjs-plus/releases/download/companion-v$version/ocs-plus-companion.user.js" \
+            -o "$RUNNER_TEMP/ocs-plus-companion-$version.user.js"
+        done
+    - name: Test OCS 5.11.2, Desktop fixtures and upgrades from Companion 0.2.1 and 0.2.3
       shell: bash
       run: |
         export OCS_TEST_CHROME="$(command -v google-chrome)"
-        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.11.0.user.js"
+        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.11.2.user.js"
         export OCS_MIGRATION_DIR="$RUNNER_TEMP"
         npm run test:companion
-    - name: Check older OCS JSON readers (5.10.7 and 5.8.0)
+    - name: Check earlier OCS releases (5.11.0, 5.10.7 and 5.8.0)
       shell: bash
       run: |
         set -euo pipefail
         export OCS_TEST_CHROME="$(command -v google-chrome)"
-        for version in 5.10.7 5.8.0; do
+        for version in 5.11.0 5.10.7 5.8.0; do
           echo "Testing official OCS $version"
           OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-$version.user.js" node tests/companion-browser.cjs
         done

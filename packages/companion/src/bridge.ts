@@ -1,7 +1,7 @@
 /* global GM_getValue */
 import type { AIQuestion } from '../../core/src/core/answer-wrapper/ai';
 
-// A reserved local address and a Fetch-blocked port make a failed interception non-routable.
+// The official parser requires a URL. Keep the placeholder non-routable.
 const address = 'https://localhost:0/.well-known/ocs-plus-companion/v1/answer';
 const channel = 'ocs-plus-companion:1';
 const maxWaitMs = 180_000;
@@ -11,7 +11,7 @@ export interface BridgeRequest {
 	id: string;
 	deadline: number;
 	question: Question;
-	/** Omitted by configurations generated before 0.2.2. */
+	/** Compatibility with OCS 5.11. Omitted by configurations generated before 0.2.2. */
 	supportsStream?: boolean;
 }
 export interface BridgeResult {
@@ -65,7 +65,7 @@ function localTransport(secret: string, prefix: string) {
 }
 
 /** This function is copied verbatim into the official OCS data handler. Keep it self-contained. */
-function makeField(secret: string, url: string, prefix: string, timeout: number, transport: typeof localTransport) {
+function makeField(secret: string, prefix: string, timeout: number, transport: typeof localTransport) {
 	return (env: Question) => {
 		if (!crypto.subtle) throw new Error('OCS Plus 搭档需要在 HTTPS 页面中运行。');
 		const id = crypto.randomUUID();
@@ -82,120 +82,66 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 					: timeout / 1000)
 		);
 		const expires = Date.now() + (Number.isFinite(seconds) ? Math.min(180, Math.max(10, seconds)) * 1000 : timeout);
-		const localUrl = 'data:application/json,%22ocs-plus-' + id + '%22';
-
-		// Userscript managers can bind a separate fetch function. Match the local response instead.
-		const response = Response.prototype;
-		const registry = Symbol.for(prefix + ':responses');
-		type Routes = {
-			previous: Response['json'];
-			read: Response['json'];
-			waiting: Map<string, () => Promise<unknown>>;
-			stream?: { descriptor: PropertyDescriptor; get: () => Response['body']; urls: Set<string> };
+		// OCS 5.7–5.11 synchronously evaluates Promise.race([request(...), timeout])
+		// after the field handler. Its request serializes the POST body inside a
+		// Promise executor, before calling the userscript manager's bound fetch.
+		// Stop only our own serialization and recover that exact rejection locally.
+		// This needs no data: fetch, including on pages with connect-src 'self'.
+		type Route = {
+			users: number;
+			release: () => void;
+			recover?: (reason: unknown) => Promise<unknown>;
 		};
-		const installed = Object.getOwnPropertyDescriptor(response, registry)?.value as Routes | undefined;
-		let routes: Routes;
-		if (installed && response.json === installed.read) {
-			routes = installed;
-		} else {
-			const previous = response.json;
-			const waiting = new Map<string, () => Promise<unknown>>();
-			function read(this: Response) {
-				const pending = waiting.get(this.url);
-				return pending ? pending() : previous.call(this);
-			}
-			routes = { previous, read, waiting };
-			Object.defineProperty(response, registry, { value: routes, configurable: true });
-			response.json = read;
-		}
-		// OCS 5.11 reads response.body instead of calling json(). Supply UTF-8 bytes for
-		// our one-use local response only. OCS still counts bytes and parses the JSON.
-		// Older saved configurations share the json registry but do not own a body hook.
-		if (!routes.stream && typeof ReadableStream === 'function') {
-			const descriptor = Object.getOwnPropertyDescriptor(response, 'body');
-			const previous = descriptor?.get;
-			if (descriptor?.configurable && previous) {
-				const urls = new Set<string>();
-				function get(this: Response) {
-					const pending = urls.has(this.url) && routes.waiting.get(this.url);
-					if (!pending) return previous!.call(this);
-					const stream = new ReadableStream<Uint8Array>({
-						async start(controller) {
-							const result = await pending();
-							controller.enqueue(new TextEncoder().encode(JSON.stringify(result)));
-							controller.close();
-						}
-					});
-					// Multiple reads of body must expose the same stream after the lease ends.
-					if (Object.isExtensible(this)) Object.defineProperty(this, 'body', { configurable: true, value: stream });
-					return stream;
+		function reserve(): Route {
+			const key = Symbol.for(prefix + ':race');
+			const previous = Promise.race;
+			const installed = Object.getOwnPropertyDescriptor(previous, key)?.value as Route | undefined;
+			if (installed) return installed;
+			const route: Route = {
+				users: 0,
+				release() {
+					if (--route.users === 0 && Promise.race === race) Promise.race = previous;
 				}
-				Object.defineProperty(response, 'body', { ...descriptor, get });
-				routes.stream = { descriptor, get, urls };
+			};
+			function race(this: PromiseConstructor, values: Iterable<unknown>) {
+				const recover = route.recover;
+				if (!recover || !Array.isArray(values) || values.length !== 2 || !(values[0] instanceof Promise))
+					return Reflect.apply(previous, this, arguments);
+				delete route.recover;
+				// Preserve OCS's own timeout and pass through every unrelated rejection.
+				return previous.call(this, [values[0].catch(recover), values[1]]);
 			}
+			Object.defineProperty(race, key, { value: route });
+			if (!Reflect.set(Promise, 'race', race) || Promise.race !== race)
+				throw new Error('搭档无法建立本地连接。请更新脚本管理器和搭档题库配置。');
+			return route;
 		}
-		const stream = routes.stream;
-		stream?.urls.add(localUrl);
-		const release = () => {
-			clearTimeout(lease);
-			if (!routes.waiting.delete(localUrl)) return;
-			if (stream && stream.urls.delete(localUrl) && !stream.urls.size) {
-				if (Object.getOwnPropertyDescriptor(response, 'body')?.get === stream.get)
-					Object.defineProperty(response, 'body', stream.descriptor);
-				delete routes.stream;
-			}
-			if (routes.waiting.size) return;
-			if (response.json === routes.read) response.json = routes.previous;
-			if (Object.getOwnPropertyDescriptor(response, registry)?.value === routes)
-				Reflect.deleteProperty(response, registry);
-		};
-		const lease = setTimeout(release, 10_000);
-		routes.waiting.set(localUrl, () => {
-			release();
-			return askCompanion();
-		});
-
-		const urlPrototype = URL.prototype;
-		const urlRegistry = Symbol.for(prefix + ':urls');
-		type URLLease = { url: string; localUrl: string; release: () => void };
-		type URLRoutes = { previous: URL['toString']; stringify: URL['toString']; pending: URLLease[] };
-		let urlRoutes = Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value as URLRoutes | undefined;
-		if (!urlRoutes || urlPrototype.toString !== urlRoutes.stringify) {
-			const previous = urlPrototype.toString;
-			const pending: URLLease[] = [];
-			function stringify(this: URL) {
-				const value = previous.call(this);
-				// OCS stringifies the request URL immediately after invoking its field handler.
-				for (let i = pending.length - 1; i >= 0; i--) {
-					const lease = pending[i];
-					if (lease.url === value) {
-						lease.release();
-						return lease.localUrl;
-					}
-				}
-				return value;
-			}
-			urlRoutes = { previous, stringify, pending };
-			Object.defineProperty(urlPrototype, urlRegistry, { value: urlRoutes, configurable: true });
-			urlPrototype.toString = stringify;
+		const route = reserve();
+		route.users++;
+		let active = true;
+		function release() {
+			if (!active) return;
+			active = false;
+			route.release();
 		}
-		const { pending, previous, stringify } = urlRoutes;
-		const urlLease: URLLease = { url, localUrl, release: releaseURL };
-		function releaseURL() {
-			const index = pending.indexOf(urlLease);
-			if (index === -1) return;
-			pending.splice(index, 1);
-			if (pending.length) return;
-			if (urlPrototype.toString === stringify) urlPrototype.toString = previous;
-			if (Object.getOwnPropertyDescriptor(urlPrototype, urlRegistry)?.value === urlRoutes)
-				Reflect.deleteProperty(urlPrototype, urlRegistry);
-		}
-		pending.push(urlLease);
-		queueMicrotask(() => {
-			// A discarded field cannot produce a response. Drop both hooks immediately.
-			if (pending.includes(urlLease)) {
-				releaseURL();
+		queueMicrotask(release); // A discarded field must not leave a hook installed.
+		// History can also be handed to structuredClone. Keep the hook non-enumerable.
+		return Object.defineProperty({}, 'toJSON', {
+			value(key: string) {
+				// OCS may serialize its search history again. Never resend a question.
+				if (!active || key !== 'bridge') return 'local';
+				// The callee was already captured. Restore it before any async work starts.
 				release();
+				const marker = new Error('搭档未收到题目。请检查官方 OCS 版本并重新导入搭档题库配置。');
+				route.recover = async (reason) => {
+					if (reason !== marker) throw reason;
+					const result = await askCompanion();
+					// Match the official 5.11 wrapper's limit on the complete JSON response.
+					if (new TextEncoder().encode(JSON.stringify(result)).byteLength > 1_000_000)
+						throw new Error('响应内容超过大小限制');
+					return result;
+				};
+				throw marker;
 			}
 		});
 
@@ -255,11 +201,9 @@ function makeField(secret: string, url: string, prefix: string, timeout: number,
 					resolve({ title, ...reply.result });
 				}
 				document.addEventListener(eventName, onReply);
-				wire.send('request', { id, deadline: expires - 1500, question, supportsStream: Boolean(stream) }).catch(fail);
+				wire.send('request', { id, deadline: expires - 1500, question, supportsStream: true }).catch(fail);
 			});
 		}
-		// The official request carries this constant only, even if a future version changes its transport.
-		return 'local';
 	};
 }
 
@@ -268,13 +212,7 @@ export function createOCSConfig(secret: string, fallbackSeconds: number): string
 		Number.isInteger(fallbackSeconds) && fallbackSeconds >= 10 && fallbackSeconds <= 180
 			? fallbackSeconds * 1000
 			: 120_000;
-	const parameters = [
-		JSON.stringify(secret),
-		JSON.stringify(address),
-		JSON.stringify(channel),
-		timeout,
-		localTransport.toString()
-	];
+	const parameters = [JSON.stringify(secret), JSON.stringify(channel), timeout, localTransport.toString()];
 	return JSON.stringify(
 		[
 			{
