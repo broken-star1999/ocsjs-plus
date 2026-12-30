@@ -261,6 +261,20 @@ async function main() {
 			assert.deepEqual(await readCached(), []);
 		});
 	}
+	await test('ordered bank cache entries keep multiline option boundaries and never cross a reordered question', async () => {
+		CommonProject.scripts.settings.cfg.aiEnabled = false;
+		CommonProject.scripts.settings.cfg.enableQuestionCaches = true;
+		const data = BackgroundProject.scripts.data.methods;
+		const question = 'upstream-5112-cache-option-boundaries';
+		const options = ['one\ntwo', 'three'];
+		const info: any = { name: 'local bank', results: [[question, 'B', {}]] };
+		await data.addQuestionCacheFromWorkResult([{ question, options, searchInfos: [info] } as any]);
+		const read = (items: string[]) => data.searchAnswerInCaches(question, items, () => []);
+		assert.deepEqual(await read(['three', 'one\ntwo']), []);
+		assert.deepEqual(await read(['one', 'two\nthree']), []);
+		assert.deepEqual(await read([]), []);
+		assert.equal((await read([...options]))[0].results[0].answer, 'B');
+	});
 	await test('ordinary answers still enter the tab cache and mixed results exclude only AI sources', async () => {
 		const legacy: any = { name: 'ordinary', results: [['question', 'text answer', {}]] };
 		const ai: any = { name: 'AI', results: [['question', 'B', { ai_native: true }]] };

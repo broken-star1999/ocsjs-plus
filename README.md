@@ -101,7 +101,7 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
 | [`companion-beta`](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) | 搭档版新功能、修复与发布前测试，验收后合入 `companion` |
 | [`gh-pages`](https://github.com/broken-star1999/ocsjs-plus/tree/gh-pages) | 官网源码、像素场景与下载服务 |
 
-整合版标签形如 `v0.1.13`，搭档版标签形如 `companion-v0.2.4`。两版独立发布，搭档面板也可以单独检查更新。[搭档版发布记录](https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v)
+整合版标签形如 `v0.1.14`，搭档版标签形如 `companion-v0.2.4`。两版独立发布，搭档面板也可以单独检查更新。[搭档版发布记录](https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v)
 
 [贡献与本地构建](CONTRIBUTING.md) · [维护与发布](docs/maintaining-fork.md) · [版本下载](https://github.com/broken-star1999/ocsjs-plus/releases) · [问题反馈](https://github.com/broken-star1999/ocsjs-plus/issues)
 

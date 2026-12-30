@@ -2812,6 +2812,10 @@ function gxkWorkAndExam(
 				return !!img.closest('.node_detail');
 			}
 		});
+	// 原生题库走上游逻辑。Plus 不能把 Desktop 的读取失败提示当作实际题干交给题库或模型。
+	const usesPlus = answererWrappers.some(
+		(wrapper) => wrapper.ai || wrapper.aiEnsemble || wrapper.fallbackBanks?.length
+	);
 	let request_index = 0;
 	/** 新建答题器 */
 	const worker = new OCSWorker({
@@ -2829,7 +2833,15 @@ function gxkWorkAndExam(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: () => titleTransform(undefined, request_index++),
+			titleTransform: () => {
+				const index = request_index++;
+				const title = titleTransform(undefined, index);
+				const text = title.text.trim();
+				if (usesPlus && (!allExamParts[index]?.name || (!title.images.length && (!text || text === '题目读取失败')))) {
+					throw new Error('智慧树未读到本题题干，Plus 已跳过查询。请检查 OCS Desktop 与课程页的连接。');
+				}
+				return title;
+			},
 			optionsTransform: (elements, ctx) => {
 				if (ctx.type === 'completion') return '';
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => optionExtract(o));

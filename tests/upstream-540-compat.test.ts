@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -118,6 +119,8 @@ async function chapterAssignment(input: {
 	noNavigation?: boolean;
 	alreadySubmitted?: boolean;
 	closeDuringWork?: boolean;
+	modern?: boolean;
+	detached?: boolean;
 }) {
 	const doc = document.implementation.createHTMLDocument('Offline chapter assignment');
 	doc.body.innerHTML = `
@@ -130,6 +133,12 @@ async function chapterAssignment(input: {
 		</div></div>
 		<div class="problem-fixedbar"><button class="el-button--primary">提交</button></div>
 	`;
+	if (input.modern) {
+		doc.querySelector('aside')!.className = 'answer-card';
+		doc.querySelector('.problem-body')!.className = 'problem-common__body';
+		doc.querySelector('button')!.className = 'rain-btn student-action-button';
+		doc.querySelector('.text-status')!.className = 'status-container';
+	}
 	const current = doc.querySelector('[data-order="2"]')!;
 	if (input.alreadySubmitted) current.innerHTML = '<span class="icon-status"></span>';
 	if (input.noNavigation) doc.querySelector('aside')!.remove();
@@ -143,23 +152,15 @@ async function chapterAssignment(input: {
 
 	const questionRootRef: HTMLElement[] = [];
 	let attempts = 0;
-	let onDone: (() => void) | undefined;
-	const worker = {
+	const worker = Object.assign(new EventEmitter(), {
 		isClose: false,
-		once(event: string, cb: () => void) {
-			if (event === 'done') onDone = cb;
-		},
 		async doWork() {
 			attempts++;
 			assert.equal(questionRootRef.length, 1);
 			this.isClose = !!input.closeDuringWork;
 			return [{ skipped: input.skipped, result: { finish: input.finish } }];
-		},
-		emit(event: string) {
-			assert.equal(event, 'done');
-			onDone?.();
 		}
-	};
+	});
 	const success: string[] = [];
 	const warnings: string[] = [];
 	let elapsed = 0;
@@ -183,7 +184,7 @@ async function chapterAssignment(input: {
 		ensureYktFontDecrypt: noop,
 		decryptYktNow: noop
 	});
-	await new Promise<void>((done) => createLoop({}, doc, done, 'work', () => true));
+	await new Promise<void>((done) => createLoop({}, doc, done, 'work', () => !input.detached));
 	return { attempts, clicks, success, warnings };
 }
 
@@ -499,6 +500,53 @@ async function main() {
 			]
 		);
 	});
+	await test('ZHS shared work rejects a missing Desktop title only for Plus and preserves the next question', () => {
+		const source = declaration('packages/scripts/src/projects/zhs.ts', 'gxkWorkAndExam');
+		const setup = {
+			...deps,
+			OCSWorker: class extends CaptureWorker {
+				isClose = true;
+			},
+			h: (tag: string) => document.createElement(tag),
+			createCommonAnswerer: (opts: any) => opts.titleTransform,
+			zhsFormText: noop,
+			createZhsAnswerFill: noop,
+			checkForCaptcha: noop
+		};
+		const create = new Function(
+			...Object.keys(setup),
+			ts.transpileModule(source + '\nreturn gxkWorkAndExam;', {
+				compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None }
+			}).outputText
+		)(...Object.values(setup));
+		const image = 'https://image.invalid/only.png';
+		const questionDtos = [
+			{},
+			{ name: '<img data-src="' + image + '">' },
+			{ name: '下一题' },
+			{ name: '<b>题目读取失败</b>' }
+		];
+		const read = (wrappers: unknown[]) =>
+			create(
+				{ rt: { examBase: { workExamParts: [{ questionDtos }] } } },
+				{ answererWrappers: wrappers, answerSeparators: '#', redundanceWordsText: '' }
+			).opts.answerer;
+		for (const plus of [
+			wrapper,
+			{ aiEnsemble: {} },
+			{ ...wrapper, fallbackBanks: [bankWrapper] },
+			{ fallbackBanks: [bankWrapper] }
+		]) {
+			const next = read([plus]);
+			assert.throws(next, /智慧树.*题干.*跳过/);
+			assert.deepEqual(next().images, [image]);
+			assert.equal(next().text, '下一题');
+			assert.throws(next, /智慧树.*题干.*跳过/);
+		}
+		const bank = read([bankWrapper]);
+		assert.equal(bank().text, '题目读取失败');
+		assert.deepEqual(bank().images, [image]);
+	});
 	await test('new ZHS formula option transforms retain per-option images for AI and upstream bank text', () => {
 		const path = 'packages/scripts/src/projects/zhs.ts';
 		for (const name of ['fusioncourseWork', 'hikeHomework']) {
@@ -532,7 +580,11 @@ async function main() {
 				[2, 0]
 			);
 			const bank = create(extractTextWithImages, [{}])({ options });
-			assert.equal(bank, ai.text);
+			assert.equal(bank.text, ai.text);
+			assert.deepEqual(
+				bank.cacheOptions,
+				ai.items.map((item: { text: string }) => item.text)
+			);
 		}
 	});
 	await test('new YKT exam sends page single type and fills B even when option A text is B', async () => {
@@ -631,6 +683,17 @@ async function main() {
 			[['[图片3]', '[图片4]'], ['[图片5]']]
 		);
 		assert.deepEqual(value.clicks, [1]);
+	});
+	await test('YKT modern chapter uses the new answer card and only runs inside a live iframe', async () => {
+		const modern = { modern: true, finish: true, confirmation: 'graded' } as const;
+		const active = await chapterAssignment(modern);
+		assert.equal(active.attempts, 1);
+		assert.equal(active.clicks, 1);
+		assert.match(active.success[0], /本次确认提交 1 题/);
+		const detached = await chapterAssignment({ ...modern, detached: true });
+		assert.equal(detached.attempts, 0);
+		assert.equal(detached.clicks, 0);
+		assert.deepEqual(detached.success, []);
 	});
 	await test('YKT chapter completion counts platform-confirmed submissions and leaves prior answers alone', async () => {
 		for (const confirmation of ['graded', 'ungraded'] as const) {
