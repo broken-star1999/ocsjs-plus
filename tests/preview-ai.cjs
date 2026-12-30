@@ -141,6 +141,14 @@ window.GM_xmlhttpRequest=opts=>{
  const responseDelay=location.search.includes('progress=1')&&opts.method==='POST'
   ?(JSON.parse(opts.data).model==='fixture-second'?6000:800):100;
  const timer=setTimeout(()=>{
+  if(['ocs.brokenstar.cn.eu.org','github.com'].includes(endpoint.hostname)&&endpoint.pathname.endsWith('/ocs.meta.js')||
+    ['ocs.brokenstar.cn.eu.org','github.com'].includes(endpoint.hostname)&&endpoint.pathname.endsWith('/ocs.user.js')){
+   const mode=new URLSearchParams(location.search).get('updates')||'none';
+   const meta=endpoint.pathname.endsWith('.meta.js');
+   if(mode==='error'||mode==='none'||(!meta&&mode==='pending')){opts.onload({status:mode==='error'?503:404,responseText:''});return}
+   opts.onload({status:200,responseHeaders:'Content-Length: 100\\r\\nX-OCS-Version: 5.3.0\\r\\n',
+    responseText:meta?'// ==UserScript==\\n// @namespace https://github.com/broken-star1999/ocsjs-plus\\n// @version 5.3.0\\n// ==/UserScript==':''});return;
+  }
   if(endpoint.hostname==='api.github.com'){
    const mode=new URLSearchParams(location.search).get('updates')||'none';
    if(mode==='error'){opts.onload({status:403,responseText:'rate limit'});return}

@@ -37,8 +37,10 @@ async function main() {
 		queueMicrotask(() => {
 			if (failure) return options[failure]();
 			switch (options.url) {
+				case 'https://ocs.brokenstar.cn.eu.org/download/ocs.meta.js':
 				case PLUS_VERSION_URL:
 					return options.onload(metadata);
+				case 'https://ocs.brokenstar.cn.eu.org/download/ocs.user.js':
 				case downloadUrl:
 					return options.onload(installer);
 				case PLUS_RELEASE_API:
@@ -49,7 +51,7 @@ async function main() {
 		});
 	};
 	try {
-		const ready = await getLatestPlusRelease();
+		const ready = await getLatestPlusRelease('github');
 		assert.deepEqual(ready, {
 			version,
 			tag,
@@ -78,21 +80,45 @@ async function main() {
 		assert.equal(shouldNotifyPlusRelease(ready, '5.2.3', [version]), false);
 		assert.equal(shouldNotifyPlusRelease(undefined, '5.2.3', []), false);
 
+		const accelerated = 'https://ocs.brokenstar.cn.eu.org/download/ocs';
+		installer.responseHeaders = 'Content-Length: 100\r\nX-OCS-Version: ' + version + '\r\n';
+		const cdn = await getLatestPlusRelease();
+		assert.deepEqual(cdn, { ...ready, downloadUrl: accelerated + '.user.js' });
+		assert.deepEqual(
+			requests.slice(-2).map(({ url, method, anonymous }) => [url, method, anonymous]),
+			[
+				[accelerated + '.meta.js', 'GET', true],
+				[accelerated + '.user.js', 'HEAD', true]
+			]
+		);
+		installer.responseHeaders = 'x-ocs-version: 1.0.0\r\n';
+		await assert.rejects(getLatestPlusRelease(), /尚未同步/);
+		installer.responseHeaders = 'Content-Length: 0\r\n';
+		assert.equal((await getLatestPlusRelease())?.ready, false);
+		installer.responseHeaders = 'Content-Length: 100\r\n';
+		metadata.responseText = versionFile(version, PLUS_REPO_URL + '/companion');
+		await assert.rejects(getLatestPlusRelease(), /更新来源/);
+		metadata.responseText = versionFile();
+		failure = 'onerror';
+		const before = requests.length;
+		await assert.rejects(getLatestPlusRelease(), /切换更新线路/);
+		assert.equal(requests.length, before + 1, 'A failed accelerated request must not silently switch to GitHub');
+		failure = '';
 		installer.status = 404;
-		const missingInstaller = await getLatestPlusRelease();
+		const missingInstaller = await getLatestPlusRelease('github');
 		assert.equal(missingInstaller?.ready, false);
 		assert.equal(shouldNotifyPlusRelease(missingInstaller, '5.2.3', []), false);
 		installer.status = 500;
-		await assert.rejects(getLatestPlusRelease(), /检查安装文件失败/);
+		await assert.rejects(getLatestPlusRelease('github'), /检查安装文件失败/);
 		installer.status = 200;
 		installer.responseHeaders = 'content-length: 0\r\n';
-		assert.equal((await getLatestPlusRelease())?.ready, false);
+		assert.equal((await getLatestPlusRelease('github'))?.ready, false);
 		installer.responseHeaders = '';
 
 		metadata.status = 404;
-		assert.equal(await getLatestPlusRelease(), undefined);
+		assert.equal(await getLatestPlusRelease('github'), undefined);
 		metadata.status = 500;
-		await assert.rejects(getLatestPlusRelease(), /读取版本文件失败/);
+		await assert.rejects(getLatestPlusRelease('github'), /读取版本文件失败/);
 		metadata.status = 200;
 		for (const [responseText, error] of [
 			['<html>Unavailable</html>', /格式错误/],
@@ -106,11 +132,11 @@ async function main() {
 			[versionFile(version, 'https://github.com/ocsjs/ocsjs'), /更新来源/]
 		] as const) {
 			metadata.responseText = responseText;
-			await assert.rejects(getLatestPlusRelease(), error);
+			await assert.rejects(getLatestPlusRelease('github'), error);
 			assert.equal(requests.at(-1)?.url, PLUS_VERSION_URL, 'Invalid metadata must stop before probing the installer');
 		}
 		metadata.responseText = versionFile();
-		for (failure of ['onerror', 'ontimeout', 'onabort']) await assert.rejects(getLatestPlusRelease());
+		for (failure of ['onerror', 'ontimeout', 'onabort']) await assert.rejects(getLatestPlusRelease('github'));
 		failure = '';
 
 		for (const status of [403, 429]) {

@@ -7,6 +7,8 @@ export const PLUS_REPOSITORY = repository.repository;
 export const PLUS_REPO_URL = 'https://github.com/' + PLUS_REPOSITORY;
 export const PLUS_RELEASES_URL = PLUS_REPO_URL + '/releases';
 export const PLUS_VERSION_URL = PLUS_RELEASES_URL + '/latest/download/ocs.meta.js';
+const acceleratedChannel = repository.acceleratedOrigin + '/download/ocs';
+export type PlusUpdateSource = 'cdn' | 'github';
 export const PLUS_RELEASE_API = 'https://api.github.com/repos/' + PLUS_REPOSITORY + '/releases/latest';
 
 export interface PlusRelease {
@@ -55,25 +57,31 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 			timeout: 20_000,
 			headers,
 			onload: resolve,
-			onerror: () => reject(new Error('无法连接 GitHub，请检查网络或直接查看发布页。')),
+			onerror: () => reject(new Error('无法连接更新服务，请切换更新线路或稍后重试。')),
 			ontimeout: () => reject(new Error('读取发布文件超时，请重试。')),
 			onabort: () => reject(new Error('发布文件请求已取消。'))
 		});
 	});
 }
 
-export async function getLatestPlusRelease(): Promise<PlusRelease | undefined> {
-	const metadata = await requestRelease(PLUS_VERSION_URL, 'GET');
+export async function getLatestPlusRelease(source: PlusUpdateSource = 'cdn'): Promise<PlusRelease | undefined> {
+	const github = source === 'github';
+	const metadata = await requestRelease(github ? PLUS_VERSION_URL : acceleratedChannel + '.meta.js', 'GET');
 	if (metadata.status === 404) return;
-	if (metadata.status !== 200) throw new Error('读取版本文件失败：GitHub HTTP ' + metadata.status);
+	if (metadata.status !== 200) throw new Error('读取版本文件失败：HTTP ' + metadata.status);
 
 	const version = readPlusVersion(metadata.responseText);
 	const tag = 'v' + version;
-	const downloadUrl = PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js';
+	const downloadUrl = github
+		? PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js'
+		: acceleratedChannel + '.user.js';
 	const installer = await requestRelease(downloadUrl, 'HEAD');
 	if (installer.status !== 200 && installer.status !== 404) {
-		throw new Error('检查安装文件失败：GitHub HTTP ' + installer.status);
+		throw new Error('检查安装文件失败：HTTP ' + installer.status);
 	}
+	const advertised = /^x-ocs-version:[ \t]*(\S+)[ \t]*\r?$/im.exec(installer.responseHeaders)?.[1];
+	if (!github && advertised && advertised !== version)
+		throw new Error('版本信息与安装文件尚未同步，请稍后重试或切换更新线路。');
 	const emptyInstaller = /^content-length:[ \t]*0[ \t]*\r?$/im.test(installer.responseHeaders);
 	return {
 		version,

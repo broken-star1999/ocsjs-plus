@@ -292,12 +292,9 @@ async function main() {
 			assert.deepEqual(script.get(field), meta.get(field));
 		assert.deepEqual(meta.get('version'), [version]);
 		assert.deepEqual(meta.get('namespace'), ['https://github.com/broken-star1999/ocsjs-plus']);
-		assert.deepEqual(meta.get('updateURL'), [
-			'https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.meta.js'
-		]);
-		assert.deepEqual(meta.get('downloadURL'), [
-			'https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js'
-		]);
+		assert.deepEqual(meta.get('updateURL'), ['https://ocs.brokenstar.cn.eu.org/download/ocs.meta.js']);
+		assert.deepEqual(meta.get('downloadURL'), ['https://ocs.brokenstar.cn.eu.org/download/ocs.user.js']);
+		assert.ok(meta.get('connect')!.includes('ocs.brokenstar.cn.eu.org'));
 		assert.ok(meta.get('connect')!.includes('*'));
 		for (const grant of [
 			'GM_xmlhttpRequest',

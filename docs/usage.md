@@ -5,11 +5,13 @@
 ## 安装
 
 1. 安装 Tampermonkey（油猴）或脚本猫。
-2. 打开 [最新正式版安装入口](https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js)，在脚本管理器中完成安装。
+2. 打开 [正式版加速安装入口](https://ocs.brokenstar.cn.eu.org/download/ocs.user.js) 或 [GitHub 备用入口](https://github.com/broken-star1999/ocsjs-plus/releases/latest/download/ocs.user.js)，在脚本管理器中完成安装。
 3. 如果装过原版 OCS 或 Plus 测试副本，到脚本管理器的脚本列表停用对应条目，只启用要使用的 OCS Plus。
 4. 刷新支持的课程页面，确认悬浮窗标题为 **OCS Plus**，再进入 **通用 → 全局设置**。
 
 安装文件为 `ocs.user.js`。`ocs.meta.js` 用于版本检测，`ocs.dev.user.js` 用于本地开发；GitHub 自动生成的源码压缩包不作为脚本安装包。
+
+在 **其他 → 更新模块** 选择 **更新线路**。从整合版 0.1.14 起，默认使用「官网加速」。如果检查失败，可切到「GitHub 直连」。面板会记住选择，并用所选线路检查版本和打开安装包。更新日志仍从 GitHub 读取。管理器按自己的设置检查更新，脚本头的默认线路为官网加速。旧版的 GitHub 更新入口继续提供正式版。
 
 主安装包使用 `@connect *` 连接自定义 AI 接口，脚本的运行页面由课程平台匹配规则决定。安装时应避免同一页面上多个自动答题脚本同时操作。
 

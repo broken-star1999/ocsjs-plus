@@ -4,7 +4,7 @@ const { series } = require('gulp');
 const del = require('del');
 const util = require('util');
 const { version } = require('../package.json');
-const { repository } = require('../packages/scripts/src/config/plus-repository.json');
+const { repository, acceleratedOrigin } = require('../packages/scripts/src/config/plus-repository.json');
 const repositoryUrl = 'https://github.com/' + repository;
 /** @type {(...args: any[])=> Promise<void>} */
 const execOut = util.promisify(require('./utils').execOut);
@@ -112,12 +112,13 @@ function createOptions(ocs) {
 			namespace: repositoryUrl,
 			homepage: repositoryUrl,
 			source: repositoryUrl,
-			updateURL: repositoryUrl + '/releases/latest/download/ocs.meta.js',
-			downloadURL: repositoryUrl + '/releases/latest/download/ocs.user.js',
+			updateURL: acceleratedOrigin + '/download/ocs.meta.js',
+			downloadURL: acceleratedOrigin + '/download/ocs.user.js',
 			icon: 'https://cdn.ocsjs.com/logo.png',
 			connect: [
 				'*',
 				// Declare known services explicitly; wildcard custom hosts may still require manager approval.
+				new URL(acceleratedOrigin).hostname,
 				'api.github.com',
 				'api.deepseek.com',
 				'api.xiaomimimo.com',

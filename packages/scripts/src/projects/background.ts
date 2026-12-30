@@ -33,6 +33,7 @@ import { SearchInfosElement } from '../elements/search.infos';
 import { $modalq } from '../utils/modal-queue';
 
 const state = {
+	updateSourceListener: 0 as StoreListenerType,
 	app: {
 		listenerIds: {
 			sync: 0 as StoreListenerType,
@@ -860,7 +861,19 @@ export const BackgroundProject = Project.create({
 			matches: [['所有页面', /.*/]],
 			namespace: 'background.update',
 			configs: {
-				notes: { defaultValue: '仅检查 OCS Plus 仓库的正式发布版本；确认后前往安装，不会自动替换脚本。' },
+				notes: { defaultValue: '更新线路仅影响面板检查和安装链接。脚本管理器默认使用官网加速，更新日志来自 GitHub。' },
+				updateSource: {
+					label: '更新线路',
+					tag: 'select',
+					defaultValue: 'cdn',
+					options: [
+						['cdn', '官网加速'],
+						['github', 'GitHub 直连']
+					],
+					onload() {
+						this.setAttribute('aria-label', '更新线路');
+					}
+				},
 				autoNotify: {
 					defaultValue: true,
 					label: '开启更新通知',
@@ -871,7 +884,7 @@ export const BackgroundProject = Project.create({
 			},
 			methods() {
 				return {
-					getLastVersion: getLatestPlusRelease,
+					getLastVersion: () => getLatestPlusRelease(this.cfg.updateSource === 'github' ? 'github' : 'cdn'),
 					showChangelog: async () => {
 						const content = h('div', {
 							className: 'markdown plus-release-notes card',
@@ -915,7 +928,7 @@ export const BackgroundProject = Project.create({
 				panel.body.replaceChildren(
 					h('div', { className: 'card' }, [
 						h('p', '当前版本：' + (infos?.script.version || '未知')),
-						h('p', '更新来源：' + PLUS_REPOSITORY),
+						h('p', '项目仓库：' + PLUS_REPOSITORY),
 						h('p', '脚本管理器：' + (infos?.scriptHandler || '未知')),
 						h('p', {}, [
 							h('a', { href: PLUS_RELEASES_URL, target: '_blank', rel: 'noopener noreferrer' }, '打开 OCS Plus 发布页')
@@ -924,11 +937,16 @@ export const BackgroundProject = Project.create({
 						h('div', { className: 'plus-update-actions' }, [check, changelog])
 					])
 				);
+				let request = 0;
 				const load = async () => {
+					const id = ++request;
+					const source = this.cfg.updateSource;
+					const isCurrent = () => request === id && this.cfg.updateSource === source;
 					check.disabled = true;
 					report.textContent = '正在检查 OCS Plus 更新…';
 					try {
 						const release = await this.methods.getLastVersion();
+						if (!isCurrent()) return;
 						if (!release) {
 							report.textContent = '暂时找不到正式版的版本文件，可打开发布页查看。';
 							return;
@@ -959,11 +977,17 @@ export const BackgroundProject = Project.create({
 								)
 							);
 					} catch (error) {
+						if (!isCurrent()) return;
 						report.textContent = error instanceof Error ? error.message : '检查更新失败，请稍后重试。';
 					} finally {
-						check.disabled = false;
+						if (isCurrent()) check.disabled = false;
 					}
 				};
+				this.offConfigChange(state.updateSourceListener);
+				state.updateSourceListener = this.onConfigChange('updateSource', () => {
+					if (report.isConnected) load();
+					else this.offConfigChange(state.updateSourceListener);
+				});
 				check.onclick = () => load();
 				await load();
 			},
@@ -974,7 +998,10 @@ export const BackgroundProject = Project.create({
 				if (!this.cfg.autoNotify || !$.isInTopWindow() || this.cfg.notToday === today || !infos) return;
 				setTimeout(async () => {
 					try {
+						if (!this.cfg.autoNotify || this.cfg.notToday === today) return;
+						const source = this.cfg.updateSource;
 						const release = await this.methods.getLastVersion();
+						if (!this.cfg.autoNotify || source !== this.cfg.updateSource || this.cfg.notToday === today) return;
 						if (!shouldNotifyPlusRelease(release, infos.script.version, this.cfg.ignoreVersions) || !release) return;
 						const handle = $modalq.confirm(
 							{
@@ -1000,7 +1027,8 @@ export const BackgroundProject = Project.create({
 									}),
 									h('button', { className: 'base-style-button', innerText: '前往更新' }, (btn) => {
 										btn.onclick = () => {
-											window.open(release.downloadUrl, '_blank', 'noopener,noreferrer');
+											if (source === this.cfg.updateSource)
+												window.open(release.downloadUrl, '_blank', 'noopener,noreferrer');
 											handle.close();
 										};
 									})
