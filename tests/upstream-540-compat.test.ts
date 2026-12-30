@@ -143,8 +143,12 @@ async function chapterAssignment(input: {
 
 	const questionRootRef: HTMLElement[] = [];
 	let attempts = 0;
+	let onDone: (() => void) | undefined;
 	const worker = {
 		isClose: false,
+		once(event: string, cb: () => void) {
+			if (event === 'done') onDone = cb;
+		},
 		async doWork() {
 			attempts++;
 			assert.equal(questionRootRef.length, 1);
@@ -153,6 +157,7 @@ async function chapterAssignment(input: {
 		},
 		emit(event: string) {
 			assert.equal(event, 'done');
+			onDone?.();
 		}
 	};
 	const success: string[] = [];
@@ -160,6 +165,8 @@ async function chapterAssignment(input: {
 	let elapsed = 0;
 	const createLoop = vm.runInNewContext(chapterAssignmentSource, {
 		...deps,
+		setInterval,
+		clearInterval,
 		Date: { now: () => elapsed },
 		$: {
 			async sleep(ms: number) {
@@ -176,7 +183,7 @@ async function chapterAssignment(input: {
 		ensureYktFontDecrypt: noop,
 		decryptYktNow: noop
 	});
-	await new Promise<void>((done) => createLoop({}, doc, done, 'work'));
+	await new Promise<void>((done) => createLoop({}, doc, done, 'work', () => true));
 	return { attempts, clicks, success, warnings };
 }
 

@@ -2835,6 +2835,7 @@ function gxkWorkAndExam(
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => optionExtract(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
+					cacheOptions: optResults.map((r: { text: string }) => r.text),
 					images: optResults.flatMap((r: { images: string[] }) => r.images),
 					items: optResults
 				};
@@ -3073,6 +3074,7 @@ function smartWork(
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
+					cacheOptions: optResults.map((r: { text: string }) => r.text),
 					images: optResults.flatMap((r: { images: string[] }) => r.images),
 					items: optResults
 				};
@@ -3187,6 +3189,7 @@ function smartExam(
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
+					cacheOptions: optResults.map((r: { text: string }) => r.text),
 					images: optResults.flatMap((r: { images: string[] }) => r.images),
 					items: optResults
 				};
@@ -3325,11 +3328,12 @@ function fusioncourseWork(
 					const value = extractTextWithImages(o);
 					return { ...value, text: value.text.replace(/\s+/g, ' ').trim() };
 				});
-				const text = items.map((item: { text: string }) => item.text).join('\n');
+				const cacheOptions = items.map((item: { text: string }) => item.text);
+				const text = cacheOptions.join('\n');
 				// 保留上游题库文本；原生 AI 另外保留逐项图片归属，避免公式增强丢失多图分组。
 				return answererWrappers.some((wrapper) => wrapper.ai || wrapper.aiEnsemble)
 					? { text, images: items.flatMap((item: { images: string[] }) => item.images), items }
-					: text;
+					: { text, cacheOptions };
 			},
 			bankOptionsTransform: (elements) =>
 				(elements.options ?? [])
@@ -3542,11 +3546,12 @@ function hikeHomework(
 					const value = extractTextWithImages(o);
 					return { ...value, text: value.text.replace(/\s+/g, ' ').trim() };
 				});
-				const text = items.map((item: { text: string }) => item.text).join('\n');
+				const cacheOptions = items.map((item: { text: string }) => item.text);
+				const text = cacheOptions.join('\n');
 				// 保留上游题库文本；原生 AI 另外保留逐项图片归属，避免公式增强丢失多图分组。
 				return answererWrappers.some((wrapper) => wrapper.ai || wrapper.aiEnsemble)
 					? { text, images: items.flatMap((item: { images: string[] }) => item.images), items }
-					: text;
+					: { text, cacheOptions };
 			},
 			bankOptionsTransform: (elements) =>
 				(elements.options ?? [])

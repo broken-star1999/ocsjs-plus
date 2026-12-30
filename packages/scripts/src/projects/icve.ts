@@ -828,6 +828,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
+					cacheOptions: optResults.map((r: { text: string }) => r.text),
 					images: optResults.flatMap((r: { images: string[] }) => r.images),
 					items: optResults
 				};
@@ -996,6 +997,7 @@ function aiWork({ answererWrappers, period, thread, answerSeparators }: CommonWo
 				const optResults = ctx.elements.options.map((o: any) => extractTextWithImages(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
+					cacheOptions: optResults.map((r: { text: string }) => r.text),
 					images: optResults.flatMap((r: { images: string[] }) => r.images),
 					items: optResults
 				};

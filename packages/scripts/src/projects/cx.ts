@@ -2658,6 +2658,7 @@ async function answerVideoQuiz(submit: HTMLElement, handled: Set<string>, isCurr
 		titleTransform: () => title,
 		optionsTransform: () => ({
 			text: optionTexts.join('\n'),
+			cacheOptions: optionTexts,
 			images: optionContents.flatMap(({ images }) => images)
 		}),
 		answererWrappers,
@@ -3183,6 +3184,7 @@ const JobRunner = {
 					const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
 					return {
 						text: optResults.map((r) => r.text).join('\n'),
+						cacheOptions: optResults.map((r) => r.text),
 						images: optResults.flatMap((r) => r.images),
 						items: optResults
 					};

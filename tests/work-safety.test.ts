@@ -246,7 +246,7 @@ async function main() {
 			CommonProject.scripts.settings.cfg.aiEnabled = false;
 			CommonProject.scripts.settings.cfg.enableQuestionCaches = true;
 			const title = 'upstream-sync-cache-provenance: ' + name;
-			const readCached = () => BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => []);
+			const readCached = () => BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, [], () => []);
 			const result: any = {
 				question: title,
 				type: 'single',
@@ -269,7 +269,7 @@ async function main() {
 		await BackgroundProject.scripts.data.methods.addQuestionCacheFromWorkResult([
 			{ question: title, searchInfos: [legacy, ai] } as any
 		]);
-		const cached = await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, () => []);
+		const cached = await BackgroundProject.scripts.data.methods.searchAnswerInCaches(title, [], () => []);
 		assert.deepEqual(
 			cached.flatMap((info) => info.results.map((item) => item.answer)),
 			['text answer']
