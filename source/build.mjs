@@ -357,8 +357,8 @@ const questions = [
   [
     '如何切换更新线路？',
     'How do I change the update source?',
-    '整合版打开「其他 → 更新模块」。搭档版点标题栏版本号，进入「接入 → 版本更新」。面板默认使用「官网加速」，也可选「GitHub 直连」。选择会保存，影响面板检查和安装链接。脚本管理器单独检查更新，新版脚本默认使用官网加速。',
-    'In Integrated, open Other → Updates. In Companion, click the version number to open Connect → Updates. Choose the default accelerated route or GitHub. Each panel remembers your choice for checks and install links. Your userscript manager checks independently and defaults to the accelerated route in these releases.',
+    '整合版打开「其他 → 更新模块」。搭档版点标题栏版本号，进入「接入 → 版本更新」。面板默认使用「官网加速」，也可选「GitHub 直连」。选择会保存，影响面板检查和安装链接。脚本管理器单独检查更新，新版脚本默认使用官网加速。点击下载区的版本号，可以查看对应的更新说明。',
+    'In Integrated, open Other → Updates. In Companion, click the version number to open Connect → Updates. Choose the default accelerated route or GitHub. Each panel remembers your choice for checks and install links. Your userscript manager checks independently and defaults to the accelerated route in these releases. Select a version number in the download section to read its release notes.',
   ],
   [
     '为什么更新后仍然显示旧版本？',
@@ -408,7 +408,7 @@ const manager = step(
 function setup(e) {
   const alt = e.id === 'companion';
   const upgrade = `<div class="upgrade" id="upgrade"><strong>${icon('info', 18)}${text('升级后需要重新导入吗？', 'Do I need to re-import after an update?')}</strong>
- ${p('已导入 0.2.4 或更新版本的配置，升级到 0.2.5 无需重复导入。若仍用 0.2.3 或更早的配置，请等当前作业或考试结束后重新导入一次。官方 OCS 会保留旧的通信代码，原模型、配对和记录可继续使用。', 'Upgrading to 0.2.5 keeps configurations from 0.2.4 or later. For a configuration from 0.2.3 or earlier, re-import once after finishing any work in progress. Official OCS retains the old connector until you replace it. Your models, pairing and history carry over.')}
+ ${p('已导入 0.2.4 或更新版本的配置，无需重复导入。若仍用 0.2.3 或更早的配置，请等当前作业或考试结束后重新导入一次。官方 OCS 会保留旧的通信代码，原模型、配对和记录可继续使用。', 'If you imported a configuration from 0.2.4 or later, you can keep using it. For a configuration from 0.2.3 or earlier, re-import once after finishing any work in progress. Official OCS retains the old connector until you replace it. Your models, pairing and history carry over.')}
  <a class="guide-link" href="#import">${text('直接查看重新导入步骤', 'Jump to re-import instructions')}${icon('down', 16)}</a></div>`;
   const packageStep = step(
     2,

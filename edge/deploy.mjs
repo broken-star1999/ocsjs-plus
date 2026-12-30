@@ -68,7 +68,8 @@ export async function rollout(sha, ops = { current, upload, deploy, isHead, prob
   if (!ops.isHead(sha)) return console.log('A newer commit is pending. Skipping this build.');
   const previous = ops.current();
   const candidate = ops.upload(sha);
-  if (!ops.isHead(sha) || ops.current() !== previous) throw Error('Production or branch moved during upload');
+  if (!ops.isHead(sha)) return console.log('A new commit arrived during upload. Skipping activation.');
+  if (ops.current() !== previous) throw Error('Production moved during upload');
   try {
     ops.deploy(candidate, 'gh-pages ' + sha);
     // Allow a short mixed-version window while static assets propagate.

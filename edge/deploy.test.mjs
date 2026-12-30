@@ -33,8 +33,19 @@ test('a stale branch cannot deploy', async () => {
 test('a new push during the upload cancels activation', async () => {
   const { ops, log } = service();
   ops.isHead = () => log.length === 0;
-  await assert.rejects(rollout('test', ops), /moved/);
+  await rollout('test', ops);
   assert.deepEqual(log, ['upload']);
+  assert.equal(ops.current(), 'known-good');
+});
+test('a production change during the upload must never be overwritten', async () => {
+  const { ops, log } = service();
+  ops.upload = () => {
+    ops.deploy('manual');
+    return 'candidate';
+  };
+  await assert.rejects(rollout('test', ops), /Production moved/);
+  assert.deepEqual(log, ['deploy manual']);
+  assert.equal(ops.current(), 'manual');
 });
 test('a failed upload cannot replace the current version', async () => {
   const { ops } = service();
