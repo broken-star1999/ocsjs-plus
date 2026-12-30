@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.2.4
+// @version        0.2.5
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
 // @homepage       https://github.com/broken-star1999/ocsjs-plus
-// @updateURL      https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js
-// @downloadURL    https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js
+// @updateURL      https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js
+// @downloadURL    https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js
 // @match          *://*.zhihuishu.com/*
 // @match          *://*.polymas.com/*
 // @match          *://*.chaoxing.com/*
@@ -54,6 +54,7 @@
 // @connect        api.deepseek.com
 // @connect        api.openai.com
 // @connect        api.xiaomimimo.com
+// @connect        ocs.brokenstar.cn.eu.org
 // @connect        raw.githubusercontent.com
 // @connect        localhost
 // @connect        127.0.0.1

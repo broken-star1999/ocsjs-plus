@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.2.4
+// @version        0.2.5
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
 // @homepage       https://github.com/broken-star1999/ocsjs-plus
-// @updateURL      https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js
-// @downloadURL    https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js
+// @updateURL      https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js
+// @downloadURL    https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js
 // @match          *://*.zhihuishu.com/*
 // @match          *://*.polymas.com/*
 // @match          *://*.chaoxing.com/*
@@ -54,6 +54,7 @@
 // @connect        api.deepseek.com
 // @connect        api.openai.com
 // @connect        api.xiaomimimo.com
+// @connect        ocs.brokenstar.cn.eu.org
 // @connect        raw.githubusercontent.com
 // @connect        localhost
 // @connect        127.0.0.1
@@ -113,7 +114,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.2.4", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", installer: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.2.5", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js", installer: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js", githubMeta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", githubInstaller: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -2400,11 +2401,11 @@ ${performance.timeOrigin}
   function imageToBase64(source) {
     const url = typeof source === "string" ? source : source.src;
     if (url && !url.startsWith("data:")) {
-      const cached = imageBase64Cache.get(url);
-      if (cached) {
+      const cached2 = imageBase64Cache.get(url);
+      if (cached2) {
         imageBase64Cache.delete(url);
-        imageBase64Cache.set(url, cached);
-        return Promise.resolve(cached);
+        imageBase64Cache.set(url, cached2);
+        return Promise.resolve(cached2);
       }
       return convertImageToBase64(source).then((b64) => {
         if (imageBase64Cache.size >= IMAGE_BASE64_CACHE_MAX) {
@@ -3489,9 +3490,9 @@ ${performance.timeOrigin}
             (receipt) => receipt.id === id && receipt.expires > Date.now()
           ))
             return "sent";
-          const remaining = until - Date.now();
-          if (current?.status !== "review" || !current.reviewUntil || remaining <= 0) return "expired";
-          await new Promise((resolve) => setTimeout(resolve, Math.min(30, remaining)));
+          const remaining2 = until - Date.now();
+          if (current?.status !== "review" || !current.reviewUntil || remaining2 <= 0) return "expired";
+          await new Promise((resolve) => setTimeout(resolve, Math.min(30, remaining2)));
         }
       },
       async retryImage(id) {
@@ -3940,7 +3941,8 @@ ${performance.timeOrigin}
 
   // packages/scripts/src/config/plus-repository.json
   var plus_repository_default = {
-    repository: "broken-star1999/ocsjs-plus"
+    repository: "broken-star1999/ocsjs-plus",
+    acceleratedOrigin: "https://ocs.brokenstar.cn.eu.org"
   };
 
   // packages/scripts/src/utils/plus-update.ts
@@ -3978,7 +3980,7 @@ ${performance.timeOrigin}
         timeout: 2e4,
         headers,
         onload: resolve,
-        onerror: () => reject(new Error("无法连接 GitHub，请检查网络或直接查看发布页。")),
+        onerror: () => reject(new Error("无法连接更新服务，请检查网络或稍后重试。")),
         ontimeout: () => reject(new Error("读取发布文件超时，请重试。")),
         onabort: () => reject(new Error("发布文件请求已取消。"))
       });
@@ -3987,7 +3989,7 @@ ${performance.timeOrigin}
   async function getStableUserscriptVersion(url, namespace) {
     const metadata = await requestRelease(url, "GET");
     if (metadata.status === 404) return;
-    if (metadata.status !== 200) throw new Error("读取版本文件失败：GitHub HTTP " + metadata.status);
+    if (metadata.status !== 200) throw new Error("读取版本文件失败：HTTP " + metadata.status);
     return readPlusVersion(metadata.responseText, namespace);
   }
 
@@ -4046,7 +4048,8 @@ ${performance.timeOrigin}
   // packages/companion/src/updates.ts
   var companionRelease = define_COMPANION_RELEASE_default;
   var autoKey = "companion.update.auto";
-  var cacheKey = "companion.update.check";
+  var sourceKey = "companion.update.source";
+  var cacheKeys = { cdn: "companion.update.check.cdn", github: "companion.update.check" };
   var dismissedUpdateKey = "companion.update.dismissed";
   var hour = 36e5;
   function readDismissedUpdate() {
@@ -4056,17 +4059,32 @@ ${performance.timeOrigin}
   function dismissUpdateVersion(version) {
     GM_setValue(dismissedUpdateKey, version);
   }
+  function readSource() {
+    return GM_getValue(sourceKey, "cdn") === "github" ? "github" : "cdn";
+  }
+  function cached(source) {
+    return GM_getValue(cacheKeys[source], {}) || {};
+  }
+  function remaining(previous, now) {
+    const wait = (stamp, span) => typeof stamp === "number" && stamp <= now ? Math.max(0, stamp + span - now) : 0;
+    const version = (0, import_valid2.default)(previous.version);
+    return version && !(0, import_prerelease.default)(version) && previous.checked ? wait(previous.checked, 24 * hour) : wait(previous.attempted, hour);
+  }
   function createUpdateController(onChange) {
-    const { current, meta, namespace, installer } = companionRelease;
+    const { current, meta, namespace, installer, githubMeta, githubInstaller } = companionRelease;
     const isPrerelease = (0, import_prerelease.default)(current) !== null;
-    let busy = false;
+    const pending = /* @__PURE__ */ new Set();
     let error = "";
     let disposed = false;
-    const cached = () => GM_getValue(cacheKey, {});
+    let timer;
     function getState() {
-      const latest = (0, import_valid2.default)(cached().version) ?? void 0;
-      const newer = latest && (0, import_gt2.default)(latest, current) ? latest : void 0;
-      const statusText = busy ? "正在检查…" : error || (newer ? "发现新版本 v" + newer : latest === current ? "已是最新版本" : latest ? "公开版本为 v" + latest : "尚未检查");
+      const source = readSource();
+      const busy = pending.has(source);
+      const previous = cached(source);
+      const version = (0, import_valid2.default)(previous.version);
+      const latest = version && !(0, import_prerelease.default)(version) ? version : void 0;
+      const newer = !busy && !error && latest && (0, import_gt2.default)(latest, current) ? latest : void 0;
+      const statusText = busy ? "正在检查…" : error || (newer ? "发现新版本 v" + newer : latest === current ? "已是最新版本" : latest ? "公开版本为 v" + latest : previous.attempted ? "上次检查尚未取得结果，可点「检查更新」重试。" : "尚未检查");
       return {
         current,
         latest,
@@ -4074,7 +4092,8 @@ ${performance.timeOrigin}
         busy,
         error,
         auto: GM_getValue(autoKey, true),
-        installer,
+        source,
+        installer: source === "github" ? githubInstaller : installer,
         isPrerelease,
         statusText
       };
@@ -4082,62 +4101,81 @@ ${performance.timeOrigin}
     function publish() {
       if (!disposed) onChange(getState());
     }
+    function schedule() {
+      clearTimeout(timer);
+      if (disposed || !GM_getValue(autoKey, true) || document.visibilityState !== "visible") return;
+      const source = readSource();
+      if (pending.has(source)) return;
+      const delay = remaining(cached(source), Date.now());
+      if (delay) timer = setTimeout(schedule, delay);
+      else checkVersion();
+    }
     async function checkVersion(manualCheck = false) {
+      const source = readSource();
       const now = Date.now();
-      const previous = cached();
-      const recent = (stamp, span) => stamp !== void 0 && stamp <= now && now - stamp < span;
-      if (disposed || busy || !manualCheck && (!GM_getValue(autoKey, true) || recent(previous.checked, 24 * hour) || recent(previous.attempted, hour)))
+      if (disposed || pending.has(source) || !manualCheck && (!GM_getValue(autoKey, true) || document.visibilityState !== "visible" || remaining(cached(source), now)))
         return;
-      busy = true;
+      clearTimeout(timer);
+      pending.add(source);
       error = "";
-      GM_setValue(cacheKey, { ...previous, attempted: now });
+      const key2 = cacheKeys[source];
+      const requestId = now + "-" + Math.random().toString(36).slice(2);
+      GM_setValue(key2, { attempted: now, requestId });
       publish();
       try {
-        const version = await getStableUserscriptVersion(meta, namespace);
+        const version = await getStableUserscriptVersion(source === "github" ? githubMeta : meta, namespace);
         if (!version) throw new Error("暂时找不到搭档版本文件，请稍后再试。");
-        if (cached().attempted === now) GM_setValue(cacheKey, { attempted: now, checked: Date.now(), version });
+        if (!disposed && cached(source).requestId === requestId)
+          GM_setValue(key2, { attempted: now, checked: Date.now(), version });
       } catch (failure) {
-        error = errorMessage(failure);
+        if (!disposed && source === readSource() && cached(source).requestId === requestId) error = errorMessage(failure);
       } finally {
-        busy = false;
-        publish();
+        pending.delete(source);
+        if (source === readSource()) {
+          publish();
+          schedule();
+        }
       }
+    }
+    function sync() {
+      if (disposed) return;
+      error = "";
+      publish();
+      schedule();
     }
     function setAuto(enabled) {
       if (disposed) return;
       GM_setValue(autoKey, enabled);
-      publish();
-      if (enabled) checkVersion();
+      sync();
     }
-    const cacheListener = GM_addValueChangeListener(cacheKey, (_key, _old, _value, remote) => {
-      if (remote) {
-        error = "";
-        publish();
-      }
-    });
-    const autoListener = GM_addValueChangeListener(autoKey, (_key, _old, _value, remote) => {
-      if (remote) publish();
-    });
-    const onVisible = () => {
-      if (document.visibilityState === "visible") checkVersion();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("pageshow", onVisible);
+    function setSource(source) {
+      if (disposed || source === readSource()) return;
+      GM_setValue(sourceKey, source === "github" ? "github" : "cdn");
+      sync();
+    }
+    const listeners2 = [sourceKey, autoKey, ...Object.values(cacheKeys)].map(
+      (key2) => GM_addValueChangeListener(key2, (_key, _old, _value, remote) => {
+        if (remote && (key2 === sourceKey || key2 === autoKey || key2 === cacheKeys[readSource()])) sync();
+      })
+    );
+    document.addEventListener("visibilitychange", schedule);
+    window.addEventListener("pageshow", schedule);
     publish();
-    onVisible();
+    schedule();
     return {
       getState,
       checkVersion,
       setAuto,
+      setSource,
       dispose() {
         if (disposed) return;
         disposed = true;
+        clearTimeout(timer);
         if (typeof GM_removeValueChangeListener === "function") {
-          GM_removeValueChangeListener(cacheListener);
-          GM_removeValueChangeListener(autoListener);
+          for (const listener of listeners2) GM_removeValueChangeListener(listener);
         }
-        document.removeEventListener("visibilitychange", onVisible);
-        window.removeEventListener("pageshow", onVisible);
+        document.removeEventListener("visibilitychange", schedule);
+        window.removeEventListener("pageshow", schedule);
       }
     };
   }
@@ -6008,6 +6046,7 @@ ${performance.timeOrigin}
     onConfirm,
     update,
     onCheckUpdate,
+    onSetUpdateSource,
     onSetAutoUpdate,
     updateCardRef
   }) {
@@ -6328,6 +6367,25 @@ ${performance.timeOrigin}
               /* @__PURE__ */ a3("h3", { children: "版本更新" }),
               /* @__PURE__ */ a3(Badge, { text: "v" + update.current })
             ] }),
+            /* @__PURE__ */ a3(
+              Field,
+              {
+                label: "更新线路",
+                hint: "仅影响面板检查和安装链接。脚本管理器默认使用官网加速。",
+                children: /* @__PURE__ */ a3(
+                  "select",
+                  {
+                    "aria-label": "更新线路",
+                    value: update.source,
+                    onChange: (event) => onSetUpdateSource(event.currentTarget.value === "github" ? "github" : "cdn"),
+                    children: [
+                      /* @__PURE__ */ a3("option", { value: "cdn", children: "官网加速" }),
+                      /* @__PURE__ */ a3("option", { value: "github", children: "GitHub 直连" })
+                    ]
+                  }
+                )
+              }
+            ),
             update.isPrerelease && /* @__PURE__ */ a3("small", { class: "muted", children: "当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。" }),
             /* @__PURE__ */ a3(
               "p",
@@ -6367,7 +6425,7 @@ ${performance.timeOrigin}
               {
                 label: "自动检查新版本",
                 checked: update.auto,
-                hint: "进入或返回课程页时检查，成功后 24 小时内复用结果。",
+                hint: "页面在前台时每 24 小时检查一次，失败后 1 小时重试。",
                 onChange: onSetAutoUpdate
               }
             )
@@ -8327,6 +8385,7 @@ ${performance.timeOrigin}
       busy: false,
       error: "",
       auto: true,
+      source: "cdn",
       installer: companionRelease.installer,
       isPrerelease: companionRelease.current.includes("-"),
       statusText: "尚未检查"
@@ -8488,7 +8547,10 @@ ${performance.timeOrigin}
       };
     }, [handleThemeChange, show, syncLauncherState]);
     y2(() => {
-      const controller = createUpdateController((next) => setUpdateState(next));
+      const controller = createUpdateController((next) => {
+        setUpdateState(next);
+        if (!next.busy && !next.newer) setForceShowUpdate(false);
+      });
       updateControllerRef.current = controller;
       return () => {
         controller.dispose();
@@ -8577,7 +8639,7 @@ ${performance.timeOrigin}
     const themeTitle = `外观：${themeLabels[theme]}（点击切换）`;
     const showUrgentBanner = waitingCount > 0 && tab !== "log";
     const showUpdatePopup = Boolean(
-      updateState.newer && (forceShowUpdate || dismissedUpdate !== updateState.newer && closedUpdateSession !== updateState.newer)
+      updateState.newer && (forceShowUpdate || updateState.auto && dismissedUpdate !== updateState.newer && closedUpdateSession !== updateState.newer)
     );
     const toggleExpand = F2((key2, isOpen) => {
       setExpanded((prev) => {
@@ -8799,6 +8861,10 @@ ${performance.timeOrigin}
                             setForceShowUpdate(true);
                             setClosedUpdateSession("");
                             updateControllerRef.current?.checkVersion(true);
+                          },
+                          onSetUpdateSource: (source) => {
+                            setForceShowUpdate(false);
+                            updateControllerRef.current?.setSource(source);
                           },
                           onSetAutoUpdate: (enabled) => updateControllerRef.current?.setAuto(enabled),
                           updateCardRef
