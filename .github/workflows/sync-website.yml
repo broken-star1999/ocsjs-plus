@@ -1,0 +1,120 @@
+name: Sync OCS Plus website
+
+on:
+  # Releases made by the repository token do not start a release workflow.
+  # Observe completion of the existing publisher, including companion-dist.
+  workflow_run:
+    workflows: ['Build and Publish OCS Plus', 'Verify OCS Plus website']
+    types: [completed]
+    branches: [main, companion, gh-pages]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ocs-plus-website-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: >-
+      github.repository == 'broken-star1999/ocsjs-plus' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft) ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        ((github.event.workflow_run.path == '.github/workflows/build-and-publish.yml' &&
+          github.event.workflow_run.event == 'workflow_dispatch' &&
+          (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.head_branch == 'companion')) ||
+         (github.event.workflow_run.path == '.github/workflows/verify-website.yml' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'gh-pages'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      base: ${{ steps.site.outputs.commit }}
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - name: Check out the website branch, never code from a triggering run
+        id: site
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify stable releases, files and digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for delay in 0 15 45; do
+            sleep "$delay"
+            if node source/sync.mjs --write; then exit 0; fi
+          done
+          exit 1
+      - name: Rebuild and test before publishing
+        run: |
+          npm run build
+          npm test
+      - name: Detect generated changes
+        id: diff
+        run: |
+          if git diff --quiet -- channels.json index.html install.html 404.html; then
+            echo 'Website already up to date.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Pass only the four generated files to the write job
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-website
+          path: |
+            channels.json
+            index.html
+            install.html
+            404.html
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.base }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-website
+          path: ${{ runner.temp }}/site
+      - name: Fast-forward the website branch and refresh the Pages mirror
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in channels.json index.html install.html 404.html; do
+            test -f "$RUNNER_TEMP/site/$file" && test ! -L "$RUNNER_TEMP/site/$file" || exit 1
+            install -m 0644 "$RUNNER_TEMP/site/$file" "$file"
+          done
+          git add -- channels.json index.html install.html 404.html
+          git diff --cached --check
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(site): refresh verified stable releases and generated pages'
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
+          echo "Published website commit $(git rev-parse HEAD)." >> "$GITHUB_STEP_SUMMARY"
+          # GITHUB_TOKEN pushes alone do not start legacy GitHub Pages builds.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
