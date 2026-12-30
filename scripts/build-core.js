@@ -119,6 +119,9 @@ function createOptions(ocs) {
 				'*',
 				// Declare known services explicitly; wildcard custom hosts may still require manager approval.
 				new URL(acceleratedOrigin).hostname,
+				// The GitHub fallback follows a release redirect for the metadata and installer.
+				'github.com',
+				'release-assets.githubusercontent.com',
 				'api.github.com',
 				'api.deepseek.com',
 				'api.xiaomimimo.com',

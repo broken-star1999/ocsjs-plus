@@ -294,7 +294,8 @@ async function main() {
 		assert.deepEqual(meta.get('namespace'), ['https://github.com/broken-star1999/ocsjs-plus']);
 		assert.deepEqual(meta.get('updateURL'), ['https://ocs.brokenstar.cn.eu.org/download/ocs.meta.js']);
 		assert.deepEqual(meta.get('downloadURL'), ['https://ocs.brokenstar.cn.eu.org/download/ocs.user.js']);
-		assert.ok(meta.get('connect')!.includes('ocs.brokenstar.cn.eu.org'));
+		for (const host of ['ocs.brokenstar.cn.eu.org', 'github.com', 'release-assets.githubusercontent.com'])
+			assert.ok(meta.get('connect')!.includes(host), 'Missing update host: ' + host);
 		assert.ok(meta.get('connect')!.includes('*'));
 		for (const grant of [
 			'GM_xmlhttpRequest',
