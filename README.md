@@ -19,19 +19,16 @@
 - `app.js` 处理演示、安装地址、版本提示和导航。演示使用本地固定题目和模拟候选，不调用模型或课程接口。
 - 构建时为脚本、样式和站点图标加上内容摘要。正式站按 `edge/_headers` 缓存这些资源，文件变化时会使用新地址。
 
-在此分支根目录使用 Node.js 22.19 或更新版本。
+### 官网部署
 
-```sh
-node source/build.mjs
-node source/build.mjs --check
-node --check app.js
-node --check theme.js
-node --check landscape.js
-node --test edge/worker.test.mjs
-node edge/stage.mjs
-```
+正式站使用 Cloudflare Workers Builds，连接本仓库的 `gh-pages` 分支。只有这个分支的推送部署到 `ocs-plus-site`，其他分支不生成线上预览。官网代码与两版脚本源码分开维护。Cloudflare 持有构建凭据，仓库里无需填写 Cloudflare 密钥。
 
-GitHub Pages 从 `gh-pages` 根目录发布。提交源文件和生成的 HTML。正式站使用独立的 Cloudflare Worker 和 Static Assets，更新网页时还需部署 `edge/wrangler.json` 对应的服务。`edge/stage.mjs` 只向 `.public` 复制允许公开的文件，并为正式域名调整 404 页的基础路径。自定义主机名、DNS 和入口路由由现有 Cloudflare 区域单独维护。
+1. 修改 `source/build.mjs`、样式、脚本或 `edge` 下的服务代码。使用 Node.js 22.19 或更新版，在分支根目录执行 `npm ci --ignore-scripts` 和 `npm run check`。检查过程会重新生成三个 HTML 文件。
+2. 将改动推送到 `gh-pages`。Cloudflare 的构建命令是 `npm run check`，部署命令是 `npm run deploy`。部署命令只在这个分支的 Workers Builds 环境中运行。网页静态文件仅从 `edge/stage.mjs` 的白名单打包。
+3. 新版本上线后会检查首页、安装指南、404 页、静态资源、版本接口和四个下载文件。传播期间允许短暂重试。若持续失败且线上仍是该次部署的版本，流程会尝试恢复部署前的单一生产版本。检查失败时可在 Workers Builds 查看日志。
+4. 如需只读复核，先运行 `npm run build`，再用 `node edge/probe.mjs` 比对本地生成物与线上响应。GitHub Pages 继续从本分支根目录提供[备用站](https://broken-star1999.github.io/ocsjs-plus/)。
+
+发布使用 Worker 版本切换，不修改现有 DNS、自定义主机名或入口路由。不要在配置里添加额外的路由或开启公开预览。
 
 ## 下载如何更新
 
@@ -39,4 +36,4 @@ GitHub Pages 从 `gh-pages` 根目录发布。提交源文件和生成的 HTML�
 
 安装文件按摘要缓存。上游短时不可用时继续使用已核验的缓存或 `channels.json` 中的已知版本。没有可用的合格文件时返回 503，用户可以使用 GitHub 备用链接。加速下载保留脚本的原始字节，包括 `@updateURL` 和 `@downloadURL`。从整合版 0.1.14 和搭档版 0.2.5 起，管理器默认使用官网加速，面板可选择 GitHub 直连。旧版 GitHub 固定地址继续提供更新。服务只接受同一版本、同一发行渠道的一对更新和下载地址，始终从 GitHub 取包。
 
-更新 `channels.json` 可以同步备用站的内置版本号和冷启动时的保底校验信息。修改时应逐一核对 GitHub 正式发布附件，重新生成页面，再分别检查正式站与备用站。无需把发布包提交到网站分支。
+在已登录 GitHub CLI 的环境运行 `node source/sync.mjs` 可只读校验正式发布。添加 `--write` 仅在两个渠道全部验证成功后更新 `channels.json`。搭档按 `companion-dist` 的固定提交读取，再与 Release 附件比对。完整安装包不会提交到官网分支。
