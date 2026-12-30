@@ -15,7 +15,7 @@ const stable = (id, kind) =>
     : 'https://raw.githubusercontent.com/' + repo + '/companion-dist/') + file(id, kind);
 
 // Deliberately synthetic updates. Neither test version is an installation URL.
-function fixture(id = 'integrated', version = '9.8.7') {
+function fixture(id = 'integrated', version = '9.8.7', urls = stable) {
   const tag = (id === 'integrated' ? 'v' : 'companion-v') + version;
   const namespace = 'https://github.com/' + repo + (id === 'integrated' ? '' : '/companion');
   const meta = Buffer.from(
@@ -23,8 +23,8 @@ function fixture(id = 'integrated', version = '9.8.7') {
       '// ==UserScript==',
       '// @namespace ' + namespace,
       '// @version ' + version,
-      '// @updateURL ' + stable(id, 'meta'),
-      '// @downloadURL ' + stable(id, 'user'),
+      '// @updateURL ' + urls(id, 'meta'),
+      '// @downloadURL ' + urls(id, 'user'),
       '// ==/UserScript==',
       '',
     ].join('\n')
@@ -121,6 +121,45 @@ for (const id of ['integrated', 'companion']) {
       assert.ok(!requests.some((url) => url.includes('?t=')));
     }
   });
+}
+const accelerated = (id, kind) => origin + '/download/' + file(id, kind);
+for (const id of ['integrated', 'companion']) {
+  test(id + ' serves accelerated metadata on the first check after expiry, without a self-fetch', async (t) => {
+    const sample = fixture(id, '9.8.8', accelerated);
+    const { send, requests, store, entries } = setup(t, sample);
+    const key = origin + '/.ocs-cache/v1/channel/' + id + '/' + pinned[id].version;
+    store.set(key, { bytes: JSON.stringify({ checked: 1, data: pinned[id] }) });
+    for (const kind of ['meta', 'user']) {
+      const path = '/download/' + file(id, kind);
+      const res = await send(path + '?cache=123');
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get('X-OCS-Version'), '9.8.8');
+      assert.deepEqual(Buffer.from(await res.arrayBuffer()), sample.contents[kind]);
+    }
+    assert.equal(requests[0], stable(id, 'meta'));
+    assert(!requests.some((url) => url.startsWith(origin)));
+    for (const k of store.keys()) {
+      if (k.includes('/channel/')) {
+        const saved = JSON.parse(new TextDecoder().decode(store.get(k).bytes));
+        store.set(k, { bytes: JSON.stringify({ ...saved, checked: 1 }) });
+      }
+    }
+    entries.clear();
+    assert.equal((await send('/download/' + file(id, 'meta'))).headers.get('X-OCS-Version'), '9.8.8');
+  });
+  for (const [label, urls] of [
+    ['mixed', (id, kind) => (kind === 'meta' ? accelerated : stable)(id, kind)],
+    ['wrong edition', (id, kind) => accelerated(id === 'integrated' ? 'companion' : 'integrated', kind)],
+    ['other host', (id, kind) => 'https://example.org/download/' + file(id, kind)],
+    ['query', (id, kind) => accelerated(id, kind) + '?override=1'],
+  ]) {
+    test(id + ' rejects ' + label + ' update headers even when digests match', async (t) => {
+      const { send, requests } = setup(t, fixture(id, '9.8.8', urls));
+      const versions = await (await send('/api/releases.json')).json();
+      assert.equal(versions[id].version, pinned[id].version);
+      assert(!requests.some((url) => url.startsWith(origin) || url.includes('example.org')));
+    });
+  }
 }
 test('no generic proxy, strict paths, GET or HEAD only', async (t) => {
   const { send, requests } = setup(t);

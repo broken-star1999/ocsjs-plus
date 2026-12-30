@@ -84,7 +84,15 @@ function metadata(bytes, id) {
   const version = field('version');
   requireValid(semver.test(version));
   requireValid(field('namespace') === github + (id === 'companion' ? '/companion' : ''));
-  requireValid(field('updateURL') === stable(id, 'meta') && field('downloadURL') === stable(id, 'user'));
+  // These URLs describe the client update channel, never the origin we fetch.
+  // Accept only a complete legacy or accelerated pair for this exact edition.
+  const meta = field('updateURL');
+  const user = field('downloadURL');
+  const edge = site + '/download/';
+  requireValid(
+    (meta === stable(id, 'meta') && user === stable(id, 'user')) ||
+      (meta === edge + filename(id, 'meta') && user === edge + filename(id, 'user'))
+  );
   return version;
 }
 
@@ -216,7 +224,7 @@ function usable(data, id) {
     )
   );
 }
-async function channel(id, ctx) {
+async function channel(id, ctx, waitForRefresh = false) {
   const key = cacheKey('channel/' + id + '/' + pinned[id].version);
   const cached = await hit(key);
   const record = cached ? await cached.json().catch(() => null) : null;
@@ -241,7 +249,7 @@ async function channel(id, ctx) {
     );
     return data;
   }
-  if (known) {
+  if (known && !waitForRefresh) {
     ctx.waitUntil(refresh());
     return known;
   }
@@ -300,7 +308,9 @@ function problem(request, status, reason, extra = {}) {
   });
 }
 async function download(request, ctx, { id, type }) {
-  const manifest = await channel(id, ctx);
+  // Managers may check only once a day. A check after the refresh interval
+  // must see the new tag on its first visit, even at a quiet edge.
+  const manifest = await channel(id, ctx, type === 'meta');
   const expected = manifest[type];
   const etag = '"' + expected.sha256 + '"';
   const headers = {
