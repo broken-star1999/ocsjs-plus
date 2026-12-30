@@ -91,7 +91,8 @@ jobs:
     timeout-minutes: 6
     permissions:
       contents: write
-      pages: write
+    outputs:
+      commit: ${{ steps.push.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,7 +102,8 @@ jobs:
         with:
           name: verified-website
           path: ${{ runner.temp }}/site
-      - name: Fast-forward the website branch and refresh the Pages mirror
+      - name: Fast-forward the website branch
+        id: push
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -115,6 +117,53 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'chore(site): refresh verified stable releases and generated pages'
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
-          echo "Published website commit $(git rev-parse HEAD)." >> "$GITHUB_STEP_SUMMARY"
-          # GITHUB_TOKEN pushes alone do not start legacy GitHub Pages builds.
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Published website commit $commit." >> "$GITHUB_STEP_SUMMARY"
+
+  mirror:
+    needs: [prepare, publish]
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pages: write
+    steps:
+      - name: Check the Pages build and request one only if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: ${{ needs.publish.outputs.commit || needs.prepare.outputs.base }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED" =~ ^[a-f0-9]{40}$ ]]
+          api="repos/$GITHUB_REPOSITORY"
+          requested=false
+          for attempt in {1..24}; do
+            head=$(gh api "$api/git/ref/heads/gh-pages" --jq .object.sha)
+            if [[ "$head" != "$EXPECTED" ]]; then
+              echo "A newer website commit is pending. Skipping this build."
+              exit 0
+            fi
+            # Some Pages installations build on the bot push. Give that
+            # event time to arrive before requesting a fallback build.
+            row=$(gh api "$api/pages/builds/latest" --jq '[.commit,.status] | @tsv')
+            read -r commit status <<< "$row"
+            if [[ "$commit" == "$EXPECTED" && "$status" == built ]]; then
+              echo "Pages built $commit." | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if [[ "$requested" == false && $attempt -ge 4 &&
+                  ( "$commit" != "$EXPECTED" || "$status" == errored ) ]]; then
+              gh api -X POST "$api/pages/builds" --silent
+              requested=true
+              echo "Requested a fallback Pages build." >> "$GITHUB_STEP_SUMMARY"
+            fi
+            sleep 6
+          done
+          echo "::error::Pages did not finish building $EXPECTED"
+          exit 1
