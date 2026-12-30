@@ -1,28 +1,28 @@
 {
   "integrated": {
-    "version": "0.1.13",
-    "date": "2026-12-24",
+    "version": "0.1.14",
+    "date": "2026-12-30",
     "name": "ocs",
     "meta": {
-      "sha256": "42966c4555fe9e8dced91d0d380b9b1796ecfd7ed20428aab67b1ed9ae01869f",
-      "size": 3441
+      "sha256": "fec9d10edcf3d3ce76496870cb6a66dfc6625396afb5d9ecb1045554b5f0f667",
+      "size": 3513
     },
     "user": {
-      "sha256": "9d588cf1b8f75e9b30834be870eedde700c941bdc768fe7016224c9f67cf5842",
-      "size": 1269450
+      "sha256": "26f9d961e4f465f0a7775b23d0d00922df91b17bc8aab74a897ac22033a4c6c7",
+      "size": 1278638
     }
   },
   "companion": {
-    "version": "0.2.4",
-    "date": "2026-12-29",
+    "version": "0.2.5",
+    "date": "2026-12-30",
     "name": "ocs-plus-companion",
     "meta": {
-      "sha256": "531c2927fe4a279b7c6c682906387559c3a697289f70330125bb10fe68479bfa",
-      "size": 2652
+      "sha256": "b7da51467383a1e560d3b43c81713540e1e16c6f941c6e07243fd2b4c400e12c",
+      "size": 2628
     },
     "user": {
-      "sha256": "7deb3a6537eccba0eedee73124bd81d59c847885f4e19d4ff45945655aa602ce",
-      "size": 405588
+      "sha256": "3e70ff493461ede5ed961549cc70a779cda719ea99f712b3389ad4cffa6927fd",
+      "size": 408865
     }
   }
 }

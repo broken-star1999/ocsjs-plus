@@ -192,8 +192,8 @@ const editions = {
     ),
     tagline: text('已经安装官方 OCS', 'Already using OCS'),
     tip: text(
-      '升级到 0.2.4 后，请重新导入搭档题库配置。',
-      'Re-import your question bank after upgrading to 0.2.4.'
+      '仍在使用 0.2.3 或更早的配置？请重新导入一次。',
+      'Using a configuration from 0.2.3 or earlier? Re-import it once.'
     ),
     guide: repo + '/blob/main/docs/companion.md',
   },
@@ -355,10 +355,16 @@ const questions = [
     'Refresh a supported course page while idle. Look for the OCS Plus panel. For Companion, import the question bank first and test with General → Online search in OCS. Check the receipt badge and History. Test searches may incur provider charges.',
   ],
   [
+    '如何切换更新线路？',
+    'How do I change the update source?',
+    '整合版打开「其他 → 更新模块」。搭档版点标题栏版本号，进入「接入 → 版本更新」。面板默认使用「官网加速」，也可选「GitHub 直连」。选择会保存，影响面板检查和安装链接。脚本管理器单独检查更新，新版脚本默认使用官网加速。',
+    'In Integrated, open Other → Updates. In Companion, click the version number to open Connect → Updates. Choose the default accelerated route or GitHub. Each panel remembers your choice for checks and install links. Your userscript manager checks independently and defaults to the accelerated route in these releases.',
+  ],
+  [
     '为什么更新后仍然显示旧版本？',
     'Why do I still see an older version?',
-    '在脚本管理器里核对已安装的版本，再刷新空闲课程页。搭档的自动检查结果会缓存 24 小时，点击标题栏版本号即可手动检查。也可使用本页安装按钮覆盖更新，保留原配置。',
-    'Check the installed version in your userscript manager and refresh an idle page. Companion caches update checks for 24 hours. Click the version number to check manually. You can also update in place using this site.',
+    '在脚本管理器里核对已安装的版本，再刷新空闲课程页。搭档在页面可见时自动检查，成功后 24 小时内复用结果，失败后 1 小时重试。点击标题栏版本号可立即手动检查。也可使用本页安装按钮覆盖更新，保留原配置。',
+    'Check the installed version in your userscript manager and refresh an idle page. Companion checks while the page is visible, reuses successful checks for 24 hours and retries failures after an hour. Click the version number to check manually. You can also update in place using this site.',
   ],
 ];
 function faq() {
@@ -401,8 +407,8 @@ const manager = step(
 );
 function setup(e) {
   const alt = e.id === 'companion';
-  const upgrade = `<div class="upgrade" id="upgrade"><strong>${icon('info', 18)}${text('从 0.2.3 或更早版本升级？', 'Upgrading from 0.2.3 or earlier?')}</strong>
- ${p('升级到 0.2.4 后，请重新导入一次搭档题库配置。只更新脚本，官方 OCS 仍会使用旧的通信代码。原模型、配对和记录可继续使用。等当前作业或考试结束后再操作。', 'Re-import the question bank once after updating to 0.2.4. Official OCS keeps the old connector until you replace it. Keep your models, pairing and history. Wait until any ongoing work is finished.')}
+  const upgrade = `<div class="upgrade" id="upgrade"><strong>${icon('info', 18)}${text('升级后需要重新导入吗？', 'Do I need to re-import after an update?')}</strong>
+ ${p('已导入 0.2.4 或更新版本的配置，升级到 0.2.5 无需重复导入。若仍用 0.2.3 或更早的配置，请等当前作业或考试结束后重新导入一次。官方 OCS 会保留旧的通信代码，原模型、配对和记录可继续使用。', 'Upgrading to 0.2.5 keeps configurations from 0.2.4 or later. For a configuration from 0.2.3 or earlier, re-import once after finishing any work in progress. Official OCS retains the old connector until you replace it. Your models, pairing and history carry over.')}
  <a class="guide-link" href="#import">${text('直接查看重新导入步骤', 'Jump to re-import instructions')}${icon('down', 16)}</a></div>`;
   const packageStep = step(
     2,

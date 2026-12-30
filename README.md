@@ -9,7 +9,7 @@
 | 整合版，单独使用 | [ocs.user.js](https://ocs.brokenstar.cn.eu.org/download/ocs.user.js) | [ocs.meta.js](https://ocs.brokenstar.cn.eu.org/download/ocs.meta.js) |
 | 搭档版，配合官方 OCS | [ocs-plus-companion.user.js](https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js) | [ocs-plus-companion.meta.js](https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js) |
 
-从搭档版 0.2.3 或更早版本升级后，请在官方 OCS 中[重新导入搭档题库配置](https://ocs.brokenstar.cn.eu.org/install.html?edition=companion#upgrade)。
+仍用搭档版 0.2.3 或更早的配置时，请在官方 OCS 中[重新导入搭档题库配置](https://ocs.brokenstar.cn.eu.org/install.html?edition=companion#upgrade)。
 
 ## 网站维护
 
@@ -37,6 +37,6 @@ GitHub Pages 从 `gh-pages` 根目录发布。提交源文件和生成的 HTML�
 
 `GET /api/releases.json` 返回两个稳定版本和发布日期。边缘节点根据整合版的 Latest 元信息和搭档版的 `companion-dist` 元信息分别检查版本。正常情况下五分钟后可触发后台刷新。升级前会匹配正式标签和两份附件的大小与 SHA-256。拒绝预览版、缺少附件、摘要不一致的文件，以及未知的下载路径。
 
-安装文件按摘要缓存。上游短时不可用时继续使用已核验的缓存或 `channels.json` 中的已知版本。没有可用的合格文件时返回 503，用户可以使用 GitHub 备用链接。加速下载保留脚本的原始字节，包括 `@updateURL` 和 `@downloadURL`。已有用户的自动更新地址保持不变。
+安装文件按摘要缓存。上游短时不可用时继续使用已核验的缓存或 `channels.json` 中的已知版本。没有可用的合格文件时返回 503，用户可以使用 GitHub 备用链接。加速下载保留脚本的原始字节，包括 `@updateURL` 和 `@downloadURL`。从整合版 0.1.14 和搭档版 0.2.5 起，管理器默认使用官网加速，面板可选择 GitHub 直连。旧版 GitHub 固定地址继续提供更新。服务只接受同一版本、同一发行渠道的一对更新和下载地址，始终从 GitHub 取包。
 
 更新 `channels.json` 可以同步备用站的内置版本号和冷启动时的保底校验信息。修改时应逐一核对 GitHub 正式发布附件，重新生成页面，再分别检查正式站与备用站。无需把发布包提交到网站分支。
