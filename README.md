@@ -34,7 +34,7 @@
 
 - **改官网**时，推送 `gh-pages` 的模板、样式、脚本或服务代码。Cloudflare 直接构建部署。GitHub 的 `Verify OCS Plus website` 验证通过后，主分支的 [Sync OCS Plus website](https://github.com/broken-star1999/ocsjs-plus/actions/workflows/sync-website.yml) 会检查并补全生成的页面。
 - **发脚本**时，仍从 `main` 或 `companion` 运行原有的正式发布流程。发布成功后会自动校验两个渠道的正式附件，更新 `channels.json` 并重建页面。手动发布正式 Release 也会触发检查。普通源码提交、预览版和失败的发布不会提升官网版本。
-- 同步流程只在内容变化时提交 `channels.json`、`index.html`、`install.html` 和 `404.html` 中有改动的文件，并请求刷新 GitHub Pages。提交使用快进推送，遇到其他人先提交会停止。排除故障后，可在 GitHub Actions 的 `Sync OCS Plus website` 中选择 `main` 重新运行。若仅 Cloudflare 部署异常，可在 Workers Builds 中重试最新提交。
+- 同步流程只在内容变化时提交 `channels.json`、`index.html`、`install.html` 和 `404.html` 中有改动的文件，并检查 GitHub Pages 构建状态。已有构建时等待它完成，缺失或失败时只补一次。提交使用快进推送，遇到其他人先提交会停止。排除故障后，可在 GitHub Actions 的 `Sync OCS Plus website` 中选择 `main` 重新运行。即使没有文件变化，手动运行也会检查备用站构建。若仅 Cloudflare 部署异常，可在 Workers Builds 中重试最新提交。
 
 ## 下载如何更新
 

@@ -361,6 +361,12 @@ const questions = [
     'In Integrated, open Other → Updates. In Companion, click the version number to open Connect → Updates. Choose the default accelerated route or GitHub. Each panel remembers your choice for checks and install links. Your userscript manager checks independently and defaults to the accelerated route in these releases. Select a version number in the download section to read its release notes.',
   ],
   [
+    '加速地址会跟着 GitHub 更新吗？',
+    'Do the accelerated links follow GitHub releases?',
+    '会。整合版和搭档版各自跟进 GitHub 正式版，发布后不用重新复制安装地址。刚发布时，官网可能需要几分钟才能显示新版本。急需更新时，可用对应版本的「GitHub 备用下载」。',
+    'Yes. Each edition follows its own stable GitHub releases. Keep the same installation URL. A new release may take a few minutes to appear. For immediate access, use the GitHub download link for your edition.',
+  ],
+  [
     '为什么更新后仍然显示旧版本？',
     'Why do I still see an older version?',
     '在脚本管理器里核对已安装的版本，再刷新空闲课程页。搭档在页面可见时自动检查，成功后 24 小时内复用结果，失败后 1 小时重试。点击标题栏版本号可立即手动检查。也可使用本页安装按钮覆盖更新，保留原配置。',
