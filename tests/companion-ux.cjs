@@ -212,7 +212,7 @@ async function run() {
 		await page.evaluate(() => {
 			globalThis.__mockMeta =
 				'// ==UserScript==\n// @namespace https://github.com/broken-star1999/ocsjs-plus/companion\n// @version 9.9.9\n// ==/UserScript==';
-			globalThis.GM_setValue('companion.update.check', {});
+			globalThis.GM_setValue('companion.update.check.cdn', {});
 			document.dispatchEvent(new Event('visibilitychange'));
 		});
 		const updatePopup = host.getByRole('dialog', { name: '发现新版本' });
@@ -220,7 +220,7 @@ async function run() {
 		await updatePopup.getByText('v9.9.9', { exact: true }).waitFor();
 		assert.match(
 			await updatePopup.getByRole('link', { name: '立即更新' }).getAttribute('href'),
-			/companion-dist\/ocs-plus-companion\.user\.js$/
+			/^https:\/\/ocs\.brokenstar\.cn\.eu\.org\/download\/ocs-plus-companion\.user\.js$/
 		);
 		assert.match(
 			await updatePopup.getByRole('link', { name: '更新说明' }).getAttribute('href'),

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
@@ -29,7 +30,9 @@ let nextListener = 0;
 const recordKey = 'companion.record:';
 const actionKey = 'companion.record-action';
 const autoKey = 'companion.update.auto';
-const cacheKey = 'companion.update.check';
+const cacheKey = 'companion.update.check.cdn';
+const githubKey = 'companion.update.check';
+const sourceKey = 'companion.update.source';
 const location = new URL('https://course.example/exercise');
 const document = Object.assign(new EventTarget(), { title: '课程', visibilityState: 'visible' });
 const window = Object.assign(new EventTarget(), { document, location, performance });
@@ -38,6 +41,8 @@ const release = {
 	current: '1.2.3',
 	namespace: 'https://example.org/companion',
 	meta: 'https://example.org/companion.meta.js',
+	githubMeta: 'https://example.org/github.meta.js',
+	githubInstaller: 'https://example.org/github.user.js',
 	installer: 'https://example.org/companion.user.js'
 };
 
@@ -429,6 +434,7 @@ async function testUpdates() {
 			busy: false,
 			error: '',
 			auto: false,
+			source: 'cdn',
 			installer: release.installer,
 			isPrerelease: false,
 			statusText: '尚未检查'
@@ -472,7 +478,7 @@ async function testUpdates() {
 		assert.equal(controller.getState().latest, '1.2.2');
 		assert.equal(changes[changes.length - 1].statusText, '公开版本为 v1.2.2');
 		assert.equal(changes[changes.length - 1].auto, false);
-		assert.equal(listeners.size, 2);
+		assert.equal(listeners.size, 4);
 	} finally {
 		controller.dispose();
 	}
@@ -496,6 +502,99 @@ async function testUpdates() {
 		assert.equal(requests.length, requestsBefore);
 	} finally {
 		prerelease.dispose();
+	}
+
+	// Keep a single foreground page open beyond the normal interval. No synthetic page event should be needed.
+	storage.clear();
+	requests.length = 0;
+	const hour = 3_600_000;
+	mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_800_000_000_000 });
+	const settle = async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+		await Promise.resolve();
+	};
+	document.visibilityState = 'hidden';
+	write(githubKey, { checked: Date.now(), version: '9.9.9' });
+	const foreground = createUpdateController(() => {});
+	try {
+		assert.equal(foreground.getState().source, 'cdn');
+		assert.equal(foreground.getState().latest, undefined, 'A legacy GitHub result cannot satisfy a CDN check');
+		mock.timers.tick(25 * hour);
+		assert.equal(requests.length, 0);
+		document.visibilityState = 'visible';
+		document.dispatchEvent(new Event('visibilitychange'));
+		assert.equal(requests.length, 1);
+		respond('1.2.3');
+		await settle();
+		mock.timers.tick(24 * hour - 1);
+		assert.equal(requests.length, 1);
+		mock.timers.tick(1);
+		assert.equal(requests.length, 2, 'A visible page should refresh without a navigation');
+		requests[1].onload({ status: 503, responseText: '' });
+		await settle();
+		assert.match(foreground.getState().error, /HTTP 503/);
+		assert.equal(foreground.getState().latest, undefined, 'A failed check must not show a stale success');
+		const reopened = createUpdateController(() => {});
+		try {
+			assert.match(reopened.getState().statusText, /未取得结果/);
+			assert.equal(requests.length, 2, 'A new tab must respect the failed check cooldown');
+		} finally {
+			reopened.dispose();
+		}
+		mock.timers.tick(hour - 1);
+		assert.equal(requests.length, 2);
+		mock.timers.tick(1);
+		assert.equal(requests.length, 3, 'An automatic retry waits one hour');
+		const late = requests[2];
+		foreground.setSource('github');
+		assert.equal(storage.get(sourceKey), 'github');
+		assert.equal(requests.length, 4);
+		assert.equal(requests[3].url, release.githubMeta);
+		assert.equal(foreground.getState().installer, release.githubInstaller);
+		const metadata = (version: string) => ({
+			status: 200,
+			responseText:
+				'// ==UserScript==\n// @namespace ' + release.namespace + '\n// @version ' + version + '\n// ==/UserScript=='
+		});
+		requests[3].onload(metadata('1.2.5'));
+		await settle();
+		late.onload(metadata('1.2.4'));
+		await settle();
+		assert.equal(
+			foreground.getState().newer,
+			'1.2.5',
+			'A late response from a different route must not replace the result'
+		);
+		write(sourceKey, 'cdn', true);
+		assert.equal(foreground.getState().newer, '1.2.4');
+		assert.equal(foreground.getState().installer, release.installer);
+		const slow = foreground.checkVersion(true);
+		write(cacheKey, { checked: Date.now(), version: '1.2.6' }, true);
+		respond('1.2.7');
+		await slow;
+		assert.equal(foreground.getState().newer, '1.2.6', 'A newer cross-tab check wins');
+		write(autoKey, false, true);
+		mock.timers.tick(50 * hour);
+		foreground.setSource('github');
+		assert.equal(requests.length, 5, 'Changing sources with automatic checks off is offline');
+		document.visibilityState = 'hidden';
+		document.dispatchEvent(new Event('visibilitychange'));
+		write(autoKey, true, true);
+		mock.timers.tick(25 * hour);
+		assert.equal(requests.length, 5, 'A hidden tab does not run the timer');
+		document.visibilityState = 'visible';
+		window.dispatchEvent(new Event('pageshow'));
+		assert.equal(requests.length, 6);
+		requests[5].onload(metadata('2.0.0-beta.1'));
+		await settle();
+		assert.match(foreground.getState().error, /正式版本号无效/);
+		foreground.dispose();
+		mock.timers.tick(25 * hour);
+		assert.equal(requests.length, 6, 'Disposal also cancels the retry timer');
+	} finally {
+		foreground.dispose();
+		mock.timers.reset();
 	}
 }
 

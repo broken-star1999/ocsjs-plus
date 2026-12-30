@@ -5,8 +5,10 @@ const { repository } = require('../packages/scripts/src/config/plus-repository.j
 
 module.exports = async (page, panel, fromCompanion) => {
 	const ns = 'https://github.com/' + repository + '/companion';
-	const channel = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
+	const channel = 'https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion';
+	const github = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
 	const section = panel.getByRole('region', { name: '搭档版本更新' });
+	const route = section.getByRole('combobox', { name: '更新线路' });
 	const manual = section.getByRole('button', { name: '检查更新' });
 	const auto = section.getByRole('checkbox', { name: /自动检查新版本/ });
 	const newer = inc(version, 'patch');
@@ -20,10 +22,11 @@ module.exports = async (page, panel, fromCompanion) => {
 			})}`
 		);
 	const visibleAgain = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-	const expire = () => fromCompanion('GM_setValue("companion.update.check", {})');
+	const expire = () => fromCompanion('GM_setValue("companion.update.check.cdn", {})');
 	const calls = () => fromCompanion('updateRequests.length');
 
 	await panel.getByRole('button', { name: '查看搭档版本与更新' }).click();
+	assert.equal(await route.inputValue(), 'cdn');
 	await section.getByText(initialStatus, { exact: true }).waitFor();
 	assert.deepEqual(await fromCompanion('updateRequests'), [
 		{ method: 'GET', url: channel + '.meta.js', anonymous: true }
@@ -53,6 +56,21 @@ module.exports = async (page, panel, fromCompanion) => {
 	await section.getByText(initialStatus, { exact: true }).waitFor();
 	await auto.check();
 	assert.equal(await calls(), 4, 'A manual retry bypasses the interval, switching auto on reuses the result.');
+	await auto.uncheck();
+	await route.selectOption('github');
+	assert.equal(await fromCompanion('GM_getValue("companion.update.source")'), 'github');
+	assert.equal(await calls(), 4, 'The selector respects disabled auto checks');
+	await section.getByText('尚未检查', { exact: true }).waitFor();
+	await response(newer);
+	await manual.click();
+	await section.getByText('发现新版本 v' + newer, { exact: true }).waitFor();
+	assert.equal(await fromCompanion('updateRequests.at(-1).url'), github + '.meta.js');
+	assert.equal(await install.getAttribute('href'), github + '.user.js');
+	await route.selectOption('cdn');
+	await section.getByText(initialStatus, { exact: true }).waitFor();
+	assert.equal(await install.count(), 0);
+	await auto.check();
+	assert.equal(await calls(), 5);
 	await panel.getByRole('button', { name: '接入', exact: true }).click();
 	console.log('Companion automatic/manual version checks, update link, namespace validation, retry and cache pass.');
 };

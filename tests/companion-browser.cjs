@@ -108,7 +108,12 @@ function fakeManager(namespace, metadata, officialVersion) {
 			const timer = setTimeout(() => request.onload({ status: 200, responseText: 'desktop-fixture' }), 0);
 			return { abort: () => clearTimeout(timer) };
 		}
-		if (namespace === 'plus-companion' && url.href === metadata.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1]) {
+		if (
+			namespace === 'plus-companion' &&
+			(url.href === metadata.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1] ||
+				url.href ===
+					'https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js')
+		) {
 			updateRequests.push({
 				url: request.url,
 				method: request.method,

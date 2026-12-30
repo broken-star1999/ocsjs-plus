@@ -55,7 +55,7 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 			timeout: 20_000,
 			headers,
 			onload: resolve,
-			onerror: () => reject(new Error('无法连接 GitHub，请检查网络或直接查看发布页。')),
+			onerror: () => reject(new Error('无法连接更新服务，请检查网络或稍后重试。')),
 			ontimeout: () => reject(new Error('读取发布文件超时，请重试。')),
 			onabort: () => reject(new Error('发布文件请求已取消。'))
 		});
@@ -65,7 +65,7 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 export async function getStableUserscriptVersion(url: string, namespace: string): Promise<string | undefined> {
 	const metadata = await requestRelease(url, 'GET');
 	if (metadata.status === 404) return;
-	if (metadata.status !== 200) throw new Error('读取版本文件失败：GitHub HTTP ' + metadata.status);
+	if (metadata.status !== 200) throw new Error('读取版本文件失败：HTTP ' + metadata.status);
 	return readPlusVersion(metadata.responseText, namespace);
 }
 

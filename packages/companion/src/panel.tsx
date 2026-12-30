@@ -92,6 +92,7 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 		busy: false,
 		error: '',
 		auto: true,
+		source: 'cdn',
 		installer: companionRelease.installer,
 		isPrerelease: companionRelease.current.includes('-'),
 		statusText: '尚未检查'
@@ -272,7 +273,11 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	}, [handleThemeChange, show, syncLauncherState]);
 
 	useEffect(() => {
-		const controller = createUpdateController((next) => setUpdateState(next));
+		const controller = createUpdateController((next) => {
+			setUpdateState(next);
+			// Manual override applies to the requested version only, not later automatic checks.
+			if (!next.busy && !next.newer) setForceShowUpdate(false);
+		});
 		updateControllerRef.current = controller;
 		return () => {
 			controller.dispose();
@@ -385,7 +390,8 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 	const showUrgentBanner = waitingCount > 0 && tab !== 'log';
 	const showUpdatePopup = Boolean(
 		updateState.newer &&
-			(forceShowUpdate || (dismissedUpdate !== updateState.newer && closedUpdateSession !== updateState.newer))
+			(forceShowUpdate ||
+				(updateState.auto && dismissedUpdate !== updateState.newer && closedUpdateSession !== updateState.newer))
 	);
 
 	const toggleExpand = useCallback((key: string, isOpen: boolean) => {
@@ -573,6 +579,10 @@ function CompanionApp({ jobs, host, shadowRoot }: AppProps) {
 										setForceShowUpdate(true);
 										setClosedUpdateSession('');
 										updateControllerRef.current?.checkVersion(true);
+									}}
+									onSetUpdateSource={(source) => {
+										setForceShowUpdate(false);
+										updateControllerRef.current?.setSource(source);
 									}}
 									onSetAutoUpdate={(enabled) => updateControllerRef.current?.setAuto(enabled)}
 									updateCardRef={updateCardRef}

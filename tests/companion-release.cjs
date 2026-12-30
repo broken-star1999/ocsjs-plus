@@ -13,6 +13,10 @@ const header = fs.readFileSync(path.join(output, meta), 'utf8');
 const bundle = fs.readFileSync(path.join(output, script), 'utf8');
 assert.ok(bundle.startsWith(header), 'installer and update metadata must agree');
 
+const channel = 'https://ocs.brokenstar.cn.eu.org/download/';
+assert.equal(header.match(/^\/\/ @updateURL\s+(\S+)/m)?.[1], channel + meta);
+assert.equal(header.match(/^\/\/ @downloadURL\s+(\S+)/m)?.[1], channel + script);
+
 // Exercise the real publisher against a local bare repository.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ocs-companion-release-'));
 const remote = path.join(temp, 'remote.git');
@@ -20,8 +24,8 @@ const source = path.join(temp, 'source');
 const assets = path.join(temp, 'assets');
 const ref = 'refs/heads/companion-dist';
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
-function publish(version, extra = '') {
-	const next = header.replace(/^(\/\/ @version\s+)\S+/m, (_, label) => label + version);
+function publish(version, extra = '', sourceHeader = header) {
+	const next = sourceHeader.replace(/^(\/\/ @version\s+)\S+/m, (_, label) => label + version);
 	fs.writeFileSync(path.join(assets, meta), next);
 	fs.writeFileSync(path.join(assets, script), next + bundle.slice(header.length) + extra);
 	return spawnSync(process.execPath, [path.join(root, 'scripts/publish-companion-channel.js'), assets], {
@@ -55,6 +59,7 @@ try {
 	}
 	succeeds(publish('1.0.0'));
 	assert.notEqual(publish('1.1.0', '\n// changed bytes').status, 0);
+	assert.notEqual(publish('1.2.0', '', header.replace(channel + meta, 'https://example.invalid/' + meta)).status, 0);
 	assert.notEqual(publish('1.2.0-beta.1').status, 0);
 	assert.equal(git(remote, 'rev-parse', ref), latest);
 	assert.equal(git(remote, 'for-each-ref', '--format=%(refname)'), ref);

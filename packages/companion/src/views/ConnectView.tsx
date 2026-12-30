@@ -30,6 +30,7 @@ export interface ConnectViewProps {
 	onConfirm: (state: ConfirmState) => void;
 	update: UpdateState;
 	onCheckUpdate: () => void;
+	onSetUpdateSource: (source: UpdateState['source']) => void;
 	onSetAutoUpdate: (enabled: boolean) => void;
 	updateCardRef: RefObject<HTMLElement | null>;
 }
@@ -47,6 +48,7 @@ export function ConnectView({
 	onConfirm,
 	update,
 	onCheckUpdate,
+	onSetUpdateSource,
 	onSetAutoUpdate,
 	updateCardRef
 }: ConnectViewProps) {
@@ -381,6 +383,19 @@ export function ConnectView({
 					<h3>版本更新</h3>
 					<Badge text={'v' + update.current} />
 				</div>
+				<Field
+					label="更新线路"
+					hint="仅影响面板检查和安装链接。脚本管理器默认使用官网加速。"
+				>
+					<select
+						aria-label="更新线路"
+						value={update.source}
+						onChange={(event) => onSetUpdateSource(event.currentTarget.value === 'github' ? 'github' : 'cdn')}
+					>
+						<option value="cdn">官网加速</option>
+						<option value="github">GitHub 直连</option>
+					</select>
+				</Field>
 				{update.isPrerelease && (
 					<small class="muted">当前使用测试版。自动更新跟随正式版，后续测试版可从发布页安装。</small>
 				)}
@@ -413,7 +428,7 @@ export function ConnectView({
 				<CheckField
 					label="自动检查新版本"
 					checked={update.auto}
-					hint="进入或返回课程页时检查，成功后 24 小时内复用结果。"
+					hint="页面在前台时每 24 小时检查一次，失败后 1 小时重试。"
 					onChange={onSetAutoUpdate}
 				/>
 			</section>

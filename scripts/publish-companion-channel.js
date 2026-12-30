@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const semver = require('semver');
-const { repository } = require('../packages/scripts/src/config/plus-repository.json');
+const { repository, acceleratedOrigin } = require('../packages/scripts/src/config/plus-repository.json');
 
 const branch = 'refs/heads/companion-dist';
 const script = 'ocs-plus-companion.user.js';
@@ -24,7 +24,7 @@ function publish(assets) {
 	const header = fs.readFileSync(path.join(assets, meta), 'utf8');
 	const installer = fs.readFileSync(path.join(assets, script));
 	const field = (text, name) => text.match(new RegExp('^// @' + name + '[ \\t]+(\\S+)', 'm'))?.[1];
-	const url = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/';
+	const url = acceleratedOrigin + '/download/';
 	if (
 		field(header, 'version') !== version ||
 		field(header, 'namespace') !== 'https://github.com/' + repository + '/companion' ||

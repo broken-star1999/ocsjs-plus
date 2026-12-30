@@ -2,11 +2,12 @@ const { mkdir, readFile, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { build, transform } = require('esbuild');
 const { version } = require('../packages/companion/package.json');
-const { repository } = require('../packages/scripts/src/config/plus-repository.json');
+const { repository, acceleratedOrigin } = require('../packages/scripts/src/config/plus-repository.json');
 
 const root = path.resolve(__dirname, '..');
 const repositoryUrl = 'https://github.com/' + repository;
-const channelUrl = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
+const channelUrl = acceleratedOrigin + '/download/ocs-plus-companion';
+const githubUrl = 'https://raw.githubusercontent.com/' + repository + '/companion-dist/ocs-plus-companion';
 
 // Cover the official OCS 5.11.0 course pages and frames. The icve.com.cn wildcard includes its subdomains.
 const domains = [
@@ -71,6 +72,7 @@ const metadata = {
 		'api.deepseek.com',
 		'api.openai.com',
 		'api.xiaomimimo.com',
+		new URL(acceleratedOrigin).hostname,
 		'raw.githubusercontent.com',
 		'localhost',
 		'127.0.0.1',
@@ -103,7 +105,9 @@ const header = [
 				current: version,
 				namespace: metadata.namespace,
 				meta: metadata.updateURL,
-				installer: metadata.downloadURL
+				installer: metadata.downloadURL,
+				githubMeta: githubUrl + '.meta.js',
+				githubInstaller: githubUrl + '.user.js'
 			})
 		},
 		charset: 'utf8',
