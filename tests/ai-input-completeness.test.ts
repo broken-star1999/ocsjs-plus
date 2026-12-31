@@ -129,6 +129,25 @@ async function main() {
 	assert.equal(createQuestionDiagnostic({ ...row, finish: true }), undefined);
 	row.searchInfos.push({ ensemble: { members: [{ ai: { call: { requested: true } } }] } });
 	assert.match(formatQuestionDiagnostic(row), /AI 请求：已发起/);
+	const training = document.createElement('section');
+	training.innerHTML =
+		'<div class="tiptap" contenteditable="true">private-answer</div>' +
+		'<div class="vditor-reset" contenteditable="false">private-locked</div>' +
+		'<div class="tiptap" contenteditable="false" hidden>private-hidden</div>';
+	const controls = inspectQuestionControls(
+		{
+			ownerDocument: { location: { hostname: 'exam-hub.polymas.com', pathname: '/stu/answer-homework' } },
+			querySelectorAll: training.querySelectorAll.bind(training)
+		} as unknown as HTMLElement,
+		'completion'
+	);
+	assert.deepEqual(controls, { page: 'zhs-training', editable: 1, blocked: 1 });
+	row.diagnostic = controls;
+	row.searchInfos = [{ ensemble: { members: 'private-members' } }, null, { ai: null }];
+	assert.equal(
+		formatQuestionDiagnostic(row),
+		'OCS Plus 版本未知\n页面：智慧树 AI 教学中心\n题型：填空题\n可编辑控件：1\n只读或禁用控件：1\nAI 请求：无调用记录'
+	);
 	row.diagnostic = { page: '__proto__', editable: 'private-token', blocked: -100 };
 	row.type = 'constructor';
 	assert.doesNotMatch(formatQuestionDiagnostic(row, 'private-account'), /private|function|__proto__|constructor|-100/);

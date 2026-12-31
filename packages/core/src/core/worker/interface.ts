@@ -64,6 +64,8 @@ export interface WorkContext<E> {
 	type: QuestionTypes;
 	/** 答案分隔符 */
 	answerSeparators?: string[];
+	/** Local-only exact match from Plus bank-first lookup. Never serialize DOM handles. */
+	bankSingle?: { source: SearchInformation; target: HTMLElement; text: string };
 	/** 单题重做时绕过答案缓存，重新查询；不改变原任务配置。 */
 	forceSearch?: boolean;
 	/** 查题器可延长等待截止时间，例如基础模型回答后再顺序调用总结模型。 */
@@ -123,7 +125,7 @@ export interface WorkResult<E extends RawElements> {
 export interface SimplifyWorkResult {
 	/** Local, fixed fields only. Never store URLs, DOM text, labels or values here. */
 	diagnostic?: {
-		page: 'practice' | 'work' | 'exam' | 'chapter' | 'survey' | 'cx' | 'other';
+		page: 'practice' | 'work' | 'exam' | 'chapter' | 'survey' | 'cx' | 'zhs-training' | 'zhs-shared' | 'zhs' | 'other';
 		editable: number;
 		blocked: number;
 	};

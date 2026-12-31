@@ -10,6 +10,7 @@ import { CommonProject } from '../packages/scripts/src/projects/common';
 import { inspectAIWorkConfiguration } from '../packages/scripts/src/utils/ai-work-status';
 import { matchBankSelections, withBankFallback } from '../packages/scripts/src/utils/bank-fallback';
 import { createCommonAnswerer, extractTextWithImages } from '../packages/scripts/src/utils/work';
+import { createZhsAnswerFill, zhsTrainingText } from '../packages/scripts/src/utils/zhs-answer-fill';
 import { createAnswererWrapperList } from '../packages/scripts/src/utils/ui';
 
 interface Request {
@@ -185,6 +186,48 @@ async function main() {
 		assert.equal(fixture.writes(), 0);
 	});
 
+	await test('a unique literal single option wins without rewriting the bank answer or paying for AI', async () => {
+		for (const answer of ['甲 | 乙', '甲；乙', '甲#乙', '甲===乙', '甲~乙', 'C#', '#甲', '甲；']) {
+			const calls = mockRequests((_name, request) => respond(request, { answer }));
+			const fixture = question(withBankFallback([first, second], ai), 'single', ['甲', '乙', 'C', answer]);
+			if (answer.includes('~')) fixture.ctx.answerSeparators = ['~'];
+			const infos = await fixture.run();
+			assert.deepEqual(calls, ['first']);
+			assert.equal(infos[0].results[0].answer, answer);
+			assert.equal(fixture.writes(), 0);
+			const options = fixture.ctx.elements.options as HTMLElement[];
+			const resolver = createDefaultQuestionResolver(fixture.ctx, (o) => o.textContent || '').single;
+			const selected: HTMLElement[] = [];
+			const result = await resolver(infos, options, (_type, _answer, target) => {
+				selected.push(target);
+			});
+			assert.equal(result.finish, true);
+			assert.deepEqual(selected, [options[3]]);
+			options[3].textContent = '另一个选项';
+			assert.equal((await resolver(infos, options, () => assert.fail('stale target'))).finish, false);
+			assert.equal(
+				(
+					await resolver(
+						[{ name: 'other', results: [{ question: '', answer: '乙' }] }],
+						options,
+						(_kind, _answer, target) => {
+							selected.push(target);
+						}
+					)
+				).finish,
+				true
+			);
+			assert.equal(selected[1], options[1]);
+		}
+	});
+
+	await test('duplicate full answers in bank-first mode advance to a usable source', async () => {
+		const calls = mockRequests((name, request) => respond(request, { answer: name === 'first' ? '甲 | 乙' : '丙' }));
+		const fixture = question(withBankFallback([first, second], ai), 'single', ['甲', '乙', '丙', '甲 | 乙', '甲 | 乙']);
+		assert.equal((await fixture.run())[0].name, 'second');
+		assert.deepEqual(calls, ['first', 'second']);
+	});
+
 	await test('a partial letter combination is not a usable multi-choice answer', async () => {
 		const calls = mockRequests((name, request) => respond(request, { answer: name === 'first' ? 'AZ' : 'BC' }));
 		const fixture = question(withBankFallback([first, second], ai), 'multiple');
@@ -276,6 +319,62 @@ async function main() {
 			fields.map((field) => field.value),
 			['', '']
 		);
+	});
+
+	await test('training drafts stay out of bank, fallback and image extraction, including mid-request edits', async () => {
+		for (const scenario of ['draft', 'typing', 'replace', 'replace-image', 'blank']) {
+			const root = document.createElement('div');
+			root.innerHTML =
+				'<h3>模拟题干<img src="/fixture-a.png"></h3>' +
+				'<div class="field"><div class="tiptap" contenteditable="true"><p><br></p></div></div>';
+			document.body.append(root);
+			try {
+				const field = root.querySelector<HTMLElement>('.tiptap')!;
+				const elements = { options: [root.querySelector<HTMLElement>('.field')!], titles: [root.querySelector('h3')!] };
+				const ctx: WorkContext<any> = { root, elements, searchInfos: [], type: 'completion', forceSearch: true };
+				const { guardTextInputs } = createZhsAnswerFill('training', undefined, zhsTrainingText);
+				let extracted = 0;
+				const extract = () => {
+					extracted++;
+					return 'private-content';
+				};
+				const answerer = createCommonAnswerer({
+					answererWrappers: withBankFallback([first, second], ai),
+					period: 0,
+					guardTextInputs,
+					titleTransform: () => '模拟题干',
+					optionsTransform: extract,
+					bankOptionsTransform: extract
+				});
+				if (scenario === 'draft') field.innerHTML = '<img src="/private-content.png">';
+				const sent: string[] = [];
+				const calls = mockRequests((name, request) => {
+					sent.push(request.data);
+					if (name === 'first') {
+						if (scenario === 'typing') field.textContent = 'private-content';
+						if (scenario === 'replace') field.parentElement!.innerHTML = field.outerHTML;
+						if (scenario === 'replace-image') root.querySelector('img')!.setAttribute('src', '/fixture-b.png');
+					}
+					respond(request, name === 'completions' ? chatResponse(['答案']) : { answer: '' });
+				});
+				if (scenario === 'blank') {
+					const infos = await answerer(elements, ctx);
+					assert.equal(infos[0].results[0].answer, '答案');
+					assert.deepEqual(calls, ['first', 'second', 'completions']);
+					const aiInput = JSON.parse(JSON.parse(sent[2]).messages[1].content);
+					assert.equal(aiInput.blank_count, 1);
+					assert.equal(aiInput.options, '');
+				} else {
+					await assert.rejects(answerer(elements, ctx), /已保留原有内容|已变化/);
+					assert.deepEqual(calls, scenario === 'draft' ? [] : ['first']);
+					if (scenario === 'typing') assert.equal(field.textContent, 'private-content');
+				}
+				assert.equal(extracted, 0);
+				assert.doesNotMatch(sent.join('\n'), /private-content/);
+			} finally {
+				root.remove();
+			}
+		}
 	});
 
 	await test('a network failure and a timeout allow fallback only after the timed-out request is aborted', async () => {

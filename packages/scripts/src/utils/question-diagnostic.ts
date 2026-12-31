@@ -3,6 +3,12 @@ import { $gm, h } from 'easy-us';
 
 type Snapshot = NonNullable<SimplifyWorkResult['diagnostic']>;
 function getPage(host: string, path: string): Snapshot['page'] {
+	if (/(^|\.)(polymas|zhihuishu)\.com$/i.test(host)) {
+		const training = /^\/(?:stu\/answer-homework|stu-exam\/answer-exam|stu-hike\/stuHomeworkDo)(?:\/|$)/;
+		if (training.test(path) || /^\/exam-hub\/.+\/stu\/answer-training(?:\/|$)/.test(path)) return 'zhs-training';
+		if (path === '/stuExamWeb.html') return 'zhs-shared';
+		return 'zhs';
+	}
 	if (!/(^|\.)(chaoxing|xuexitong)\.com$/i.test(host)) return 'other';
 	if (path.includes('/page/quiz/stu/')) return 'practice';
 	if (path.includes('/page/questionnaire')) return 'survey';
@@ -20,16 +26,23 @@ export function inspectQuestionControls(
 	if (!root?.querySelectorAll) return;
 	try {
 		const { hostname, pathname } = root.ownerDocument.location;
+		const page = getPage(hostname, pathname);
 		const fields = root.querySelectorAll<HTMLElement>(
 			type === 'completion'
-				? 'input.ofl-ipt, input[type="text"], input:not([type]), textarea, [contenteditable="true"], iframe'
+				? 'input.ofl-ipt, input[type="text"], input:not([type]), textarea, [contenteditable="true"], [contenteditable="plaintext-only"], [contenteditable=""], iframe' +
+						(page === 'zhs-training'
+							? ', .tiptap[contenteditable="false"], .vditor-reset[contenteditable="false"]'
+							: '')
 				: 'input[type="checkbox"], input[type="radio"], [role="radio"], [role="checkbox"]'
 		);
 		let editable = 0;
 		let blocked = 0;
 		for (const field of Array.from(fields)) {
 			if (field.matches('input[type="hidden"]') || field.closest('[hidden], [inert]')) continue;
-			if (field.closest(':disabled, [readonly], [aria-disabled="true"], [aria-readonly="true"]')) {
+			if (
+				field.matches('[contenteditable="false"]') ||
+				field.closest(':disabled, [readonly], [aria-disabled="true"], [aria-readonly="true"]')
+			) {
 				blocked++;
 				continue;
 			}
@@ -43,15 +56,19 @@ export function inspectQuestionControls(
 			}
 			editable++;
 		}
-		return { page: getPage(hostname, pathname), editable, blocked };
+		return { page, editable, blocked };
 	} catch {
 		return undefined;
 	}
 }
 
 function requestState(result: SimplifyWorkResult) {
-	const calls = result.searchInfos
-		.flatMap(({ ai, ensemble }) => [ai, ...(ensemble?.members || []).map((member) => member.ai), ensemble?.summary?.ai])
+	const calls = (Array.isArray(result.searchInfos) ? result.searchInfos : [])
+		.flatMap((info) => [
+			info?.ai,
+			...(Array.isArray(info?.ensemble?.members) ? info.ensemble!.members.map((member) => member?.ai) : []),
+			info?.ensemble?.summary?.ai
+		])
 		.filter(Boolean)
 		.map((a) => a?.call?.requested);
 	if (calls.includes(true)) return '已发起';
@@ -69,7 +86,10 @@ export function formatQuestionDiagnostic(result: SimplifyWorkResult, version?: s
 			['exam', '学习通考试'],
 			['chapter', '学习通章节测验'],
 			['survey', '学习通问卷'],
-			['cx', '学习通其他页面']
+			['cx', '学习通其他页面'],
+			['zhs-training', '智慧树 AI 教学中心'],
+			['zhs-shared', '智慧树共享课'],
+			['zhs', '智慧树其他页面']
 		]).get(data?.page || '') || '其他页面';
 	const type =
 		new Map<string, string>([

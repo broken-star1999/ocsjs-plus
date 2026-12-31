@@ -193,14 +193,38 @@ async function main() {
 		});
 	}
 
+	await exercise('never focus or replace a nonempty input', {
+		...textFixture,
+		markup: '<textarea class="answer-target">保留手写</textarea>',
+		finished: false,
+		error: /已保留原有内容/,
+		setup(root) {
+			mountTextInput(root).focus = () => assert.fail('draft must not receive focus');
+		},
+		inspect: (root) => assert.equal(root.querySelector('textarea')?.value, '保留手写')
+	});
+	await exercise('text typed when focusing a previously empty field is kept', {
+		...textFixture,
+		finished: false,
+		error: /已保留原有内容/,
+		setup(root) {
+			const input = mountTextInput(root);
+			input.focus = () => {
+				input.value = '正在编辑';
+			};
+		},
+		inspect: (root) => assert.equal(root.querySelector('textarea')?.value, '正在编辑')
+	});
 	await exercise('a field locked by its focus handler is left unchanged', {
 		...textFixture,
-		markup: '<textarea class="answer-target">原答案</textarea>',
 		finished: false,
 		error: /不可编辑/,
 		setup(root) {
 			const input = mountTextInput(root);
-			input.focus = () => (input.readOnly = true);
+			input.focus = () => {
+				input.value = '原答案';
+				input.readOnly = true;
+			};
 		},
 		inspect: (root) => assert.equal(root.querySelector('textarea')?.value, '原答案')
 	});
@@ -223,6 +247,7 @@ async function main() {
 	const remote = {
 		async click(input: HTMLInputElement) {
 			remoteClicks++;
+			input.value = '原答案';
 			input.disabled = true;
 		},
 		async 'keyboard.type'() {
@@ -231,7 +256,7 @@ async function main() {
 	} as unknown as RemotePage;
 	await exercise('a field locked during the remote click keeps its old value', {
 		...textFixture,
-		markup: '<label class="answer-target"><input value="原答案"></label>',
+		markup: '<label class="answer-target"><input value=""></label>',
 		controls: createZhsAnswerFill('icon', remote, zhsFormText('input', remote)),
 		finished: false,
 		error: /不可编辑/,
@@ -327,6 +352,69 @@ async function main() {
 			assert.equal(p.textContent, text);
 			assert.equal(p.children.length, 0);
 			assert.ok(!p.hasAttribute('data-block'));
+		}
+	});
+	for (const draft of [
+		'我的输入',
+		'<img src="data:,test">',
+		'<math></math>',
+		'<span data-latex="x"></span>',
+		'<table><tr><td></td></tr></table>'
+	]) {
+		await exercise('protect a draft including an otherwise empty rich editor', {
+			...textFixture,
+			markup: '<div class="answer-target"><div class="tiptap" contenteditable="true">' + draft + '</div></div>',
+			controls: createZhsAnswerFill('training', undefined, zhsTrainingText),
+			finished: false,
+			error: /已保留原有内容/,
+			inspect: (root) => assert.equal(root.querySelector('.tiptap')?.innerHTML.replace(/<\/?tbody>/g, ''), draft)
+		});
+	}
+	await exercise('do not touch a blank sibling when a later blank holds a draft', {
+		...textFixture,
+		answer: '甲#乙',
+		markup: '<textarea class="answer-target"></textarea><textarea class="answer-target">草稿</textarea>',
+		finished: false,
+		error: /已保留原有内容/,
+		inspect(root) {
+			assert.deepEqual(
+				Array.from(root.querySelectorAll('textarea'), (field) => field.value),
+				['', '草稿']
+			);
+		}
+	});
+	await exercise('a multi-blank task may verify its own earlier write', {
+		...textFixture,
+		answer: '甲#乙',
+		markup: '<textarea class="answer-target"></textarea><textarea class="answer-target"></textarea>',
+		finished: true,
+		setup(root) {
+			for (const field of Array.from(root.querySelectorAll('textarea'))) {
+				field.focus = () => {};
+				field.blur = () => {};
+			}
+		},
+		inspect(root) {
+			assert.deepEqual(
+				Array.from(root.querySelectorAll('textarea'), (field) => field.value),
+				['甲', '乙']
+			);
+		}
+	});
+	await exercise('rich editor API keeps non-text images', {
+		...textFixture,
+		markup: '<div class="answer-target real-editor"></div>',
+		controls: createZhsAnswerFill('component', undefined, zhsExamText),
+		finished: false,
+		error: /已保留原有内容/,
+		setup(root) {
+			Reflect.set(root.querySelector('.real-editor')!, 'ckeditorInstance', {
+				data: { get: () => '<p><img src="data:,mock"></p>', set: () => assert.fail('unexpected write') }
+			});
+		},
+		inspect(root) {
+			const editor = root.querySelector('.real-editor')!;
+			assert.equal(Reflect.get(editor, 'ckeditorInstance').data.get(), '<p><img src="data:,mock"></p>');
 		}
 	});
 	await exercise('read-only Tiptap editor keeps its text', {

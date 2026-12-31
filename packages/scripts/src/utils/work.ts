@@ -805,6 +805,8 @@ export function createCommonAnswerer(options: {
 	bankMatch?: (ctx: WorkContext<any>, infos: SearchInformation[]) => SearchInformation[] | null | undefined;
 	answererWrappers: AnswererWrapper[];
 	period?: number;
+	/** Plus adapters can stop stale queries. True means options are input controls, never question data. */
+	guardTextInputs?: (ctx: WorkContext<any>) => boolean;
 	/** Plus adapters may prepare cloned AI payloads and trusted retry baselines before extraction. */
 	beforeSearch?: (ctx: WorkContext<any>) => Promise<void> | void;
 }) {
@@ -848,6 +850,7 @@ export function createCommonAnswerer(options: {
 		} else {
 			await options.beforeSearch?.(ctx);
 		}
+		const fieldsOnly = options.guardTextInputs?.(ctx);
 		const firstTitle = normalize(
 			((banks?.length && options.bankTitleTransform) || options.titleTransform)(elements, ctx)
 		);
@@ -860,8 +863,10 @@ export function createCommonAnswerer(options: {
 			await ctx.waitUntilActive?.();
 			if (signal?.aborted) throw new Error('本题搜题已取消。');
 			if (ctx.isClosed?.()) throw new Error('原答题任务已关闭，已停止搜题。');
+			options.guardTextInputs?.(ctx);
 		};
 		const readOptions = (transform: typeof options.optionsTransform) => {
+			if (fieldsOnly) return { text: '', cacheOptions: [] };
 			if (transform) return normalize(transform(elements, ctx));
 			const defaults = (ctx.elements.options ?? []).filter((option): option is HTMLElement => !!option);
 			const cacheOptions = defaults.map((option) => option.innerText);

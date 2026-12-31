@@ -33,8 +33,9 @@ function readPlusVersion(source: string): string {
 		)?.[1];
 	if (!header) throw new Error('OCS Plus 版本文件格式错误。');
 
-	const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
-	if (namespace !== PLUS_REPO_URL) throw new Error('版本文件的更新来源与 OCS Plus 仓库不符。');
+	const namespaces = [...header.matchAll(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/gm)];
+	if (namespaces.length !== 1 || namespaces[0][1].trim() !== PLUS_REPO_URL)
+		throw new Error('版本文件的更新来源与 OCS Plus 仓库不符。');
 
 	const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
 	if (versions.length !== 1) throw new Error('OCS Plus 版本文件缺少唯一的版本号。');
@@ -88,6 +89,11 @@ export async function getLatestPlusRelease(
 	if (installer.status !== 200 && installer.status !== 404) {
 		throw new Error('检查安装文件失败：HTTP ' + installer.status);
 	}
+	if (
+		installer.status === 200 &&
+		/^content-type:[ \t]*(?:text\/html|application\/(?:xhtml\+xml|json))\b/im.test(installer.responseHeaders)
+	)
+		throw new Error('安装地址返回了网页或错误信息，请切换更新线路或稍后重试。');
 	const advertised = /^x-ocs-version:[ \t]*(\S+)[ \t]*\r?$/im.exec(installer.responseHeaders)?.[1];
 	if (!github && advertised && advertised !== version)
 		throw new Error('版本信息与安装文件尚未同步，请稍后重试或切换更新线路。');

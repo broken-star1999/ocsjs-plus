@@ -2816,8 +2816,10 @@ function gxkWorkAndExam(
 	const usesPlus = answererWrappers.some(
 		(wrapper) => wrapper.ai || wrapper.aiEnsemble || wrapper.fallbackBanks?.length
 	);
-	let request_index = 0;
+	// Bind Desktop titles before any guard, skip or delayed request can change the order.
+	const positions = new WeakMap<object, number>();
 	/** 新建答题器 */
+	const fill = createZhsAnswerFill('native', undefined, zhsFormText('textarea'));
 	const worker = new OCSWorker({
 		root: '.examPaper_subject',
 		elements: {
@@ -2833,8 +2835,10 @@ function gxkWorkAndExam(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
-			titleTransform: () => {
-				const index = request_index++;
+			guardTextInputs: fill.guardTextInputs,
+			titleTransform: (elements) => {
+				const index = positions.get(elements);
+				if (index === undefined) throw new Error('智慧树题目位置已变化，已跳过查询。');
 				const title = titleTransform(undefined, index);
 				const text = title.text.trim();
 				if (usesPlus && (!allExamParts[index]?.name || (!title.images.length && (!text || text === '题目读取失败')))) {
@@ -2874,10 +2878,13 @@ function gxkWorkAndExam(
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('native', undefined, zhsFormText('textarea'))
+			...fill
 		},
 		/** 元素准备完毕后回调（仅一次）：填充全部题目，面板立即显示全部题目 */
 		async onResultsInit(_curr, _index, res) {
+			res.forEach(({ ctx }, index) => {
+				if (ctx) positions.set(ctx.elements, index);
+			});
 			await CommonProject.scripts.workResults.methods.fillAll(res.map((r, i) => simplifyWorkResult(r, titleText, i)));
 		},
 		/** 完成答题后 */
@@ -2975,6 +2982,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 			.join(',');
 	};
 
+	const fill = createZhsAnswerFill('native', undefined, zhsFormText('textarea'));
 	const worker = new OCSWorker({
 		// .questionBox 有两个同样的，这里选择具有直接子元素questionContent的div元素，保证题目唯一
 		root: 'div:has(> .questionContent)' /** .questionBox */,
@@ -2987,6 +2995,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransform(elements.titles),
 			answererWrappers,
 			period
@@ -3004,7 +3013,7 @@ function xnkWork({ answererWrappers, period, thread, answerSeparators }: CommonW
 					? 'completion'
 					: undefined;
 			},
-			...createZhsAnswerFill('native', undefined, zhsFormText('textarea'))
+			...fill
 		},
 
 		/**
@@ -3070,6 +3079,7 @@ function smartWork(
 	};
 	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
+	const fill = createZhsAnswerFill('icon', remotePage, zhsFormText('input', remotePage));
 	const worker = new OCSWorker({
 		root: '.questionContent',
 		elements: {
@@ -3080,6 +3090,7 @@ function smartWork(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransformWithImages(elements.titles),
 			optionsTransform: (elements, ctx) => {
 				if (ctx.type === 'completion') return '';
@@ -3111,7 +3122,7 @@ function smartWork(
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('icon', remotePage, zhsFormText('input', remotePage))
+			...fill
 		},
 		/**
 		 * 作业都是一题一题做的，不像其他自动答题一样可以获取全部试卷内容。
@@ -3184,6 +3195,7 @@ function smartExam(
 	};
 	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
 
+	const fill = createZhsAnswerFill('component', remotePage, zhsExamText);
 	const worker = new OCSWorker({
 		root: '.question-area-content',
 		elements: {
@@ -3195,6 +3207,7 @@ function smartExam(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransformWithImages(elements.titles),
 			optionsTransform: (elements, ctx) => {
 				if (ctx.type === 'completion') return '';
@@ -3226,7 +3239,7 @@ function smartExam(
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('component', remotePage, zhsExamText)
+			...fill
 		},
 		/**
 		 * 作业都是一题一题做的，不像其他自动答题一样可以获取全部试卷内容。
@@ -3312,6 +3325,7 @@ function fusioncourseWork(
 		);
 	};
 
+	const fill = createZhsAnswerFill('element', remotePage, zhsFormText('textarea,input[type="text"],input:not([type])'));
 	const worker = new OCSWorker({
 		root: '.exam-item',
 		// 元素观察器：页面 hash 跳转/任务点切换导致作业 iframe 重建、
@@ -3333,6 +3347,7 @@ function fusioncourseWork(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransform(elements.titles),
 			// 选项含 MathJax 公式（innerText 为空），需结构化线性化后参与搜题
 			optionsTransform: (elements) => {
@@ -3373,7 +3388,7 @@ function fusioncourseWork(
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('element', remotePage, zhsFormText('textarea,input[type="text"],input:not([type])'))
+			...fill
 		},
 
 		/** 元素准备完毕后回调（仅一次）：填充全部题目，面板立即显示全部题目 */
@@ -3425,6 +3440,7 @@ function hikeWork(
 			.join(',');
 	};
 
+	const fill = createZhsAnswerFill('element', remotePage, zhsFormText('textarea,input[type="text"],input:not([type])'));
 	const worker = new OCSWorker({
 		root: '.q_main',
 		elements: {
@@ -3436,6 +3452,7 @@ function hikeWork(
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransform(elements.titles),
 			answererWrappers,
 			period
@@ -3455,7 +3472,7 @@ function hikeWork(
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('element', remotePage, zhsFormText('textarea,input[type="text"],input:not([type])'))
+			...fill
 		},
 
 		/**
@@ -3536,6 +3553,7 @@ function hikeHomework(
 		);
 	};
 
+	const fill = createZhsAnswerFill('training', remotePage, zhsTrainingText);
 	const worker = new OCSWorker({
 		// hide随堂测验：点击选项后会立刻判题并出具参考答案
 		// 过滤掉已经包含参考答案（存在参考答案即为答题完毕） 的题目
@@ -3545,12 +3563,29 @@ function hikeHomework(
 			// 具体查询到 markdown-latex-container 类元素，防止 question-content 出现 understand-box 等问号图标，导致搜题出现图片题
 			titles: '.qeustion-content .markdown-latex-container, .combination-content ',
 			// 具体查询到 markdown-latex-container 类元素，防止 option-content 出现 lou 等漏题图标，导致搜题出现图片题
-			options: '.option-item .markdown-latex-container, .vditor-content, .polymas-editor-container-component'
+			options: '.option-item .markdown-latex-container',
+			answerFields: '.vditor-content, .polymas-editor-container-component'
+		},
+		onElementSearched(elements) {
+			// Nested editors must not enter the question text (including the initial result preview).
+			const editor =
+				'.polymas-editor-container-component, .vditor-content, .tiptap, .vditor-reset, [contenteditable], textarea';
+			elements.titles = elements.titles.flatMap((node) => {
+				if (!node || node.closest(editor)) return [];
+				if (!node.querySelector(editor)) return [node];
+				return Array.from(node.querySelectorAll<HTMLElement>('.markdown-latex-container')).filter(
+					(item) => !item.closest(editor) && !item.querySelector(editor)
+				);
+			});
+			elements.options = elements.options.filter(
+				(item) => item && !item.closest(editor) && !item.querySelector(editor)
+			);
 		},
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
 		answerer: createCommonAnswerer({
+			guardTextInputs: fill.guardTextInputs,
 			titleTransform: (elements) => titleTransform(elements.titles),
 			// 选项含 MathJax 公式（innerText 为空），需结构化线性化后参与搜题
 			optionsTransform: (elements) => {
@@ -3578,22 +3613,21 @@ function hikeHomework(
 			// 作答匹配同样取线性化文本（公式选项 innerText 为空，无法匹配答案）
 			optionText: (o) => extractTextWithImages(o).text.replace(/\s+/g, ' ').trim(),
 			type(ctx) {
-				const type = ctx.elements.type[0].textContent;
+				const type = ctx.elements.type[0]?.textContent;
 				if (type?.includes('单选')) {
 					return 'single';
 				} else if (type?.includes('多选')) {
 					return 'multiple';
 				} else if (type?.includes('判断')) {
 					return 'judgement';
-				} else if (type?.includes('问答')) {
-					return 'completion';
-				} else if (type?.includes('填空')) {
+				} else if (type?.includes('问答') || type?.includes('填空')) {
+					ctx.elements.options = ctx.elements.answerFields;
 					return 'completion';
 				} else {
 					return undefined;
 				}
 			},
-			...createZhsAnswerFill('training', remotePage, zhsTrainingText)
+			...fill
 		},
 
 		/** 元素准备完毕后回调（仅一次）：填充全部题目，面板立即显示全部题目 */

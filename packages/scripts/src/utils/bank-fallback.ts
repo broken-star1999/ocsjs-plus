@@ -93,6 +93,25 @@ export async function matchBankAnswer(
 	const { type } = ctx;
 	const options = (ctx.elements.options || []).filter((option): option is HTMLElement => !!option);
 	if (!type || !['single', 'multiple', 'judgement', 'completion'].includes(type) || !options.length) return;
+	if (type === 'single') {
+		delete ctx.bankSingle;
+		const answer = infos.length === 1 && infos[0].results.length === 1 ? infos[0].results[0].answer.trim() : '';
+		const parts = splitAnswer(answer, ctx.answerSeparators);
+		if (answer && (parts.length !== 1 || parts[0] !== answer)) {
+			// A separator can be part of a single literal option. Carry only a unique full match
+			// from this particular bank response into the write stage. Keep the displayed answer intact.
+			const texts = options.map(optionText);
+			const matches = texts.reduce<number[]>((indices, text, index) => {
+				if (text.trim() === answer || text.trim().replace(/^[A-Z][.、．]\s*/i, '') === answer) indices.push(index);
+				return indices;
+			}, []);
+			if (matches.length > 1) return;
+			if (matches.length === 1) {
+				const index = matches[0];
+				ctx.bankSingle = { source: infos[0], target: options[index], text: texts[index] };
+			}
+		}
+	}
 	if (type === 'multiple') {
 		const texts = options.map(optionText);
 		infos = infos.map((info) => ({

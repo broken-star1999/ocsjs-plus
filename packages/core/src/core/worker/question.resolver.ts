@@ -54,6 +54,14 @@ export function createDefaultQuestionResolver<E>(
 				return result;
 			}
 
+			const bank = ctx.bankSingle;
+			if (bank && infos.length === 1 && infos[0] === bank.source) {
+				const index = options.indexOf(bank.target);
+				await assertActive();
+				if (index < 0 || toText(bank.target, index) !== bank.text) return { finish: false };
+				await handler('single', bank.text, bank.target, ctx);
+				return { finish: true, option: bank.text, optionIndex: index };
+			}
 			const ai = nativeAIAnswers(infos);
 			const answers = ai ?? infos.map((info) => info.results.map((res) => res.answer)).flat();
 

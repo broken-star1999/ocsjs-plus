@@ -516,7 +516,7 @@ async function main() {
 			]
 		);
 	});
-	await test('ZHS shared work rejects a missing Desktop title only for Plus and preserves the next question', () => {
+	await test('ZHS shared work rejects a missing Desktop title only for Plus and preserves the next question', async () => {
 		const source = declaration('packages/scripts/src/projects/zhs.ts', 'gxkWorkAndExam');
 		const setup = {
 			...deps,
@@ -526,7 +526,8 @@ async function main() {
 			h: (tag: string) => document.createElement(tag),
 			createCommonAnswerer: (opts: any) => opts.titleTransform,
 			zhsFormText: noop,
-			createZhsAnswerFill: noop,
+			createZhsAnswerFill: () => ({}),
+			simplifyWorkResult: noop,
 			checkForCaptcha: noop
 		};
 		const create = new Function(
@@ -542,26 +543,37 @@ async function main() {
 			{ name: '下一题' },
 			{ name: '<b>题目读取失败</b>' }
 		];
-		const read = (wrappers: unknown[]) =>
-			create(
+		const read = async (wrappers: unknown[]) => {
+			const { opts } = create(
 				{ rt: { examBase: { workExamParts: [{ questionDtos }] } } },
 				{ answererWrappers: wrappers, answerSeparators: '#', redundanceWordsText: '' }
-			).opts.answerer;
+			);
+			const elements = questionDtos.map(() => ({}));
+			await opts.onResultsInit(
+				null,
+				0,
+				elements.map((item) => ({ ctx: { elements: item } }))
+			);
+			return (index: number) => opts.answerer(elements[index]);
+		};
 		for (const plus of [
 			wrapper,
 			{ aiEnsemble: {} },
 			{ ...wrapper, fallbackBanks: [bankWrapper] },
 			{ fallbackBanks: [bankWrapper] }
 		]) {
-			const next = read([plus]);
-			assert.throws(next, /智慧树.*题干.*跳过/);
-			assert.deepEqual(next().images, [image]);
-			assert.equal(next().text, '下一题');
-			assert.throws(next, /智慧树.*题干.*跳过/);
+			const next = await read([plus]);
+			// A skipped field must not shift subsequent Desktop questions, even when requests arrive out of order.
+			assert.equal(next(2).text, '下一题');
+			assert.throws(() => next(0), /智慧树.*题干.*跳过/);
+			assert.deepEqual(next(1).images, [image]);
+			assert.equal(next(2).text, '下一题');
+			assert.throws(() => next(3), /智慧树.*题干.*跳过/);
+			assert.throws(() => next(4), /位置已变化/);
 		}
-		const bank = read([bankWrapper]);
-		assert.equal(bank().text, '题目读取失败');
-		assert.deepEqual(bank().images, [image]);
+		const bank = await read([bankWrapper]);
+		assert.equal(bank(0).text, '题目读取失败');
+		assert.deepEqual(bank(1).images, [image]);
 	});
 	await test('new ZHS formula option transforms retain per-option images for AI and upstream bank text', () => {
 		const path = 'packages/scripts/src/projects/zhs.ts';

@@ -171,6 +171,14 @@ async function main() {
 		);
 		installer.responseHeaders = 'x-ocs-version: 1.0.0\r\n';
 		await assert.rejects(getLatestPlusRelease(), /尚未同步/);
+		for (const mime of ['text/html; charset=UTF-8', 'application/xhtml+xml', 'application/json']) {
+			installer.responseHeaders = 'Content-Type: ' + mime + '\r\nContent-Length: 21000\r\n';
+			await assert.rejects(getLatestPlusRelease(), /网页或错误信息/);
+		}
+		for (const mime of ['application/javascript', 'text/plain', 'application/octet-stream']) {
+			installer.responseHeaders = 'Content-Type: ' + mime + '\r\n';
+			assert.equal((await getLatestPlusRelease())?.ready, true);
+		}
 		installer.responseHeaders = 'Content-Length: 0\r\n';
 		assert.equal((await getLatestPlusRelease())?.ready, false);
 		installer.responseHeaders = 'Content-Length: 100\r\n';
@@ -206,6 +214,7 @@ async function main() {
 				/唯一的版本号/
 			],
 			[versionFile('not-a-version'), /正式版本号/],
+			[versionFile().replace('// @version', '// @namespace another-script\r\n// @version'), /更新来源/],
 			[versionFile(version + '-beta.1'), /正式版本号/],
 			[versionFile(version, 'https://github.com/ocsjs/ocsjs'), /更新来源/]
 		] as const) {
