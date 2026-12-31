@@ -13,16 +13,16 @@
     }
   },
   "companion": {
-    "version": "0.2.5",
-    "date": "2026-12-30",
+    "version": "0.2.6",
+    "date": "2026-12-31",
     "name": "ocs-plus-companion",
     "meta": {
-      "sha256": "b7da51467383a1e560d3b43c81713540e1e16c6f941c6e07243fd2b4c400e12c",
+      "sha256": "331f0b511012b0e6ffb66f0b1c097ce54b8b26c7cf9b2ec97bf9304f10d0f884",
       "size": 2628
     },
     "user": {
-      "sha256": "3e70ff493461ede5ed961549cc70a779cda719ea99f712b3389ad4cffa6927fd",
-      "size": 408865
+      "sha256": "050b45539fcead3864275be04da3f18c7ce4fadd601633ed0eaff4dd2021c915",
+      "size": 414777
     }
   }
 }
