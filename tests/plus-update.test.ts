@@ -68,6 +68,11 @@ async function main() {
 			);
 			assert.equal(secondTab.remaining('cdn', version), 24 * hour);
 			assert.equal(secondTab.remaining('github', version), 0);
+			assert.equal((await secondTab.forPanel('cdn', version))?.version, version);
+			assert.equal((await secondTab.forPanel('cdn', version, false))?.ready, undefined);
+			assert.equal(requests.length, 1, 'restoring the active panel does not start a fresh request');
+			await assert.rejects(secondTab.forPanel('github', version, false), /点“检查更新”/);
+			assert.equal(requests.length, 1, 'a hidden panel does not start a lookup');
 			assert.equal(secondTab.remaining('cdn', '6.0.0'), 0);
 			clock += hour;
 			await checks.check('cdn', version);
@@ -79,6 +84,8 @@ async function main() {
 			await assert.rejects(checks.check('github', version), /超时/);
 			failure = '';
 			assert.equal(secondTab.remaining('github', version), hour);
+			await assert.rejects(secondTab.forPanel('github', version), /立即重试/);
+			assert.equal(requests.length, 3, 'a panel reopen honors the failure backoff');
 			clock += hour;
 			await secondTab.check('github', version);
 			assert.equal(secondTab.remaining('github', version), 24 * hour);
@@ -87,15 +94,37 @@ async function main() {
 			installer.status = 404;
 			assert.equal((await checks.check('cdn', '5.0.1'))?.ready, false);
 			assert.equal(secondTab.remaining('cdn', '5.0.1'), hour, 'unfinished uploads retry after an hour');
+			const count = requests.length;
+			assert.equal((await secondTab.forPanel('cdn', '5.0.1'))?.ready, false);
+			assert.equal(requests.length, count);
 			installer.status = 200;
 			assert.equal((await checks.check('cdn', '5.0.1', true))?.ready, true);
+			const cachedRelease = await secondTab.forPanel('cdn', '5.0.1');
+			assert.equal(cachedRelease?.ready, true);
+			assert.equal(cachedRelease?.downloadUrl, 'https://ocs.brokenstar.cn.eu.org/download/ocs.user.js');
+			assert.equal(requests.length, count + 2);
 			assert.deepEqual(
 				requests.slice(-2).map((r) => r.method),
 				['GET', 'HEAD']
 			);
 			clock -= hour;
 			assert.equal(checks.remaining('cdn', '5.0.1'), 0, 'future stamps must not block after a clock correction');
-			assert.ok(!JSON.stringify([...store]).includes('https://'), 'store only the schedule, never executable links');
+			assert.ok(!JSON.stringify([...store]).includes('https://'), 'never cache executable links');
+			clock += hour;
+			const bad = 'background.update.lastCheck.cdn';
+			store.set(bad, {
+				current: '5.0.1',
+				at: clock,
+				success: true,
+				version: '999.0.0/../outside',
+				downloadUrl: 'https://invalid.test'
+			});
+			await assert.rejects(secondTab.forPanel('cdn', '5.0.1'), /立即重试/);
+			const gh = await checks.forPanel('github', '5.0.1');
+			assert.equal(gh?.downloadUrl, downloadUrl);
+			const after = requests.length;
+			assert.equal((await secondTab.forPanel('github', '5.0.1'))?.downloadUrl, downloadUrl);
+			assert.equal(requests.length, after);
 		} finally {
 			Date.now = now;
 			requests.length = 0;

@@ -65,6 +65,13 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 	});
 }
 
+function releaseLinks(source: PlusUpdateSource, version: string) {
+	const tag = 'v' + version;
+	const downloadUrl =
+		source === 'github' ? PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js' : acceleratedChannel + '.user.js';
+	return { version, tag, pageUrl: PLUS_RELEASES_URL + '/tag/' + tag, downloadUrl };
+}
+
 export async function getLatestPlusRelease(
 	source: PlusUpdateSource = 'cdn',
 	current?: string
@@ -75,13 +82,9 @@ export async function getLatestPlusRelease(
 	if (metadata.status !== 200) throw new Error('读取版本文件失败：HTTP ' + metadata.status);
 
 	const version = readPlusVersion(metadata.responseText);
-	const tag = 'v' + version;
-	const downloadUrl = github
-		? PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js'
-		: acceleratedChannel + '.user.js';
-	const release = { version, tag, pageUrl: PLUS_RELEASES_URL + '/tag/' + tag, downloadUrl };
+	const release = releaseLinks(source, version);
 	if (current && valid(current) && !gt(version, current)) return release;
-	const installer = await requestRelease(downloadUrl, 'HEAD');
+	const installer = await requestRelease(release.downloadUrl, 'HEAD');
 	if (installer.status !== 200 && installer.status !== 404) {
 		throw new Error('检查安装文件失败：HTTP ' + installer.status);
 	}
@@ -112,13 +115,13 @@ export async function getLatestPlusChangelog(): Promise<{ version: string; notes
 	};
 }
 
-// Keep only scheduling information in shared userscript storage. URLs and
-// release details always come from this installation's trusted configuration.
+// Store the schedule and validated version only. Rebuild links from trusted configuration.
 interface CheckStamp {
 	current: string;
 	request: string;
 	at: number;
 	success: boolean;
+	version?: string;
 }
 
 export function createPlusUpdateChecks(storage: {
@@ -150,7 +153,14 @@ export function createPlusUpdateChecks(storage: {
 			try {
 				const release = await getLatestPlusRelease(source, current);
 				if (read(source)?.request !== request) return manual ? release : undefined;
-				if (release && release.ready !== false) storage.set(id, { current, request, at: Date.now(), success: true });
+				if (release)
+					storage.set(id, {
+						current,
+						request,
+						at: Date.now(),
+						success: release.ready !== false,
+						version: release.version
+					});
 				return release;
 			} finally {
 				pending.delete(id);
@@ -160,5 +170,32 @@ export function createPlusUpdateChecks(storage: {
 		pending.set(id, result);
 		return result;
 	}
-	return { check, remaining };
+	// Restoring the active settings panel on reload is not a user-initiated refresh.
+	async function forPanel(
+		source: PlusUpdateSource,
+		current: string,
+		allowNetwork = true
+	): Promise<PlusRelease | undefined> {
+		const running = pending.get(key(source));
+		if (running) return running;
+		if (remaining(source, current)) {
+			const last = read(source);
+			const version = last?.version;
+			if (
+				typeof version === 'string' &&
+				/^\d+\.\d+\.\d+$/.test(version) &&
+				valid(version) === version &&
+				typeof last?.success === 'boolean' &&
+				last.current === current
+			) {
+				const release = releaseLinks(source, version);
+				if (valid(current) && !gt(version, current) && last.success) return release;
+				return { ...release, ready: last.success };
+			}
+			throw new Error('上次检查未完成或未成功，可点“检查更新”立即重试。');
+		}
+		if (!allowNetwork) throw new Error('当前没有可复用的结果。点“检查更新”即可查询。');
+		return check(source, current, true);
+	}
+	return { check, remaining, forPanel };
 }

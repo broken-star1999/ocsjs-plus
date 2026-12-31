@@ -950,14 +950,20 @@ export const BackgroundProject = Project.create({
 					])
 				);
 				let request = 0;
-				const load = async () => {
+				const load = async (force = false) => {
 					const id = ++request;
 					const source = this.cfg.updateSource;
 					const isCurrent = () => request === id && this.cfg.updateSource === source;
 					check.disabled = true;
 					report.textContent = '正在检查 OCS Plus 更新…';
 					try {
-						const release = await this.methods.getLastVersion();
+						const release = force
+							? await this.methods.getLastVersion()
+							: await updates.forPanel(
+									source === 'github' ? 'github' : 'cdn',
+									infos?.script.version || '',
+									this.cfg.autoNotify && document.visibilityState === 'visible'
+							  );
 						if (!isCurrent()) return;
 						if (!release) {
 							report.textContent = '暂时找不到正式版的版本文件，可打开发布页查看。';
@@ -1000,7 +1006,7 @@ export const BackgroundProject = Project.create({
 					if (report.isConnected) load();
 					else this.offConfigChange(state.updateSourceListener);
 				});
-				check.onclick = () => load();
+				check.onclick = () => load(true);
 				await load();
 			},
 			oncomplete() {
