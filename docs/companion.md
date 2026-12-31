@@ -110,11 +110,13 @@
 
 在 `companion-beta` 或 `companion` 分支按仓库锁文件安装依赖，再运行 `npm run build:companion`。可安装的文件为 `dist/ocs-plus-companion.user.js`，更新检查使用同目录的 `ocs-plus-companion.meta.js`。官网从 `companion-dist` 跟进正式版，保留该分支供旧版更新和 GitHub 直连使用。
 
-浏览器回归测试需要 Chrome 或 Edge。将 `OCS_ORIGINAL_SCRIPT` 指向官方 [5.11.2](https://github.com/ocsjs/ocsjs/releases/tag/5.11.2)、[5.11.1](https://github.com/ocsjs/ocsjs/releases/tag/5.11.1)、[5.11.0](https://github.com/ocsjs/ocsjs/releases/tag/5.11.0)、[5.10.7](https://github.com/ocsjs/ocsjs/releases/tag/5.10.7)、[5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0) 或 [5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) 的 `ocs.user.js`，再运行 `npm run test:companion`。默认路径为 `.temp/companion-official-5.7.1.user.js`。测试会校验原版文件的 SHA-256，在临时浏览器中加载模拟课程和模型回复。
+浏览器回归测试需要 Chrome 或 Edge。将 `OCS_ORIGINAL_SCRIPT` 指向官方 [5.13.0](https://github.com/ocsjs/ocsjs/releases/tag/5.13.0)、[5.12.0](https://github.com/ocsjs/ocsjs/releases/tag/5.12.0)、[5.11.2](https://github.com/ocsjs/ocsjs/releases/tag/5.11.2)、[5.11.1](https://github.com/ocsjs/ocsjs/releases/tag/5.11.1)、[5.11.0](https://github.com/ocsjs/ocsjs/releases/tag/5.11.0)、[5.10.7](https://github.com/ocsjs/ocsjs/releases/tag/5.10.7)、[5.8.0](https://github.com/ocsjs/ocsjs/releases/tag/5.8.0) 或 [5.7.1](https://github.com/ocsjs/ocsjs/releases/tag/5.7.1) 的 `ocs.user.js`，再运行 `npm run test:companion`。默认路径为 `.temp/companion-official-5.7.1.user.js`。测试会校验原版文件的 SHA-256，在临时浏览器中加载模拟课程和模型回复。
 
 验证升级时，将 `OCS_ORIGINAL_SCRIPT` 指向原版 5.11 系列。将原版 5.10.7、[搭档 0.2.1](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.1) 和[搭档 0.2.3](https://github.com/broken-star1999/ocsjs-plus/releases/tag/companion-v0.2.3) 的安装包分别命名为 `ocs-5.10.7.user.js`、`ocs-plus-companion-0.2.1.user.js` 和 `ocs-plus-companion-0.2.3.user.js`，放在同一目录，并将 `OCS_MIGRATION_DIR` 指向该目录。测试使用旧版生成配置，检查重新导入后的模型、配对及历史，并在同一限制条件下对照新旧配置的收题结果。
 
-5.11 系列的浏览器测试会在 `connect-src 'self'` 下重放智慧树共享课作业和考试。题干由模拟 Desktop 接口返回，测试检查搭档的收题记录、原版实际填写的控件，以及题干缺失时是否保持空白。测试不连接真实课程或提交答案。
+5.12.0 和 5.13.0 的模拟随堂练习分别检查单行输入框的 change 事件、旧文本框的填写值和两项判断题的回传结果。使用旧式 true-false 标记的样例中，搭档成功回传，原版没有选中选项。看到“已回传”仍需核对原题。
+
+5.11 至 5.13 系列的浏览器测试会在 `connect-src 'self'` 下重放智慧树共享课作业和考试。题干由模拟 Desktop 接口返回，测试检查搭档的收题记录、原版实际填写的控件，以及题干缺失时是否保持空白。测试不连接真实课程或提交答案。
 
 ### 重放学习通整页作业
 

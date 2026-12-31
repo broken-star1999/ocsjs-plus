@@ -9,7 +9,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        for version in 5.8.0 5.10.7 5.11.0 5.11.2; do
+        for version in 5.8.0 5.10.7 5.11.0 5.11.2 5.13.0; do
           curl --fail --silent --show-error --location --retry 3 \
             "https://github.com/ocsjs/ocsjs/releases/download/$version/ocs.user.js" \
             -o "$RUNNER_TEMP/ocs-$version.user.js"
@@ -26,6 +26,12 @@ runs:
         export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.11.2.user.js"
         export OCS_MIGRATION_DIR="$RUNNER_TEMP"
         npm run test:companion
+    - name: Check OCS 5.13.0 including mobile quiz input and judgement fields
+      shell: bash
+      run: |
+        export OCS_TEST_CHROME="$(command -v google-chrome)"
+        export OCS_ORIGINAL_SCRIPT="$RUNNER_TEMP/ocs-5.13.0.user.js"
+        node tests/companion-browser.cjs
     - name: Check earlier OCS releases (5.11.0, 5.10.7 and 5.8.0)
       shell: bash
       run: |

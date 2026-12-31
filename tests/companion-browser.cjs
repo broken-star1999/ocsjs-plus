@@ -12,7 +12,9 @@ const officialVersions = {
 	c39f573474ab611a30758e3b5742e2ac4273795a33ffba433d6dfe3c74c7beab: '5.10.7',
 	c2698b9e947606f7d377c8b26c818f828712a560a9dbb8251fda14476c956d5d: '5.11.0',
 	fef0973b4b756564a148a52e6d147f782744374ed118a86316d5ea61e56e5392: '5.11.1',
-	'08304c9a543e0c0c3305a9b538cbb039a1945cfa164d255179e7b3cf0887f7da': '5.11.2'
+	'08304c9a543e0c0c3305a9b538cbb039a1945cfa164d255179e7b3cf0887f7da': '5.11.2',
+	'067c511ba8dcdef600444e487d0f0992eb5817e6d8a5f23963a18b62ed2bd825': '5.12.0',
+	fdbedead463bb15623cf35db829457f16fd3ca5e0599e882121d4c652856bd0a: '5.13.0'
 };
 function loadOfficial(file) {
 	const script = readFileSync(file, 'utf8');
@@ -308,7 +310,7 @@ async function importConfig(page, config, version = officialVersion) {
 	await page.locator('textarea[placeholder*="题库配置"]').fill(config);
 	await page.getByRole('button', { name: '保存配置', exact: true }).click();
 	await page.getByRole('button', { name: '我了解风险，仍然使用' }).click();
-	if (version.startsWith('5.11.')) await page.getByText('点击刷新页面', { exact: true }).waitFor();
+	if (/^5\.1[1-3]\./.test(version)) await page.getByText('点击刷新页面', { exact: true }).waitFor();
 	else await page.getByRole('button', { name: '稍后刷新' }).click();
 	await page.getByRole('button', { name: '关闭', exact: true }).click();
 	assert.equal(
@@ -436,6 +438,14 @@ async function run() {
 		await pane.getByText('swift-v1 连通，测试题答对了。').waitFor();
 		await pane.locator('.provider-row').getByRole('button', { name: '收起' }).click();
 		await screenshot('models');
+		if (/^5\.1[23]\./.test(officialVersion)) {
+			await require('./companion-chaoxing-practice.cjs')({
+				browser,
+				origin,
+				storageState: await page.context().storageState(),
+				installUserscripts
+			});
+		}
 
 		const nativeAsk = (question, options = {}) =>
 			`(${async function search(q, opts) {
@@ -526,7 +536,7 @@ async function run() {
 		assert.equal(await fromOriginal('bridgeRequests'), 3);
 		assert.equal(requests.filter((url) => url === origin + '/ordinary').length, 2);
 		assert.equal(requests.filter((url) => url.includes('localhost:0')).length, 0);
-		if (officialVersion.startsWith('5.11.')) {
+		if (/^5\.1[1-3]\./.test(officialVersion)) {
 			// The local bridge must cap the whole UTF-8 response, including the question title.
 			const sizeError = await page.evaluate(async () => {
 				const wrappers = OCS.CommonProject.scripts.settings.cfg.answererWrappers;
@@ -534,7 +544,7 @@ async function run() {
 				return info.error;
 			});
 			assert.match(sizeError, /响应内容超过大小限制/);
-			console.log('The companion preserved the OCS 5.11 UTF-8 response limit.');
+			console.log('The companion preserved the OCS UTF-8 response limit.');
 			await require('./companion-zhs-work.cjs')({
 				browser,
 				storageState: await page.context().storageState(),
