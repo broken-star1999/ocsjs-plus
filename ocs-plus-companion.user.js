@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name           OCS Plus 搭档
 // @namespace      https://github.com/broken-star1999/ocsjs-plus/companion
-// @version        0.2.5
+// @version        0.2.6
 // @description    为官方 OCS 题库提供本地浏览器桥接、AI 模型、联合答题和人工处理。
 // @author         broken-star1999 (OCS Plus), enncy (OCS)
 // @license        MIT
@@ -114,7 +114,7 @@
   var define_COMPANION_RELEASE_default;
   var init_define_COMPANION_RELEASE = __esm({
     "<define:__COMPANION_RELEASE__>"() {
-      define_COMPANION_RELEASE_default = { current: "0.2.5", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js", installer: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js", githubMeta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", githubInstaller: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
+      define_COMPANION_RELEASE_default = { current: "0.2.6", namespace: "https://github.com/broken-star1999/ocsjs-plus/companion", meta: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.meta.js", installer: "https://ocs.brokenstar.cn.eu.org/download/ocs-plus-companion.user.js", githubMeta: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.meta.js", githubInstaller: "https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-plus-companion.user.js" };
     }
   });
 
@@ -2719,6 +2719,56 @@ ${performance.timeOrigin}
     if (question.blank_count !== void 0) return question.blank_count;
     return questionRoot(question)?.querySelectorAll(".textDIV textarea, .eidtDiv textarea, ul textarea").length || void 0;
   }
+  function trainingDraftGuard(question) {
+    if (!/(^|\.)(polymas|zhihuishu)\.com$/i.test(location.hostname) || !/^\/(?:stu\/answer-homework|stu-exam\/answer-exam|exam-hub\/.+\/stu\/answer-training)(?:\/|$)/.test(
+      location.pathname
+    ) || question.type && question.type !== "completion" && question.type !== "unknown")
+      return;
+    const editorSelector = ".polymas-editor-container-component .tiptap, .vditor-content .vditor-reset";
+    const changed = "智慧树题目或编辑器已变化，搭档已停止回传。请在原页面核对。";
+    const occupied = "智慧树编辑器中已有内容，搭档已保留草稿并停止处理本题。";
+    const title = stem(question.title);
+    const headingSelector = ".qeustion-content .markdown-latex-container, .combination-content .markdown-latex-container";
+    const headings = (root) => Array.from(root.querySelectorAll(headingSelector)).filter(
+      (node) => !node.closest(editorSelector) && !node.querySelector(editorSelector)
+    );
+    const identity = (root) => JSON.stringify(
+      headings(root).map((heading) => [
+        stem(heading.textContent || ""),
+        ...Array.from(heading.querySelectorAll("img"), (img) => img.getAttribute("src"))
+      ])
+    );
+    const all = Array.from(document.querySelectorAll(".question-item")).filter(
+      (root) => root.querySelector(editorSelector)
+    );
+    const matches2 = title ? all.filter((root) => headings(root).some((heading) => stem(heading.textContent || "") === title)) : [];
+    const roots = matches2.length ? matches2 : all;
+    if (!roots.length && question.type !== "completion") return;
+    if (question.options?.trim() || question.suggestion_options?.trim() || question.option_items?.length) {
+      return () => occupied;
+    }
+    if (!roots.length) return () => changed;
+    const readFields = () => roots.flatMap((root) => Array.from(root.querySelectorAll(editorSelector)));
+    const editors = readFields();
+    const initial = roots.map(identity);
+    return () => {
+      if (roots.some(
+        (root, i3) => !root.isConnected || root.ownerDocument !== document || root.querySelector(".stu-score-show") || identity(root) !== initial[i3]
+      ))
+        return changed;
+      const fields = readFields();
+      if (fields.length !== editors.length || fields.some((field, i3) => field !== editors[i3])) return changed;
+      for (const field of fields) {
+        if (!field.isContentEditable || field.closest('[hidden],[inert],[readonly],[aria-disabled="true"],[aria-readonly="true"]')) {
+          return "智慧树编辑器当前不可编辑，搭档已停止处理本题。";
+        }
+        if (/[^\s\u200b\ufeff]/.test(field.textContent || "") || field.querySelector(
+          'img,svg,math,mjx-container,[data-latex],[data-slatex],[data-type="math"],video,audio,object,iframe,table,canvas,hr'
+        ))
+          return occupied;
+      }
+    };
+  }
   function readChoiceGroups(question) {
     const root = questionRoot(question);
     if (!root) return;
@@ -2954,6 +3004,15 @@ ${performance.timeOrigin}
       return false;
     }
   }
+  function literalSingleOptions(question, raw) {
+    if (resolveAIQuestionType(question) !== "single" || !raw.trim()) return [];
+    const answer = raw.trim();
+    return getAIQuestionOptionTexts(question).reduce((matches2, text, index) => {
+      const label = text.trim();
+      if (label === answer || label.replace(/^[A-Z][.、．]\s*/i, "") === answer) matches2.push(index);
+      return matches2;
+    }, []);
+  }
   function replyAnswer(question, proposed) {
     const parts = proposed.map((value) => value.trim());
     if (!parts.length || parts.some((value) => !value || value.length > 8e3 || value.includes("\0"))) return;
@@ -2973,6 +3032,14 @@ ${performance.timeOrigin}
       if (canonical) {
         const count = question.option_count ?? question.option_items?.length ?? texts.filter((text) => text.trim()).length;
         if (count && [...canonical[0]].every((letter) => letter.charCodeAt(0) - 65 < count)) return canonical[0];
+      }
+      if (type === "single" && parts.length === 1) {
+        const exact = literalSingleOptions(question, parts[0]);
+        if (exact.length) {
+          const count = question.option_count ?? texts.length;
+          if (exact.length !== 1 || exact[0] >= Math.min(26, count)) return;
+          return String.fromCharCode(65 + exact[0]);
+        }
       }
       const matching = parts.flatMap((item) => splitAnswer(item));
       const normalizeOption = (value) => normalizeStringKeepSign(value.replace(/^\s*[A-Z][.、．]\s*/i, ""));
@@ -3046,7 +3113,7 @@ ${performance.timeOrigin}
       let group = Array.isArray(raw) ? raw : [raw];
       if (typeof raw === "string") {
         const singleBlank = resolveAIQuestionType(question) === "completion" && (bankBlankCount(question) === 1 || raw.trim() === "[]");
-        if (!singleBlank) group = splitAnswer(raw);
+        if (!singleBlank && !literalSingleOptions(question, raw).length) group = splitAnswer(raw);
       }
       if (group.every((item) => typeof item === "string" || typeof item === "number")) {
         const parts = group.map((item) => String(item).trim());
@@ -3336,6 +3403,29 @@ ${performance.timeOrigin}
       if (via === "ocs" && !settings.enabled) return { error: "搭档已暂停接收原版 OCS 的题目。" };
       const question = checkQuestion(raw);
       const started = Date.now();
+      const guardDraft = via === "ocs" ? trainingDraftGuard(question) : void 0;
+      const blocked = guardDraft?.();
+      if (blocked) {
+        save(
+          {
+            id,
+            via,
+            session,
+            started,
+            deadline,
+            site: location.hostname,
+            type: question.type,
+            title: "智慧树 · 已保护的题目",
+            imageCount: 0,
+            status: "error",
+            message: blocked,
+            candidates: [],
+            banks: []
+          },
+          true
+        );
+        return { error: blocked };
+      }
       const stop = new AbortController();
       const job = { stop };
       const retry = retryTemplate(question);
@@ -3363,7 +3453,19 @@ ${performance.timeOrigin}
         save(record, true);
         return { error: record.message };
       }
+      let guardFailure;
+      function assertUnchanged() {
+        guardFailure ?? (guardFailure = guardDraft?.());
+        if (guardFailure) {
+          delete record.retry;
+          delete record.imagePage;
+          delete record.imageRetryUntil;
+          images.remove(record.id);
+          throw new Error(guardFailure);
+        }
+      }
       function deliver(handoff) {
+        assertUnchanged();
         record.answer = resolveAIQuestionType(question) === "completion" || groupedType(question.type) ? JSON.parse(handoff).join("#") : handoff;
         return { answer: handoff };
       }
@@ -3383,6 +3485,7 @@ ${performance.timeOrigin}
             ...question,
             signal: stop.signal,
             beforeRequest: () => {
+              assertUnchanged();
               if (stop.signal.aborted || deadline <= Date.now()) throw new Error("整题等待时间已用完。");
               if (record.progress?.stage === "summary" && deadline - Date.now() < 2e3)
                 throw new Error("整题剩余不足 2 秒，已保留参与模型的候选，本次跳过总结请求。");
@@ -3399,6 +3502,7 @@ ${performance.timeOrigin}
             }
           },
           (name, status) => {
+            assertUnchanged();
             const current = record.banks.find((entry) => entry.name === name);
             if (current) current.status = status;
             else record.banks.push({ name, status });
@@ -3407,6 +3511,7 @@ ${performance.timeOrigin}
           }
         );
         if (stop.signal.aborted) throw new Error("已停止搜题。");
+        assertUnchanged();
         setDetails(record, question, info);
         const proposed = answerParts(info);
         const handoff = replyAnswer(question, proposed);
@@ -3961,8 +4066,9 @@ ${performance.timeOrigin}
       source
     )?.[1];
     if (!header) throw new Error("OCS Plus 版本文件格式错误。");
-    const namespace = header.match(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/m)?.[1].trim();
-    if (namespace !== expectedNamespace) throw new Error("版本文件的更新来源与当前脚本不符。");
+    const namespaces = [...header.matchAll(/^\/\/[ \t]+@namespace[ \t]+([^\r\n]+)$/gm)];
+    if (namespaces.length !== 1 || namespaces[0][1].trim() !== expectedNamespace)
+      throw new Error("版本文件的更新来源与当前脚本不符。");
     const versions = [...header.matchAll(/^\/\/[ \t]+@version[ \t]+([^\r\n]+)$/gm)];
     if (versions.length !== 1) throw new Error("OCS Plus 版本文件缺少唯一的版本号。");
     return stableVersion(versions[0][1].trim());
@@ -3991,6 +4097,16 @@ ${performance.timeOrigin}
     if (metadata.status === 404) return;
     if (metadata.status !== 200) throw new Error("读取版本文件失败：HTTP " + metadata.status);
     return readPlusVersion(metadata.responseText, namespace);
+  }
+  async function checkUserscriptInstaller(url, version) {
+    const { status, responseHeaders } = await requestRelease(url, "HEAD");
+    if (status === 404 || /^content-length:[ \t]*0[ \t]*\r?$/im.test(responseHeaders))
+      throw new Error("安装文件尚未就绪，请稍后重试。");
+    if (status !== 200) throw new Error("检查安装文件失败：HTTP " + status);
+    if (/^content-type:[ \t]*(?:text\/html|application\/(?:xhtml\+xml|json))\b/im.test(responseHeaders))
+      throw new Error("安装地址返回了网页或错误信息，请切换更新线路或稍后重试。");
+    const advertised = /^x-ocs-version:[ \t]*(\S+)[ \t]*\r?$/im.exec(responseHeaders)?.[1];
+    if (advertised && advertised !== version) throw new Error("版本信息与安装文件尚未同步，请稍后重试或切换更新线路。");
   }
 
   // packages/companion/src/ui.ts
@@ -4125,6 +4241,9 @@ ${performance.timeOrigin}
       try {
         const version = await getStableUserscriptVersion(source === "github" ? githubMeta : meta, namespace);
         if (!version) throw new Error("暂时找不到搭档版本文件，请稍后再试。");
+        if (disposed || cached(source).requestId !== requestId) return;
+        if ((0, import_gt2.default)(version, current))
+          await checkUserscriptInstaller(source === "github" ? githubInstaller : installer, version);
         if (!disposed && cached(source).requestId === requestId)
           GM_setValue(key2, { attempted: now, checked: Date.now(), version });
       } catch (failure) {
