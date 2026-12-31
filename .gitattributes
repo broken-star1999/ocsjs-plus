@@ -9,3 +9,6 @@
 # 工具生成的 lock 文件同样固定为 LF
 *.yaml text eol=lf
 *.yml  text eol=lf
+
+# 打包器直接拼接脚本入口，让 Windows 本地安装包与 Linux 发布包逐字节一致。
+/packages/scripts/entry*.js text eol=lf
