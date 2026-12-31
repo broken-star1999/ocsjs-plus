@@ -390,23 +390,25 @@ async function main() {
 			};
 		let worker: CapturingWorker | undefined;
 		try {
-			worker = factory({
-				thread: 1,
-				period: 0,
-				redundanceWordsText: '',
-				answerSeparators: '#',
-				answererWrappers: [
-					{
-						name: 'Offline mobilelearn',
-						url: '',
-						method: 'post',
-						type: 'GM_xmlhttpRequest',
-						headers: {},
-						handler: '',
-						ai: { endpoint: 'https://retry-prepare.invalid/v1', model: 'fixture', authMode: 'none', vision: false }
-					}
-				]
-			});
+			const startQuiz = () =>
+				factory({
+					thread: 1,
+					period: 0,
+					redundanceWordsText: '',
+					answerSeparators: '#',
+					answererWrappers: [
+						{
+							name: 'Offline mobilelearn',
+							url: '',
+							method: 'post',
+							type: 'GM_xmlhttpRequest',
+							headers: {},
+							handler: '',
+							ai: { endpoint: 'https://retry-prepare.invalid/v1', model: 'fixture', authMode: 'none', vision: false }
+						}
+					]
+				});
+			worker = startQuiz();
 			await new Promise<void>((resolve, reject) => {
 				worker!.once('done', resolve);
 				setTimeout(() => reject(new Error('Mobilelearn fixture timed out')), 3000).unref();
@@ -419,6 +421,37 @@ async function main() {
 			assert.equal(result.result?.finish, true);
 			assert.equal(root.querySelector('.option-result.active')!.textContent, '选项二');
 			assert.deepEqual(requests, ['乙题', '乙题']);
+			worker!.emit('close');
+			root.className = 'question-item blank';
+			root.innerHTML =
+				'<div class="question-name"><div class="html-content-box">随堂填空一</div></div><div class="option-fill-list"><div class="option-result"><input class="ofl-ipt" type="text"></div><button onclick="saveQuestion()">旧保存</button></div><input type="text" value="不动">';
+			let saves = 0;
+			root.querySelector('button')!.onclick = () => {
+				saves++;
+			};
+			let changes = 0;
+			const field = root.querySelector<HTMLInputElement>('.ofl-ipt')!;
+			field.onchange = () => {
+				changes++;
+			};
+			worker = startQuiz();
+			await new Promise<void>((resolve, reject) => {
+				worker!.once('done', resolve);
+				setTimeout(() => reject(new Error('Single-line quiz timed out')), 3000).unref();
+			});
+			const single = worker!.auditResults[0];
+			assert.equal(single.ctx?.type, 'completion');
+			assert.equal(single.ctx?.elements.options?.length, 1, 'a nested wrapper shares the same blank');
+			assert.equal(single.result?.finish, true, single.error);
+			assert.equal(field.value, 'A');
+			assert.equal(changes, 1);
+			await single.retry!();
+			assert.equal(single.result?.finish, true, single.error);
+			assert.equal(field.value, 'B');
+			assert.equal(changes, 2);
+			assert.equal(saves, 0, 'do not click an unrelated legacy save button');
+			assert.equal(root.querySelector<HTMLInputElement>('input:not(.ofl-ipt)')!.value, '不动');
+			assert.deepEqual(requests.slice(2), ['随堂填空一', '随堂填空一']);
 		} finally {
 			worker?.emit('close');
 			root.remove();

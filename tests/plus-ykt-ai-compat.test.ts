@@ -184,13 +184,16 @@ async function query(
 			: '');
 	document.body.append(root);
 	const initial = root.innerHTML;
-	const { worker, questionRootRef } = createWorker({
-		answererWrappers: wrappers,
-		period: 0,
-		thread: 1,
-		redundanceWordsText: '',
-		answerSeparators: '#'
-	});
+	const { worker, questionRootRef } = createWorker(
+		{
+			answererWrappers: wrappers,
+			period: 0,
+			thread: 1,
+			redundanceWordsText: '',
+			answerSeparators: '#'
+		},
+		async (el: HTMLElement) => el.click()
+	);
 	questionRootRef.push(root);
 	const ctx: any = { root, elements: domSearchAll(worker.opts.elements, root), searchInfos: [] };
 	let clicks = 0;

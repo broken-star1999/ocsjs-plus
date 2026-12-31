@@ -1,4 +1,4 @@
-import { $, $elements, Project, Script, $message, $modal, $qs, $qsa, $ui } from 'easy-us';
+import { $, $elements, Project, Script, $message, $modal, $qs, $qsa, $ui, h } from 'easy-us';
 import {
 	OCSWorker,
 	StringUtils,
@@ -7,12 +7,15 @@ import {
 	WorkResult,
 	WorkContext,
 	resolveJudgement,
-	QuestionTypes
+	QuestionTypes,
+	PrecomputedElements,
+	resolveCompletion,
+	RemotePage
 } from '@ocsjs/core';
 import { $msgwc, playMedia, CommonWorkOptions } from '../utils';
 import { createSteps } from '../utils/ui';
 import { restudy, volume, workNotes } from '../utils/configs';
-import { waitForElement } from '../utils/study';
+import { waitFor, waitForElement } from '../utils/study';
 import { CommonProject } from './common';
 import { $console, BackgroundProject } from './background';
 import { FontDecryptor, findFontUrls, listFontFaces, watchElements } from '../utils/font-decrypt';
@@ -29,6 +32,7 @@ import {
 } from '../utils/work';
 
 import { debounce } from '../utils/debounce';
+import { $playwright } from '../utils/app';
 
 /**
  * 雨课堂作业/考试字体解密用的参考特征表（FRB2 位打包格式，wght 250 字重特征）。
@@ -45,6 +49,9 @@ const state = {
 	study: {
 		currentMedia: undefined as HTMLMediaElement | undefined,
 		is_ai_watch_mode: false
+	},
+	mobile_quiz: {
+		starting: false
 	}
 };
 
@@ -253,50 +260,85 @@ export const YKTProject = Project.create({
 					await $.sleep(500);
 				}
 
-				// 作业/自测任务点共用：题目在 iframe 内（与主页面同源，可通过 contentDocument 访问）
-				const runIframeWork = async (iframe: HTMLIFrameElement, taskType: YktTaskType) => {
-					if (!iframe.contentDocument) {
-						$msgwc.warn('任务点 iframe 无法访问（可能跨域），跳过自动答题。');
-						return;
-					}
+				// 作业/自测任务点共用：题目可能在同源 iframe 内，也可能直接渲染在主文档中
+				const runWorkInDocument = async (
+					doc: Document,
+					taskType: YktTaskType,
+					isWorkContextAlive: () => boolean,
+					iframe?: HTMLIFrameElement
+				) => {
 					$message.info('等待题目页面加载...');
-					// 等 iframe 内题目区域渲染；waitFor 超时现在会抛异常，这里吞掉并视为加载失败，跳过自动答题
-					const questionRoot = await waitForElement(
-						() =>
-							iframe.contentDocument ? $qs(iframe.contentDocument, selectors[taskType].questionContainer) : undefined,
-						{ timeout_seconds: 20, check_period_ms: 200 }
-					).catch(() => undefined);
+					// 等题目区域渲染；waitFor 超时现在会抛异常，这里吞掉并视为加载失败，跳过自动答题
+					const questionRoot = await waitForElement(() => $qs(doc, selectors[taskType].questionContainer), {
+						timeout_seconds: 20,
+						check_period_ms: 200
+					}).catch(() => undefined);
 					if (!questionRoot) {
 						$msgwc.warn('题目页面加载超时，跳过自动答题。');
 						return;
 					}
+					// 软件辅助不可用时仅回退 JS，不中断作业。
+					let remotePage = await getYktRemotePlaywrightPage();
+					const clickElement = createYktClickHandler(() => remotePage, iframe);
+					const onCaptchaCompleted = async () => {
+						remotePage = await checkYktPlaywrightAfterCaptcha();
+					};
 					// 题库检查/开始倒计时/控制面板由 commonWork 统一处理
-					await new Promise<void>((resolve) => {
+					await new Promise<boolean>((resolve) => {
 						commonWork({
 							mount_script: this,
-							workerProvider: (opts) => {
-								const doc = iframe.contentDocument!;
-								return createYktEmbeddedWorkLoop(
+							workerProvider: (opts) =>
+								createYktEmbeddedWorkLoop(
 									opts,
 									doc,
-									() => resolve(),
+									(completed) => resolve(completed),
 									taskType,
-									() => iframe.isConnected && iframe.contentDocument === doc
-								);
-							}
+									isWorkContextAlive,
+									clickElement,
+									onCaptchaCompleted
+								)
 						});
 					});
+				};
+
+				const runIframeWork = async (iframe: HTMLIFrameElement, taskType: YktTaskType) => {
+					// iframe 元素出现不代表内部导航已完成，必须等真实文档及题目容器就绪，避免锁定 about:blank。
+					const questionRoot = await waitForElement(
+						() => {
+							const current = iframe.contentDocument;
+							return current ? $qs(current, selectors[taskType].questionContainer) : undefined;
+						},
+						{ timeout_seconds: 20, check_period_ms: 200 }
+					).catch(() => undefined);
+					const doc = questionRoot?.ownerDocument;
+					if (!doc) {
+						$msgwc.warn('任务点 iframe 无法访问或题目加载超时，跳过自动答题。');
+						return;
+					}
+					await runWorkInDocument(doc, taskType, () => iframe.isConnected && iframe.contentDocument === doc, iframe);
+				};
+
+				// 练习题模式作业不使用 iframe；题目 root 会随切题重建，因此以稳定的任务容器判断上下文是否存活
+				const runPracticeModeWork = async (container: HTMLElement, taskType: YktTaskType) => {
+					// 同一 document 连续进入不同练习题时，旧监听和字体映射不能随按 document 幂等继续复用。
+					resetYktFontDecryptForPracticeMode();
+					await runWorkInDocument(document, taskType, () => container.isConnected);
 				};
 
 				const study = async () => {
 					try {
 						const wait_cfg = { timeout_seconds: 10 };
-						let article, video, forum, exerciseIframe, selfTestIframe;
+						let article, video, forum, practiceModeContainer, exerciseIframe, selfTestIframe;
 						await Promise.race([
 							waitForElement('.detail-container .lms-graph-article', wait_cfg).then((j) => (article = j)),
 							waitForElement('.detail-container video', wait_cfg).then((j) => (video = j)),
 							waitForElement('.detail-container .lms-graph-forum', wait_cfg).then((j) => (forum = j)),
-							// 作业任务点（iframe-exercise）
+							// 练习题模式作业：题目直接渲染在主文档，返回稳定容器供切题期间判断上下文存活
+							waitForElement(() => {
+								const container = $qs<HTMLElement>('.detail-container .lms-graph-exercise');
+								return container?.querySelector(selectors.work.questionContainer) ? container : undefined;
+							}, wait_cfg).then((j) => (practiceModeContainer = j)),
+							// 旧版作业任务点（iframe-exercise）
 							waitForElement('.detail-container iframe#iframeExerciseId', wait_cfg).then((j) => (exerciseIframe = j)),
 							// 自测任务点（iframe-self-test，界面与作业相似但 DOM 结构为考试组件体系）
 							waitForElement('.detail-container iframe#iframeSelfTestId', wait_cfg).then((j) => (selfTestIframe = j))
@@ -329,8 +371,17 @@ export const YKTProject = Project.create({
 							await autoCommentYktForum(forum, this.cfg.discussMode);
 							$msgwc.success('自动讨论完成');
 							await $.sleep(3000);
+						} else if (practiceModeContainer && !exerciseIframe && !selfTestIframe) {
+							// 练习题模式作业：主文档与 iframe 版共用同一套答题循环
+							if (this.cfg.problemWork) {
+								$msgwc.info('即将开始练习题模式作业答题：' + getJobName());
+								await runPracticeModeWork(practiceModeContainer, 'work');
+							} else {
+								$msgwc.info('作业自动答题已关闭，即将跳过');
+							}
+							await $.sleep(3000);
 						} else if (exerciseIframe) {
-							// 作业任务点：题目在 iframe（#iframeExerciseId -> /v2/web/iframe-exercise）内
+							// 旧版作业任务点：题目在 iframe（#iframeExerciseId -> /v2/web/iframe-exercise）内
 							if (this.cfg.problemWork) {
 								$msgwc.info('即将开始作业答题：' + getJobName());
 								await runIframeWork(exerciseIframe, 'work');
@@ -368,7 +419,7 @@ export const YKTProject = Project.create({
 			}
 		}),
 		exam: new Script({
-			name: '自动考试',
+			name: '✍️ 自动考试',
 			matches: [
 				['考试界面', 'examination.xuetangx.com/exam/'],
 				['长江雨课堂考试界面', 'changjiang-exam.yuketang.cn/exam']
@@ -388,6 +439,25 @@ export const YKTProject = Project.create({
 			},
 			async oncomplete() {
 				this.onhistorychanged?.('pushed');
+			}
+		}),
+		mobile_quiz: new Script({
+			name: '✍️ 移动版自动考试',
+			matches: [['移动版', '/quiz/quiz_result/']],
+			namespace: 'yuketang.study.mobile_quiz',
+			configs: {
+				notes: workNotes
+			},
+			async oncomplete() {
+				$message.warn({ content: `请手动点击开始答题， 脚本才会自动运行。`, duration: 0 });
+				$message.warn({ content: `当前此自动答题脚本尚不稳定，如果出现问题请立即联系官网客服`, duration: 0 });
+				await waitFor(() => $qs('.cover')?.style.display === 'none');
+
+				await waitForElement('.problem_item');
+				commonWork({
+					iframe_control: true,
+					workerProvider: (opts) => mobile_quiz(opts)
+				});
 			}
 		})
 	}
@@ -481,7 +551,9 @@ const selectors = {
 		/** 提交状态图标（success=已提交正确，danger=已提交错误；新版状态容器内出现元素即视为已提交） */
 		statusIcon: '.icon-status, .status-container > *',
 		/** 提交文本状态（如"未批改"，已作答待批改） */
-		statusText: '.text-status, .status-container'
+		statusText: '.text-status, .status-container',
+		/** 练习题模式作业：已提交但回答错误且仍有提交机会时的批改结果提示 */
+		submissionResult: '.container-problem .problem-explain--result-notice .problem-explain__notice'
 	},
 	/** 自测任务点（iframe-self-test）：侧栏为考试组件体系（.exam-aside），
 	 *  主体与作业一致（.container-problem/.problem-body/.problem-fixedbar），
@@ -533,7 +605,10 @@ const selectors = {
 	/** 平台风控验证码 */
 	captcha: '#homework-automation-risk-challenge',
 	/** 作业确认弹窗（切题未保存提示） */
-	confirmDialog: '.homework-problem-change-guard-dialog,.homework-problem-batch-submit-dialog'
+	confirmDialog:
+		'.homework-problem-change-guard-dialog,.homework-problem-blank-submit-dialog,.homework-problem-batch-submit-dialog,.el-dialog.student-submit-guard',
+	/** 可自动放弃未提交修改的确认弹窗（两种界面文案分别为"先不用了"和"取消"） */
+	submitGuardDialog: '.el-dialog.student-submit-guard,.el-dialog.homework-problem-change-guard-dialog'
 } as const;
 
 /** 取题号序号：按任务类型读对应属性（作业 data-order，自测 examasideclosesubjectitem） */
@@ -624,13 +699,15 @@ async function setupYuketangFontDecrypt(doc: Document = document) {
 		// 雨课堂加密字体 URL 特征：fe_font/product/exam_font_*.ttf
 		const findExamFontUrl = (): string | undefined => {
 			const faces = listFontFaces(doc);
-			// 1. @font-face 规则（族名含 exam/decrypt，或 src 匹配考试字体特征）
-			const face = faces.find((f) => /exam|decrypt/i.test(f.family) || /exam_font|fe_font/.test(f.src));
+			// 1. @font-face 规则；同 document 连续作业会保留旧规则，优先使用最新声明
+			const face = [...faces].reverse().find((f) => /exam|decrypt/i.test(f.family) || /exam_font|fe_font/.test(f.src));
 			if (face) {
 				return face.src;
 			}
 			// 2. 资源加载记录（findFontUrls 已改为读取目标 document 所属 window 的 performance）
-			return findFontUrls(doc).find((u) => /exam_font|fe_font/.test(u));
+			return findFontUrls(doc)
+				.reverse()
+				.find((u) => /exam_font|fe_font/.test(u));
 		};
 
 		// 考试字体可能晚于密文元素加载（@font-face 动态注入、字体文件异步请求），
@@ -655,7 +732,9 @@ async function setupYuketangFontDecrypt(doc: Document = document) {
 		// 字体族匹配不到 @font-face 时，fallback 只允许使用考试字体
 		const resolveFontSource = (family: string) => {
 			const faces = listFontFaces(doc);
-			return faces.find((f) => family.includes(f.family) || f.family.includes(family))?.src ?? examFontUrl;
+			return (
+				[...faces].reverse().find((f) => family.includes(f.family) || f.family.includes(family))?.src ?? examFontUrl
+			);
 		};
 
 		// 按元素实际使用的 font-family 分组（可能一页多个置换字体）
@@ -748,6 +827,16 @@ let fontDecryptSetupPromise: Promise<void> | undefined;
 /** 当前监听器绑定的 document（iframe 切换后 contentDocument 会变，需重新安装） */
 let fontDecryptSetupDoc: Document | undefined;
 
+/** 练习题模式在同 document 切换新作业时，使下一次 ensure 重新初始化并使用新字体映射。 */
+function resetYktFontDecryptForPracticeMode() {
+	fontWatchController?.stop();
+	fontWatchController = undefined;
+	activeDecryptHandler = undefined;
+	fontDecryptSetupPromise = undefined;
+	fontDecryptSetupDoc = undefined;
+	fontDecryptors.clear();
+}
+
 /**
  * 确保字体动态解密已启动（按 document 幂等）。
  * 字体解密脚本（可由用户关闭）和答题程序（读题前必须有明文）共用此入口。
@@ -835,12 +924,84 @@ function fillYktUEditor(iframe: HTMLIFrameElement, answer: string) {
 	}
 }
 
+async function getYktRemotePlaywrightPage(): Promise<RemotePage | undefined> {
+	try {
+		return await BackgroundProject.scripts.dev.methods.getRemotePlaywrightCurrentPage();
+	} catch (error) {
+		$console.warn('[answer] 软件辅助不可用，使用 JS 点击：', String(error));
+		return undefined;
+	}
+}
+
+/** 验证码完成后复检软件环境；用户尚未开启软件辅助时给出明确指引。 */
+async function checkYktPlaywrightAfterCaptcha(): Promise<RemotePage | undefined> {
+	const remotePage = await getYktRemotePlaywrightPage();
+	if (!remotePage) {
+		$playwright.showError('tip');
+	}
+	return remotePage;
+}
+
+type YktClickHandler = (element: HTMLElement, verify?: () => boolean) => Promise<void>;
+type YktRemotePageSource = RemotePage | undefined | (() => RemotePage | undefined);
+
+/** 软件辅助点击优先；不可用、执行异常或点击后状态未更新时回退 JS 点击。 */
+function createYktClickHandler(remotePageSource: YktRemotePageSource, iframe?: HTMLIFrameElement): YktClickHandler {
+	return async (element, verify) => {
+		const remotePage = typeof remotePageSource === 'function' ? remotePageSource() : remotePageSource;
+		let remoteClicked = false;
+		if (remotePage) {
+			try {
+				const delay = 30 + Math.floor(Math.random() * 70);
+				if (iframe) {
+					// RemotePage 不支持 frameLocator，同源 iframe 需把元素中心换算为顶层页面视口坐标。
+					iframe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+					await $.sleep(700);
+					const frameRect = iframe.getBoundingClientRect();
+					const rect = element.getBoundingClientRect();
+					await remotePage['mouse.click'](
+						frameRect.left + iframe.clientLeft + rect.left + rect.width / 2,
+						frameRect.top + iframe.clientTop + rect.top + rect.height / 2,
+						{ delay }
+					);
+				} else {
+					await remotePage.click(element, { delay });
+				}
+				remoteClicked = true;
+			} catch (error) {
+				$console.warn('[answer] 软件辅助点击异常，回退 JS 点击：', String(error));
+			}
+		}
+		if (remoteClicked) {
+			if (!verify) {
+				return;
+			}
+			const start = Date.now();
+			while (Date.now() - start < 1500) {
+				if (verify()) {
+					return;
+				}
+				await $.sleep(100);
+			}
+			// RemotePlaywright 会吞掉部分远程请求异常，通过业务状态未变化覆盖这类静默失败。
+			$console.warn('[answer] 软件辅助点击后状态未更新，回退 JS 点击。');
+		}
+		element.click();
+	};
+}
+
 /**
  * 提交当前题目的答案。
  * 雨课堂平台切换题目不会自动保存答案，必须每题作答后立即点击"提交"。
  * 返回是否成功发起提交（按钮不可用说明本题无可提交内容）。
  */
-async function submitYktCurrentQuestion(doc: Document, order: string, taskType: YktTaskType): Promise<boolean> {
+async function submitYktCurrentQuestion(
+	doc: Document,
+	order: string,
+	taskType: YktTaskType,
+	clickElement: YktClickHandler
+): Promise<boolean> {
 	/** 本题在导航中是否已出现完成标记（提交成功的可靠信号）。
 	 *  注意必须用题号定位：提交成功后平台会自动切到下一题，active 已变化。
 	 *  选择题等显示状态图标；主观题提交后显示"未批改"文本状态（无图标）。 */
@@ -853,6 +1014,11 @@ async function submitYktCurrentQuestion(doc: Document, order: string, taskType: 
 			!!item?.querySelector(selectors[taskType].statusText)?.textContent?.includes('未批改')
 		);
 	};
+	// 仅练习题模式作业补充正文批改结果；iframe 作业/自测仍沿用原完成算法。
+	const hasSubmissionFeedback =
+		taskType === 'work' && !doc.defaultView?.frameElement
+			? () => hasStatusMark() || !!doc.querySelector(selectors.work.submissionResult)
+			: hasStatusMark;
 	// 实测发现偶发"点击提交但未生效"（按钮恢复可用但无完成标记），需要重试
 	for (let attempt = 0; attempt < 2; attempt++) {
 		// 提交按钮可能会出现额外文本，例如（剩余 x 次 提交）
@@ -866,14 +1032,19 @@ async function submitYktCurrentQuestion(doc: Document, order: string, taskType: 
 		});
 		if (!submitBtn) {
 			// 按钮不可用：已提交成功（按钮变为"已提交"/禁用）或无答案可提交
-			return attempt > 0 ? hasStatusMark() : false;
+			return attempt > 0 ? hasSubmissionFeedback() : false;
 		}
-		submitBtn.click();
+		// 首次优先软件辅助；未检测到提交状态时，第二次重试直接使用 JS，覆盖远程静默失败。
+		if (attempt === 0) {
+			await clickElement(submitBtn);
+		} else {
+			submitBtn.click();
+		}
 		await $.sleep(1000);
 		// 等待提交完成（以导航状态标记为准），超时进入重试判定
 		const waitStart = Date.now();
 		while (Date.now() - waitStart < 10_000) {
-			if (hasStatusMark()) {
+			if (hasSubmissionFeedback()) {
 				return true;
 			}
 			await $.sleep(300);
@@ -986,13 +1157,10 @@ function extractYktTitle(el: HTMLElement): { text: string; images: string[] } {
 	return extractTextWithImages(clone);
 }
 
-function createYktAnswerWorker({
-	answererWrappers,
-	period,
-	thread,
-	redundanceWordsText,
-	answerSeparators
-}: CommonWorkOptions) {
+function createYktAnswerWorker(
+	{ answererWrappers, period, thread, redundanceWordsText, answerSeparators }: CommonWorkOptions,
+	clickElement: YktClickHandler
+) {
 	const redundanceWords = redundanceWordsText.split('\n').filter(Boolean);
 	const aiTitleExtract = (titles: (HTMLElement | null)[]) => {
 		const parts = titles
@@ -1097,7 +1265,7 @@ function createYktAnswerWorker({
 		// 当前激活题目的容器（注意与左侧导航 .problems-aside 中的同名 .subject-item 区分）
 		root: questionRootRef,
 		// 切题、提交和验证码都会重建题目 root，不能用 root 脱离文档判断页面失效；
-		// iframe 级存活检测由 createYktEmbeddedWorkLoop 负责。
+		// 页面/iframe 级存活检测由 createYktEmbeddedWorkLoop 负责。
 		elements: {
 			// 题干：选择题/主观题为 .problem-body；填空题的题干与空格输入框混排在
 			// .item-body 的第一个 div 中（无 .problem-body），取该容器兜底
@@ -1142,7 +1310,12 @@ function createYktAnswerWorker({
 							!option.classList.contains(selectors.question.checkedClass) &&
 							(option.querySelector('input') as HTMLInputElement | null)?.checked !== true
 						) {
-							option.click();
+							await clickElement(
+								option,
+								() =>
+									option.classList.contains(selectors.question.checkedClass) ||
+									(option.querySelector('input') as HTMLInputElement | null)?.checked === true
+							);
 							await $.sleep(300);
 						}
 					} else if (t === 'completion' && answer.trim()) {
@@ -1196,7 +1369,11 @@ function createYktAnswerWorker({
  * 必须由用户手动完成验证，否则无法继续自动答题。
  * 元素不存在时立即返回；存在则挂起直到用户完成验证（元素消失）。
  */
-async function waitYktCaptcha(doc: Document, shouldContinue: () => boolean): Promise<void> {
+async function waitYktCaptcha(
+	doc: Document,
+	shouldContinue: () => boolean,
+	onCaptchaCompleted: () => Promise<void>
+): Promise<void> {
 	// 作业在 iframe 内，优先在 doc 中查找；兜底顶层 document
 	const getCaptcha = () => doc.querySelector(selectors.captcha);
 	if (!getCaptcha()) {
@@ -1221,6 +1398,7 @@ async function waitYktCaptcha(doc: Document, shouldContinue: () => boolean): Pro
 	});
 	message?.remove();
 	if (!getCaptcha() && shouldContinue()) {
+		await onCaptchaCompleted();
 		$message.success('验证码已完成，继续自动答题。');
 	}
 }
@@ -1229,17 +1407,31 @@ async function waitYktCaptcha(doc: Document, shouldContinue: () => boolean): Pro
  * 雨课堂的切换序号确认、如果有未保存的题目会出现弹窗，这里等待用户确认
  * 包括：批量未保存答案的提交、单题未保存答案提交
  */
-async function waitYktWorkConfirmDialog(doc: Document, shouldContinue: () => boolean): Promise<void> {
-	const getDialog = () => {
-		const els = Array.from(doc.querySelectorAll<HTMLElement>(selectors.confirmDialog));
-		if (
-			els.some(
-				(e) => e?.parentElement?.classList.contains('el-dialog__wrapper') && e?.parentElement.style.display !== 'none'
-			)
-		) {
-			return true;
-		}
-	};
+async function waitYktWorkConfirmDialog(
+	doc: Document,
+	shouldContinue: () => boolean,
+	clickElement: YktClickHandler,
+	waitForDialogMs = 0
+): Promise<void> {
+	const isDialogVisible = (el: HTMLElement) =>
+		el.parentElement?.classList.contains('el-dialog__wrapper') && el.parentElement.style.display !== 'none';
+	const getDialog = () => Array.from(doc.querySelectorAll<HTMLElement>(selectors.confirmDialog)).some(isDialogVisible);
+	const waitStart = Date.now();
+	while (!getDialog() && shouldContinue() && Date.now() - waitStart < waitForDialogMs) {
+		await $.sleep(200);
+	}
+
+	// 可自动放弃未提交修改的弹窗无需用户介入，兼容"先不用了"和"取消"两种文案。
+	const submitGuard = Array.from(doc.querySelectorAll<HTMLElement>(selectors.submitGuardDialog)).find(isDialogVisible);
+	const cancelButton = submitGuard
+		? Array.from(submitGuard.querySelectorAll<HTMLElement>('.rain-btn')).find((el) =>
+				['先不用了', '取消'].includes(el.textContent?.trim() ?? '')
+		  )
+		: undefined;
+	if (submitGuard && cancelButton) {
+		await clickElement(cancelButton, () => !submitGuard.isConnected || !isDialogVisible(submitGuard));
+		await $.sleep(300);
+	}
 	if (!getDialog()) {
 		return;
 	}
@@ -1267,7 +1459,9 @@ async function runYktAnswerLoop(
 	questionRootRef: HTMLElement[],
 	doc: Document,
 	taskType: YktTaskType,
-	isWorkContextAlive: () => boolean
+	isWorkContextAlive: () => boolean,
+	clickElement: YktClickHandler,
+	onCaptchaCompleted: () => Promise<void>
 ): Promise<{ results: WorkResult<any>[]; completedAll: boolean; submittedCount: number }> {
 	const shouldContinue = () => worker.isClose === false && isWorkContextAlive();
 	const allResults: WorkResult<any>[] = [];
@@ -1294,39 +1488,62 @@ async function runYktAnswerLoop(
 	while (shouldContinue()) {
 		// 风控验证码检测：每次切题（点击下一题/题号）后、作答前执行，
 		// 出现风控验证码时挂起等待用户手动完成验证
-		await waitYktCaptcha(doc, shouldContinue);
+		await waitYktCaptcha(doc, shouldContinue, onCaptchaCompleted);
 		if (!shouldContinue()) {
 			break;
 		}
-		// 每轮重新计算未完成列表（提交后平台会更新状态标记）
+		// 每轮重新计算未完成列表；processedOrders 仅防重复尝试，不能作为完成依据。
 		const navItems = $qsa(doc, selectors[taskType].navItem);
-		const remaining = navItems.filter(isUnfinished);
-		const unfinished = remaining.filter((el) => !processedOrders.has(getYktNavOrder(el, taskType)));
+		const unsubmitted = navItems.filter(isUnfinished);
+		if (unsubmitted.length === 0) {
+			completedAll = navItems.length > 0;
+			break;
+		}
+		const unfinished = unsubmitted.filter((el) => !processedOrders.has(getYktNavOrder(el, taskType)));
 		if (unfinished.length === 0) {
-			completedAll = navItems.length > 0 && remaining.length === 0;
+			$console.warn('[answer] 仍有未提交题目，但均已尝试过；请检查题库无答案或提交失败的题目。');
 			break;
 		}
 		// 当前激活的未完成题优先作答，否则点击切换到第一个未完成题
 		let target = unfinished.find((n) => n.classList.contains('active'));
 		if (!target) {
 			target = unfinished[0];
+			const targetOrder = getYktNavOrder(target, taskType);
 			prevMarker = currentYktQuestionMarker(doc, taskType);
-			target.click();
+			await clickElement(target, () =>
+				Array.from(doc.querySelectorAll<HTMLElement>(selectors[taskType].navItem)).some(
+					(el) => el.classList.contains('active') && getYktNavOrder(el, taskType) === targetOrder
+				)
+			);
 			await $.sleep(1000);
-			await waitYktWorkConfirmDialog(doc, shouldContinue);
+			await waitYktWorkConfirmDialog(doc, shouldContinue, clickElement);
 		}
 		await waitYktQuestionReady(prevMarker, doc, taskType);
 		const marker = currentYktQuestionMarker(doc, taskType);
 		// 防死循环：marker 重复说明切换失败/状态异常
 		if (marker && processedMarkers.has(marker)) {
+			// 弹窗可能延迟出现，终止前再处理一次；成功切题则重新进入主循环。
+			await waitYktWorkConfirmDialog(doc, shouldContinue, clickElement, 3000);
+			await $.sleep(1000);
+			if (currentYktQuestionMarker(doc, taskType) !== marker) {
+				continue;
+			}
 			$console.warn(`[answer] 题目 "${marker}" 重复出现（切换失败或状态未刷新），终止作答以防死循环。`);
+			break;
+		}
+		const order = getYktNavOrder(target, taskType);
+		const markerOrder = marker?.match(/^\d+/)?.[0];
+		if (order && markerOrder && order !== markerOrder) {
+			// 切题失败时绝不能把当前旧题当成目标题作答，也不能提前占用目标 order。
+			$console.warn(`[answer] 当前题目 "${marker}" 与目标题号 "${order}" 不一致，终止本次切题。`);
 			break;
 		}
 		if (marker) {
 			processedMarkers.add(marker);
 		}
-		const order = getYktNavOrder(target, taskType);
-		processedOrders.add(order);
+		if (order) {
+			processedOrders.add(order);
+		}
 		// 刷新题目容器引用（doWork 每次调用都重新读取 root 数组）
 		questionRootRef.splice(
 			0,
@@ -1343,7 +1560,7 @@ async function runYktAnswerLoop(
 			const finished = !!results[0]?.result?.finish;
 			// 平台切换题目不会保存答案，必须每题作答后立即提交
 			if (finished) {
-				const submitted = await submitYktCurrentQuestion(doc, order, taskType);
+				const submitted = await submitYktCurrentQuestion(doc, order, taskType, clickElement);
 				if (submitted) {
 					submittedCount++;
 				} else {
@@ -1352,7 +1569,9 @@ async function runYktAnswerLoop(
 			}
 			await $.sleep(1000);
 			// 防止用户手动选择、脚本点击下一题而不是提交按钮 => 导致的确认弹窗。
-			await waitYktWorkConfirmDialog(doc, shouldContinue);
+			await waitYktWorkConfirmDialog(doc, shouldContinue, clickElement);
+			// 记录本轮真实题目标识，供下一轮确认自动切题确实发生。
+			prevMarker = marker;
 		} catch (err) {
 			$msgwc.error('[answer] 答题异常，终止作答：' + String(err));
 			break;
@@ -1369,16 +1588,18 @@ async function runYktAnswerLoop(
 function createYktEmbeddedWorkLoop(
 	opts: CommonWorkOptions,
 	doc: Document,
-	onDone: () => void,
+	onDone: (completedAll: boolean) => void,
 	taskType: YktTaskType,
-	isWorkContextAlive: () => boolean
+	isWorkContextAlive: () => boolean,
+	clickElement: YktClickHandler,
+	onCaptchaCompleted: () => Promise<void>
 ) {
 	// 一题一题动态作答，结果逐题累积，标记为动态答题器以显示手动清空按钮
 	CommonProject.scripts.workResults.methods.init({ dynamic: true });
 
-	const { worker, questionRootRef } = createYktAnswerWorker(opts);
+	const { worker, questionRootRef } = createYktAnswerWorker(opts, clickElement);
 	dynamicWorkTips(worker);
-	// 题目 root 会随切题、提交和验证码反复重建，仅 iframe 移除或文档替换才代表上下文失效。
+	// 题目 root 会随切题、提交和验证码反复重建，仅任务容器移除或 iframe 文档替换才代表上下文失效。
 	const contextTimer = setInterval(() => {
 		if (isWorkContextAlive()) {
 			return;
@@ -1396,7 +1617,9 @@ function createYktEmbeddedWorkLoop(
 			questionRootRef,
 			doc,
 			taskType,
-			isWorkContextAlive
+			isWorkContextAlive,
+			clickElement,
+			onCaptchaCompleted
 		);
 		worker.emit('done');
 
@@ -1410,7 +1633,7 @@ function createYktEmbeddedWorkLoop(
 		} else {
 			$message.success({ content: `作业已全部提交，本次确认提交 ${submittedCount} 题。` });
 		}
-		onDone();
+		onDone(completedAll);
 	})();
 	return worker;
 }
@@ -1584,9 +1807,6 @@ async function ai_watch(options: { volume: number; playbackRate: number }) {
 	});
 }
 
-/**
- * 26年新版随堂练习界面，单独界面-从侧边栏任务中进入
- */
 function examination(opts: CommonWorkOptions) {
 	$message.info(`开始考试`);
 	CommonProject.scripts.workResults.methods.init({
@@ -1596,7 +1816,6 @@ function examination(opts: CommonWorkOptions) {
 	const redundanceWords = opts.redundanceWordsText.split('\n').filter(Boolean);
 	const titleTransform = (titles: (HTMLElement | null)[]) =>
 		titles
-			.filter((t) => t?.innerText)
 			.map((t) =>
 				t
 					? removeRedundantWords(
@@ -1785,6 +2004,254 @@ function examination(opts: CommonWorkOptions) {
 		.then(() => {
 			$message.info({ content: '随堂练习完成，请自行检查后保存或提交。', duration: 0 });
 			worker.emit('done');
+		})
+		.catch((err) => {
+			console.error(err);
+			$message.error('答题程序发生错误 : ' + err.message);
+		});
+
+	return worker;
+}
+
+/** 移动版专用：.notBullet 的背景图同时存在于 data-background 与内联样式，按元素去重提取。 */
+function extractYktMobileQuizText(root: HTMLElement): { text: string; images: string[] } {
+	return extractTextWithImages(root, {
+		walk: (el, appendImage) => {
+			if (!el.classList.contains('notBullet')) return;
+			const urls = new Set<string>();
+			const background = el.getAttribute('data-background')?.trim();
+			if (background) urls.add(background);
+			for (const match of el.style.backgroundImage.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)) {
+				urls.add(match[2]);
+			}
+			for (const url of urls) appendImage(url);
+		}
+	});
+}
+
+/**
+ * 移动版样式测验自动答题
+ */
+function mobile_quiz(opts: CommonWorkOptions) {
+	$message.info({ content: `开始答题，在答题完成前请勿操作！！！`, duration: 0 });
+
+	CommonProject.scripts.workResults.methods.init({
+		questionPositionSyncHandlerType: 'yuketang_mobile_quiz'
+	});
+
+	if (state.mobile_quiz.starting) {
+		return;
+	}
+	state.mobile_quiz.starting = true;
+
+	// titleTransform 与上方考试功能算法一致
+	const redundanceWords = opts.redundanceWordsText.split('\n').filter(Boolean);
+
+	/**
+	 *  公共题目选项过滤器
+	 *  纯公式/图片题干 innerText 为空但仍是有效题目（公式会提取为 LaTeX 文本），不能过滤
+	 */
+	const commonTitleAndOptionsFilter = (t: HTMLElement | null) =>
+		!!t &&
+		(!!t.textContent?.trim() || t.tagName === 'IMG' || !!t.querySelector('img') || !!t.getAttribute('data-background'));
+
+	const titleTransformWithImages = (titles: (HTMLElement | null)[]) => {
+		const results = titles.filter(commonTitleAndOptionsFilter).map((t) => {
+			// 与选项共用移动版提取规则，保留题干中的背景图片
+			const extracted = extractYktMobileQuizText(t!);
+			return {
+				text: removeRedundantWords(
+					StringUtils.of(extracted.text).nowrap(' ').nospace().toString().trim(),
+					redundanceWords
+				),
+				images: extracted.images
+			};
+		});
+		return { text: results.map((r) => r.text).join('\n'), images: results.flatMap((r) => r.images) };
+	};
+	const titleTransform = (titles: (HTMLElement | null)[]) => titleTransformWithImages(titles).text;
+
+	const getQuestionType = (typeEl: HTMLElement) => {
+		const t = typeEl.innerText || '';
+
+		return t.includes('单选')
+			? 'single'
+			: t.includes('多选')
+			? 'multiple'
+			: t.includes('判断')
+			? 'judgement'
+			: t.includes('填空') || t.includes('问答') || t.includes('客观')
+			? 'completion'
+			: undefined;
+	};
+
+	const elements: PrecomputedElements<any>[] = [];
+
+	$qsa('.problem_item').forEach((item) => {
+		// 计算选项数量， bullet = 圆点 = 选项数量 ， 没有则代表为填空题
+		const bullets = $qsa(item, '.problembullet');
+		const not_bullets = $qsa(item, '.notBullet');
+
+		const resolveTitle = (t: HTMLElement) => {
+			const bg = t.getAttribute('data-background');
+			if (t.innerText.trim() !== '') {
+				return h('div', t.innerText.trim());
+			} else if (bg?.toString() !== '') {
+				return h('img', { src: t.getAttribute('data-background')?.toString() || '' });
+			} else {
+				return h('div', '');
+			}
+		};
+
+		// 填空题
+		if (bullets.length === 0) {
+			elements.push({
+				root: item,
+				titles: $qsa(item, '.notBullet').map(resolveTitle),
+				options: [],
+				type: $qsa(item, '.ptype')
+			});
+
+			return;
+		}
+
+		// 选项 = notBullet 最后的几个项 （因为题目和选项无其他区分方式）
+		const options = not_bullets.slice(-1 * bullets.length);
+		// mobile_quiz 的题目只有图片元素，无任何文本
+		const titles = not_bullets.slice(0, not_bullets.length - bullets.length);
+
+		elements.push({
+			root: item,
+			titles: titles.map(resolveTitle),
+			options: options,
+			type: $qsa(item, '.ptype'),
+			bullets,
+			not_bullets
+		});
+	});
+
+	// 这里跟章节测试的连线题不一样，章节测试是新版连线题
+	/** 新建答题器 */
+	const worker = new OCSWorker({
+		elements: elements,
+		thread: opts.thread ?? 1,
+		answerSeparators: opts.answerSeparators.split(',').map((s) => s.trim()),
+		/** 默认搜题方法构造器 */
+		answerer: createCommonAnswerer({
+			titleTransform: (elements, ctx) => {
+				// 补全搜题类型
+				ctx.type = ctx.type || getQuestionType(elements.type[0]);
+				return titleTransformWithImages(elements.titles);
+			},
+			optionsTransform: (elements, ctx) => {
+				ctx.type = ctx.type || getQuestionType(elements.type[0]);
+				if (ctx.type === 'completion') return '';
+				const optResults = (ctx.elements.options ?? [])
+					// 选项中为空文本，只能使用 data-background 定位图片链接, 所以不能使用 Boolean 通用过滤防止吧图片选项过滤掉
+					.filter(commonTitleAndOptionsFilter)
+					.map((o: any) => extractYktMobileQuizText(o));
+				return {
+					text: optResults.map((r) => r.text).join('\n'),
+					images: optResults.flatMap((r) => r.images)
+				};
+			},
+			answererWrappers: opts.answererWrappers,
+			period: opts.period
+		}),
+		work: async (ctx) => {
+			const { elements, searchInfos } = ctx;
+			const type: QuestionTypes = ctx.type || getQuestionType(elements.type[0]);
+
+			// 通用单选多选题
+			if (type && (type === 'multiple' || type === 'single')) {
+				const resolver = createDefaultQuestionResolver(ctx, (o) => extractYktMobileQuizText(o).text)[type];
+				return await resolver(searchInfos, elements.options as HTMLElement[], async (type, answer, option, ctx) => {
+					if (!option.classList.contains('chosen')) {
+						const index = elements.not_bullets?.findIndex((o) => o === option);
+						if (index === -1) return;
+						elements.bullets.at(index - 1)?.click();
+						// not bullet 点击无法正常选择，要点击对应的 bullet 按钮
+						// option?.click();
+						await $.sleep(500);
+					}
+				});
+			}
+			// 判断题处理
+			else if (type && type === 'judgement') {
+				const answersGroup = searchInfos.map((info) => info.results.map((res) => res.answer));
+				const optionTexts = ['对', '错'];
+				const result = resolveJudgement(answersGroup, optionTexts);
+				if (result.finish && result.option) {
+					const index = optionTexts.indexOf(result.option);
+					ctx.elements.options = ctx.elements.options || [];
+					ctx.elements.options[index]?.click();
+					return { finish: true };
+				}
+				return { finish: false };
+			} // 判断题处理
+			else if (type && type === 'completion') {
+				// 如果已完成则忽略
+				if ($qs(ctx.root, '.completed.J_problem_blank')) {
+					return { finish: true };
+				}
+				// 点击打开填空题作答界面
+				$qs(ctx.root, '.subjective--btn.J_problem_blank')?.click();
+				await $.sleep(1000);
+				// 等待作答界面展开
+				// 此 warp 属于全局元素，不需要指定 parent 查询
+				await waitFor(() => $qs('div.blank__wrap')?.style.display !== 'none');
+				const iframe = await waitFor(() => $qs<HTMLIFrameElement>('iframe.blank__iframe'), {
+					timeout_seconds: 30,
+					timeout_message: '无法找到填空区域！'
+				}).catch((err) => {
+					$message.error(String(err));
+				});
+
+				const doc = iframe?.contentWindow?.document.documentElement;
+				if (!doc) {
+					return { finish: false };
+				}
+
+				const textarea_list = await waitFor(() => $qsa<HTMLTextAreaElement>(doc, '.blanks-answer ul li textarea'));
+				const answersGroup = searchInfos.map((info) => info.results.map((res) => res.answer));
+				const result = resolveCompletion(answersGroup, textarea_list.length);
+				if (result.finish && result.answers) {
+					for (let index = 0; index < textarea_list.length; index++) {
+						const textarea = textarea_list[index];
+						const ans = result.answers![index] || '';
+						textarea.value = ans;
+						textarea.innerHTML = ans;
+						textarea.dispatchEvent(new Event('input', { bubbles: true }));
+						await $.sleep(200);
+					}
+					$qs(doc, '.subjective__footer .btn')?.click();
+					// 等待列表界面加载出来
+					// 此 quiz_cont 属于全局元素，不需要指定 parent 查询
+					await waitFor(() => $qs('.quiz_cont')?.style.display !== 'none');
+					return { finish: true };
+				}
+			}
+			return { finish: false };
+		},
+		/** 元素准备完毕后回调（仅一次）：填充全部题目，面板立即显示全部题目 */
+		async onResultsInit(_curr, _index, res) {
+			await CommonProject.scripts.workResults.methods.fillAll(
+				res.map((r, i) => simplifyWorkResult(r, titleTransform, i))
+			);
+		},
+
+		/** 完成答题后 */
+		async onResultsUpdate(current, index, res) {
+			await CommonProject.scripts.workResults.methods.update(index, simplifyWorkResult(current, titleTransform, index));
+		}
+	});
+
+	worker
+		.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug })
+		.then(() => {
+			$message.info({ content: '答题完成，请自行检查后保存或提交。', duration: 0 });
+			worker.emit('done');
+			state.mobile_quiz.starting = false;
 		})
 		.catch((err) => {
 			console.error(err);

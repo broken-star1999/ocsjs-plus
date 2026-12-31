@@ -19,6 +19,7 @@ export function openAICallLog() {
 	);
 	const render = () => {
 		const records = getAICallRecords();
+		const unsent = (record: (typeof records)[number]) => record.status === 'error' && record.requested === false;
 		const knownUsage = records.filter((record) => record.usage);
 		const tokens = knownUsage.reduce(
 			(sum, record) => sum + (record.usage?.total ?? (record.usage?.input || 0) + (record.usage?.output || 0)),
@@ -27,30 +28,37 @@ export function openAICallLog() {
 		summary.textContent =
 			`最近 ${records.length} 条 · 请求中 ${records.filter((r) => r.status === 'pending').length}` +
 			` · 已返回 ${records.filter((r) => r.status === 'success').length}` +
-			` · 失败/无法确定 ${records.filter((r) => r.status === 'error' || r.status === 'uncertain').length}` +
+			` · 失败/无法确定 ${
+				records.filter((r) => (!unsent(r) && r.status === 'error') || r.status === 'uncertain').length
+			}` +
+			` · 未发起 ${records.filter(unsent).length}` +
 			(knownUsage.length ? ` · 已知用量合计 ${tokens} Token（${knownUsage.length} 条）` : ' · 尚无接口用量');
 		list.replaceChildren(
 			...records.map((record) => {
-				const status = { pending: '请求中', success: '已返回答案', uncertain: '无法确定', error: '失败' }[
-					record.status
-				];
+				const status = unsent(record)
+					? '未发起 AI 请求'
+					: { pending: '请求中', success: '已返回答案', uncertain: '无法确定', error: '失败' }[record.status];
 				const usage = record.usage;
 				return h('article', { style: { borderTop: '1px solid #80808033', padding: '12px 0' } }, [
 					h('strong', `${status} · ${record.provider} / ${record.model}`),
 					h('div', { style: { margin: '6px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' } }, record.question),
-					h(
-						'small',
-						`${new Date(record.startedAt).toLocaleTimeString()} · ${record.imageCount} 张图片 · ` +
-							(record.durationMs === undefined ? '等待响应' : `${(record.durationMs / 1000).toFixed(2)} 秒`)
-					),
-					h(
-						'div',
-						usage
-							? `Token：输入 ${usage.input ?? '未返回'} / 输出 ${usage.output ?? '未返回'} / 总计 ${
-									usage.total ?? '未返回'
-							  }`
-							: 'Token：接口未返回用量'
-					),
+					...(unsent(record)
+						? [h('small', new Date(record.startedAt).toLocaleTimeString())]
+						: [
+								h(
+									'small',
+									`${new Date(record.startedAt).toLocaleTimeString()} · ${record.imageCount} 张图片 · ` +
+										(record.durationMs === undefined ? '等待响应' : `${(record.durationMs / 1000).toFixed(2)} 秒`)
+								),
+								h(
+									'div',
+									usage
+										? `Token：输入 ${usage.input ?? '未返回'} / 输出 ${usage.output ?? '未返回'} / 总计 ${
+												usage.total ?? '未返回'
+										  }`
+										: 'Token：接口未返回用量'
+								)
+						  ]),
 					...(record.error ? [h('div', { style: { color: '#c0392b', marginTop: '6px' } }, record.error)] : [])
 				]);
 			})

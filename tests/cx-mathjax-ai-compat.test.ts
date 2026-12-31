@@ -1,41 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import ts from 'typescript';
 import { $ } from 'easy-us';
 import { AnswerWrapperHandlerConfig as builtConfig } from '../packages/core';
 import { AnswerWrapperHandlerConfig } from '../packages/core/src/core/answer-wrapper/answer.wrapper.handler';
-import { StringUtils } from '../packages/core/src/utils/string';
 import { createDefaultQuestionResolver } from '../packages/core/src/core/worker/question.resolver';
-import { createCommonAnswerer, extractTextWithImages, removeRedundantWords } from '../packages/scripts/src/utils/work';
+import { createWorkOrExamAnswerer, createWorkOrExamTitleTransform } from '../packages/scripts/src/projects/cx';
 import { extractCxAIContent } from '../packages/scripts/src/utils/ai-cx-mathjax';
-import { readCXQuestionTypeCode } from '../packages/scripts/src/utils/cx-question-type';
 import { CommonProject } from '../packages/scripts/src/projects/common';
 
-const source = fs.readFileSync('packages/scripts/src/projects/cx.ts', 'utf8');
-const start = source.indexOf('const workOrExamQuestionTitleTransform =');
-const end = source.indexOf('// 这里跟章节测试', start);
-const file = ts.createSourceFile('cx.ts', source, ts.ScriptTarget.Latest, true);
-const typeFunction = file.statements.find((n) => ts.isFunctionDeclaration(n) && n.name?.text === 'getQuestionType')!;
-const dependencies = {
-	createCommonAnswerer,
-	extractCxAIContent,
-	extractTextWithImages,
-	removeRedundantWords,
-	StringUtils,
-	readCXQuestionTypeCode,
-	ensureCxFontDecrypted: async () => {}
-};
-const factory = new Function(
-	...Object.keys(dependencies),
-	'answererWrappers',
-	ts.transpileModule(
-		"const redundanceWordsText = ''; const period = 0;" +
-			typeFunction.getText(file) +
-			source.slice(start, end) +
-			'\nreturn answerQuestion;',
-		{ compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.None } }
-	).outputText
-);
 const formula = (latex: string) => {
 	const container = document.createElement('mjx-container');
 	container.className = 'MathJax';
@@ -101,8 +73,11 @@ runtime.GM_xmlhttpRequest = (req: any) => {
 };
 const run = async (wrappers: any[], input = elements) => {
 	requests = [];
-	const answerer = factory(...Object.values(dependencies), wrappers);
-	return answerer(input, { elements: input, type: 'single' });
+	const answerer = createWorkOrExamAnswerer(
+		{ answererWrappers: wrappers, period: 0 },
+		createWorkOrExamTitleTransform('').titleTransform
+	);
+	return answerer(input, { elements: input, type: 'single' } as any);
 };
 async function main() {
 	try {

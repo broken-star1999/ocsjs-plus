@@ -21,6 +21,10 @@ export function createAICallDetails(details: AICallDetails): HTMLElement {
 			textContent: `${label}：${value}`,
 			style: { margin: '4px 0', overflowWrap: 'anywhere' }
 		});
+	if (call.status === 'error' && call.requested === false) {
+		root.append(h('strong', { textContent: '未发起 AI 请求' }), line('状态', '本地检查未通过，未向模型发送本题。'));
+		return root;
+	}
 	root.append(
 		h('strong', { textContent: 'AI 调用信息' }),
 		line('提供商', call.provider),

@@ -9,6 +9,7 @@ import {
 	PLUS_RELEASES_URL,
 	PLUS_VERSION_URL,
 	PLUS_RELEASE_API,
+	createPlusUpdateChecks,
 	getLatestPlusChangelog,
 	getLatestPlusRelease,
 	shouldNotifyPlusRelease
@@ -51,6 +52,54 @@ async function main() {
 		});
 	};
 	try {
+		const store = new Map<string, unknown>();
+		const checks = createPlusUpdateChecks(store);
+		const secondTab = createPlusUpdateChecks(store);
+		const now = Date.now;
+		let clock = now();
+		const hour = 3600000;
+		try {
+			Date.now = () => clock;
+			await Promise.all([checks.check('cdn', version), secondTab.check('cdn', version)]);
+			assert.deepEqual(
+				requests.map((r) => r.method),
+				['GET'],
+				'current releases need no installer HEAD and a second tab must not repeat the lookup'
+			);
+			assert.equal(secondTab.remaining('cdn', version), 24 * hour);
+			assert.equal(secondTab.remaining('github', version), 0);
+			assert.equal(secondTab.remaining('cdn', '6.0.0'), 0);
+			clock += hour;
+			await checks.check('cdn', version);
+			assert.equal(requests.length, 1);
+			await checks.check('cdn', version, true);
+			assert.equal(requests.length, 2, 'manual recheck is immediate');
+			assert.equal(secondTab.remaining('cdn', version), 24 * hour);
+			failure = 'ontimeout';
+			await assert.rejects(checks.check('github', version), /超时/);
+			failure = '';
+			assert.equal(secondTab.remaining('github', version), hour);
+			clock += hour;
+			await secondTab.check('github', version);
+			assert.equal(secondTab.remaining('github', version), 24 * hour);
+			clock += 24 * hour;
+			assert.equal(checks.remaining('cdn', version), 0);
+			installer.status = 404;
+			assert.equal((await checks.check('cdn', '5.0.1'))?.ready, false);
+			assert.equal(secondTab.remaining('cdn', '5.0.1'), hour, 'unfinished uploads retry after an hour');
+			installer.status = 200;
+			assert.equal((await checks.check('cdn', '5.0.1', true))?.ready, true);
+			assert.deepEqual(
+				requests.slice(-2).map((r) => r.method),
+				['GET', 'HEAD']
+			);
+			clock -= hour;
+			assert.equal(checks.remaining('cdn', '5.0.1'), 0, 'future stamps must not block after a clock correction');
+			assert.ok(!JSON.stringify([...store]).includes('https://'), 'store only the schedule, never executable links');
+		} finally {
+			Date.now = now;
+			requests.length = 0;
+		}
 		const ready = await getLatestPlusRelease('github');
 		assert.deepEqual(ready, {
 			version,

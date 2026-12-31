@@ -20,7 +20,7 @@ import {
 } from 'easy-us';
 import md5 from 'md5';
 import {
-	getLatestPlusRelease,
+	createPlusUpdateChecks,
 	getLatestPlusChangelog,
 	shouldNotifyPlusRelease,
 	PLUS_REPOSITORY,
@@ -32,6 +32,10 @@ import { RenderScript, keepPanelInViewport } from '../render';
 import { SearchInfosElement } from '../elements/search.infos';
 import { $modalq } from '../utils/modal-queue';
 
+const updates = createPlusUpdateChecks({
+	get: (key) => $store.get(key),
+	set: (key, value) => $store.set(key, value)
+});
 const state = {
 	updateSourceListener: 0 as StoreListenerType,
 	app: {
@@ -861,7 +865,10 @@ export const BackgroundProject = Project.create({
 			matches: [['所有页面', /.*/]],
 			namespace: 'background.update',
 			configs: {
-				notes: { defaultValue: '更新线路仅影响面板检查和安装链接。脚本管理器默认使用官网加速，更新日志来自 GitHub。' },
+				notes: {
+					defaultValue:
+						'页面可见时自动检查，成功后 24 小时复查，失败后 1 小时重试。可随时手动检查。更新线路仅影响面板检查和安装链接。脚本管理器默认使用官网加速，更新日志来自 GitHub。'
+				},
 				updateSource: {
 					label: '更新线路',
 					tag: 'select',
@@ -884,7 +891,12 @@ export const BackgroundProject = Project.create({
 			},
 			methods() {
 				return {
-					getLastVersion: () => getLatestPlusRelease(this.cfg.updateSource === 'github' ? 'github' : 'cdn'),
+					getLastVersion: () =>
+						updates.check(
+							this.cfg.updateSource === 'github' ? 'github' : 'cdn',
+							$gm.getInfos()?.script.version || '',
+							true
+						),
 					showChangelog: async () => {
 						const content = h('div', {
 							className: 'markdown plus-release-notes card',
@@ -956,7 +968,7 @@ export const BackgroundProject = Project.create({
 							h('p', '最新正式版本：' + release.version),
 							h(
 								'p',
-								!release.ready
+								release.ready === false
 									? '发布文件尚未上传完成，请稍后重试。'
 									: newer
 									? '发现新的 OCS Plus 版本，可前往安装。'
@@ -992,17 +1004,32 @@ export const BackgroundProject = Project.create({
 				await load();
 			},
 			oncomplete() {
-				const date = new Date();
-				const today = date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate();
 				const infos = $gm.getInfos();
-				if (!this.cfg.autoNotify || !$.isInTopWindow() || this.cfg.notToday === today || !infos) return;
-				setTimeout(async () => {
+				if (!$.isInTopWindow() || !infos) return;
+				const current = infos.script.version;
+				const channel = () => (this.cfg.updateSource === 'github' ? 'github' : 'cdn');
+				const dayKey = () => {
+					const date = new Date();
+					return date.getFullYear() + '-' + (date.getMonth() + 1) + '-' + date.getDate();
+				};
+				const enabled = () => this.cfg.autoNotify && document.visibilityState === 'visible';
+				let timer: ReturnType<typeof setTimeout> | undefined;
+				const schedule = () => {
+					clearTimeout(timer);
+					if (!enabled()) return;
+					const now = new Date();
+					const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+					const snooze = this.cfg.notToday === dayKey() ? tomorrow.getTime() - now.getTime() : 0;
+					timer = setTimeout(tick, Math.max(5000, snooze, updates.remaining(channel(), current)));
+				};
+				const tick = async () => {
+					if (!enabled()) return;
+					const source = channel();
 					try {
-						if (!this.cfg.autoNotify || this.cfg.notToday === today) return;
-						const source = this.cfg.updateSource;
-						const release = await this.methods.getLastVersion();
-						if (!this.cfg.autoNotify || source !== this.cfg.updateSource || this.cfg.notToday === today) return;
-						if (!shouldNotifyPlusRelease(release, infos.script.version, this.cfg.ignoreVersions) || !release) return;
+						if (this.cfg.notToday === dayKey()) return;
+						const release = await updates.check(source, current);
+						if (!enabled() || source !== channel() || this.cfg.notToday === dayKey()) return;
+						if (!shouldNotifyPlusRelease(release, current, this.cfg.ignoreVersions) || !release) return;
 						const handle = $modalq.confirm(
 							{
 								title: 'OCS Plus 更新',
@@ -1021,7 +1048,7 @@ export const BackgroundProject = Project.create({
 									}),
 									h('button', { className: 'base-style-button-secondary', innerText: '今日不再提示' }, (btn) => {
 										btn.onclick = () => {
-											this.cfg.notToday = today;
+											this.cfg.notToday = dayKey();
 											handle.close();
 										};
 									}),
@@ -1043,8 +1070,14 @@ export const BackgroundProject = Project.create({
 						);
 					} catch (error) {
 						console.warn('OCS Plus 更新检查失败', error);
+					} finally {
+						schedule();
 					}
-				}, 5000);
+				};
+				document.addEventListener('visibilitychange', schedule);
+				this.onConfigChange('autoNotify', schedule);
+				this.onConfigChange('updateSource', schedule);
+				schedule();
 			}
 		}),
 		notice: new Script({

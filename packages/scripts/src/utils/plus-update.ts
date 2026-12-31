@@ -16,7 +16,8 @@ export interface PlusRelease {
 	tag: string;
 	pageUrl: string;
 	downloadUrl: string;
-	ready: boolean;
+	/** Omitted when the currently installed version needs no download. */
+	ready?: boolean;
 }
 
 function stableVersion(value: string) {
@@ -64,7 +65,10 @@ function requestRelease(url: string, method: 'GET' | 'HEAD', headers?: Record<st
 	});
 }
 
-export async function getLatestPlusRelease(source: PlusUpdateSource = 'cdn'): Promise<PlusRelease | undefined> {
+export async function getLatestPlusRelease(
+	source: PlusUpdateSource = 'cdn',
+	current?: string
+): Promise<PlusRelease | undefined> {
 	const github = source === 'github';
 	const metadata = await requestRelease(github ? PLUS_VERSION_URL : acceleratedChannel + '.meta.js', 'GET');
 	if (metadata.status === 404) return;
@@ -75,6 +79,8 @@ export async function getLatestPlusRelease(source: PlusUpdateSource = 'cdn'): Pr
 	const downloadUrl = github
 		? PLUS_RELEASES_URL + '/download/' + tag + '/ocs.user.js'
 		: acceleratedChannel + '.user.js';
+	const release = { version, tag, pageUrl: PLUS_RELEASES_URL + '/tag/' + tag, downloadUrl };
+	if (current && valid(current) && !gt(version, current)) return release;
 	const installer = await requestRelease(downloadUrl, 'HEAD');
 	if (installer.status !== 200 && installer.status !== 404) {
 		throw new Error('检查安装文件失败：HTTP ' + installer.status);
@@ -84,10 +90,7 @@ export async function getLatestPlusRelease(source: PlusUpdateSource = 'cdn'): Pr
 		throw new Error('版本信息与安装文件尚未同步，请稍后重试或切换更新线路。');
 	const emptyInstaller = /^content-length:[ \t]*0[ \t]*\r?$/im.test(installer.responseHeaders);
 	return {
-		version,
-		tag,
-		pageUrl: PLUS_RELEASES_URL + '/tag/' + tag,
-		downloadUrl,
+		...release,
 		ready: installer.status === 200 && !emptyInstaller
 	};
 }
@@ -107,4 +110,55 @@ export async function getLatestPlusChangelog(): Promise<{ version: string; notes
 		version: stableVersion(release.tag_name.trim()),
 		notes: typeof release.body === 'string' ? release.body : ''
 	};
+}
+
+// Keep only scheduling information in shared userscript storage. URLs and
+// release details always come from this installation's trusted configuration.
+interface CheckStamp {
+	current: string;
+	request: string;
+	at: number;
+	success: boolean;
+}
+
+export function createPlusUpdateChecks(storage: {
+	get: (key: string) => unknown;
+	set: (key: string, value: CheckStamp) => void;
+}) {
+	const hour = 60 * 60 * 1000;
+	const pending = new Map<string, Promise<PlusRelease | undefined>>();
+	const key = (source: PlusUpdateSource) => 'background.update.lastCheck.' + source;
+	const read = (source: PlusUpdateSource) => storage.get(key(source)) as Partial<CheckStamp> | undefined;
+
+	function remaining(source: PlusUpdateSource, current: string, now = Date.now()) {
+		const last = read(source);
+		if (last?.current !== current || typeof last.at !== 'number' || !Number.isFinite(last.at) || last.at > now)
+			return 0;
+		return Math.max(0, last.at + (last.success === true ? 24 : 1) * hour - now);
+	}
+
+	async function check(source: PlusUpdateSource, current: string, manual = false) {
+		const id = key(source);
+		const running = pending.get(id);
+		if (running) return manual ? running : undefined;
+		if (!manual && remaining(source, current)) return;
+		const request = Date.now() + '-' + Math.random().toString(36).slice(2);
+		// Reserve the channel before network I/O. A page closed halfway through
+		// a request should retry, rather than suppressing updates for a full day.
+		storage.set(id, { current, request, at: Date.now(), success: false });
+		const run = async () => {
+			try {
+				const release = await getLatestPlusRelease(source, current);
+				if (read(source)?.request !== request) return manual ? release : undefined;
+				if (release && release.ready !== false) storage.set(id, { current, request, at: Date.now(), success: true });
+				return release;
+			} finally {
+				pending.delete(id);
+			}
+		};
+		const result = run();
+		pending.set(id, result);
+		return result;
+	}
+	return { check, remaining };
 }

@@ -5,7 +5,8 @@ export type CXLayout = 'exam' | 'practice' | 'questionnaire' | 'chapter';
 const textFields = 'textarea, input[type="text"], input:not([type])';
 
 function selected(option: HTMLElement, layout: CXLayout): boolean {
-	if (layout === 'practice') return option.classList.contains('active');
+	if (layout === 'practice')
+		return option.classList.contains('active') || !!option.parentElement?.classList.contains('active');
 	const parent = option.parentElement;
 	const input = parent?.querySelector<HTMLInputElement>('input[type="radio"], input[type="checkbox"]');
 	if (input) return input.checked;
@@ -142,7 +143,9 @@ export async function applyCXAnswers<E>(
 			inspect(item, true);
 			const parent = item.option.parentElement?.parentElement;
 			const scope = parent && ctx.root.contains(parent) ? parent : ctx.root;
-			scope.querySelector<HTMLElement>('[onclick*=saveQuestion]')?.click();
+			// 新版随堂单行输入框由 change 事件保存。老编辑器仍使用本题自己的保存控件。
+			if (layout !== 'practice' || !item.option.matches('input.ofl-ipt'))
+				scope.querySelector<HTMLElement>('[onclick*=saveQuestion]')?.click();
 			await $.sleep(500);
 		}
 		await active();

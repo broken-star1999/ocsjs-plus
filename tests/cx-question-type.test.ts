@@ -41,6 +41,18 @@ test('conflicting authoritative fields fail instead of guessing from order', () 
 test('duplicate agreeing fields retain their type', () => {
 	assert.equal(readCXQuestionTypeCode([input('type123', '', '3'), input('type456', '', '3')]), 3);
 });
+test('similar prefixes and suffixes cannot override an exact upstream type field', () => {
+	assert.equal(
+		readCXQuestionTypeCode([
+			input('typeName123', '', '0'),
+			input('answertype123x', '', '4'),
+			input('prefix_type123', '', '1'),
+			input('', 'type123', '3')
+		]),
+		3
+	);
+	assert.equal(readCXQuestionTypeCode([input('type123', '', '4'), input('', 'answertype123', '1')]), -1);
+});
 test('missing or ambiguous generic fields remain unknown', () => {
 	assert.equal(readCXQuestionTypeCode(), -1);
 	assert.equal(readCXQuestionTypeCode([input('', '', '0'), input('', '', '3')]), -1);

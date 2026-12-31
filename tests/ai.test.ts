@@ -385,6 +385,8 @@ async function main() {
 	assert.ok(!JSON.stringify(unauthorized).includes('test-only-key'));
 	assert.equal(unauthorized.results.length, 0);
 	assert.equal(unauthorized.ai?.call.status, 'error');
+	assert.equal(unauthorized.ai?.call.requested, true);
+	assert.doesNotMatch(createAICallDetails(unauthorized.ai!).textContent!, /未发起/);
 	runtime.GM_xmlhttpRequest = (request: any) => request.ontimeout();
 	assert.match((await searchAIAnswer(config, question, 1)).error || '', /超时/);
 	let abortedRequests = 0;
@@ -407,6 +409,7 @@ async function main() {
 	assert.match(stalled.error || '', /超时/);
 	assert.equal(abortedRequests, 1);
 	assert.equal(stalled.ai?.call.status, 'error');
+	assert.equal(stalled.ai?.call.requested, true);
 	sent.onload({ status: 200, responseText: '{"choices":[{"message":{"content":"late answer"}}]}' });
 	assert.equal(stalled.results.length, 0);
 	runtime.GM_xmlhttpRequest = (request: any) =>

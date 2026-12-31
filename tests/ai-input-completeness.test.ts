@@ -8,6 +8,13 @@ import {
 import type { AnswererWrapper, SearchInformation } from '../packages/core/src/core/answer-wrapper/interface';
 import { createDefaultQuestionResolver } from '../packages/core/src/core/worker/question.resolver';
 
+import { createAICallDetails } from '../packages/scripts/src/elements/ai-call-details';
+import {
+	formatQuestionDiagnostic,
+	inspectQuestionControls,
+	createQuestionDiagnostic
+} from '../packages/scripts/src/utils/question-diagnostic';
+
 const runtime = globalThis as any;
 const previousGet = runtime.GM_getValue;
 const previousRequest = runtime.GM_xmlhttpRequest;
@@ -76,6 +83,10 @@ async function rejected(question: AIQuestion, reason = /题目提取不完整/) 
 	assert.match(info.error || '', reason);
 	assert.equal(info.results.length, 0);
 	assert.equal(info.ai?.call.status, 'error');
+	assert.equal(info.ai?.call.requested, false);
+	const view = createAICallDetails(info.ai!).textContent || '';
+	assert.match(view, /未发起 AI 请求/);
+	assert.doesNotMatch(view, /0\.00|Token|思考内容|失败/);
 	return info;
 }
 
@@ -83,6 +94,7 @@ async function accepted(question: AIQuestion, answers = ['A']) {
 	responseAnswers = answers;
 	const info = await searchAIAnswer(model, question, 1000);
 	assert.equal(requests.length, 1);
+	assert.equal(info.ai?.call.requested, true);
 	assert.equal(info.error, undefined);
 	assert.equal(info.results.length, 1);
 	assert.deepEqual((info.results[0].extra_data as any).answers, answers);
@@ -90,6 +102,37 @@ async function accepted(question: AIQuestion, answers = ['A']) {
 }
 
 async function main() {
+	const root = document.createElement('section');
+	root.innerHTML =
+		'<input class="ofl-ipt" value="private-answer"><textarea readonly>private-answer</textarea><input disabled><input type="hidden" value="private-identity">';
+	const snapshot = inspectQuestionControls(root, 'completion');
+	assert.equal(snapshot?.editable, 1);
+	assert.equal(snapshot?.blocked, 2);
+	const row: any = {
+		question: 'private-question',
+		type: 'completion',
+		error: 'private-error',
+		diagnostic: { ...snapshot, page: 'practice', text: 'private-image' },
+		searchInfos: [
+			{
+				name: 'private-provider',
+				url: 'https://private.invalid',
+				ai: { call: { requested: false, model: 'private-model' } }
+			}
+		]
+	};
+	const preview = formatQuestionDiagnostic(row, '0.1.15');
+	assert.equal(
+		preview,
+		'OCS Plus 0.1.15\n页面：学习通随堂练习\n题型：填空题\n可编辑控件：1\n只读或禁用控件：2\nAI 请求：未发起'
+	);
+	assert.equal(createQuestionDiagnostic({ ...row, finish: true }), undefined);
+	row.searchInfos.push({ ensemble: { members: [{ ai: { call: { requested: true } } }] } });
+	assert.match(formatQuestionDiagnostic(row), /AI 请求：已发起/);
+	row.diagnostic = { page: '__proto__', editable: 'private-token', blocked: -100 };
+	row.type = 'constructor';
+	assert.doesNotMatch(formatQuestionDiagnostic(row, 'private-account'), /private|function|__proto__|constructor|-100/);
+
 	await test('the reported blank stem and four empty groups make no request and cannot fill A', async () => {
 		const info = await rejected({
 			title: '_____。',

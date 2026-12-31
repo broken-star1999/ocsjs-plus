@@ -14,7 +14,7 @@ import { createSteps } from '../utils/ui';
 import { CommonProject } from './common';
 
 import { $console, BackgroundProject } from './background';
-import { waitForElement, waitForMedia } from '../utils/study';
+import { waitFor, waitForElement, waitForMedia } from '../utils/study';
 
 const state = {
 	study: {
@@ -387,7 +387,7 @@ export const IcveMoocProject = Project.create({
 
 		work: new Script({
 			name: '✍️ 作业考试脚本',
-			matches: [['作业考试页面', '/exam']],
+			matches: [['作业考试页面', '/exam/examflow_index.action']],
 			namespace: 'icve.work',
 			configs: {
 				notes: {
@@ -399,7 +399,7 @@ export const IcveMoocProject = Project.create({
 				}
 			},
 			async oncomplete() {
-				$message.warn({ content: '自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡主。', duration: 0 });
+				$message.warn({ content: '自动答题时请勿切换题目，否则可能导致重复搜题或者脚本卡住。', duration: 0 });
 
 				// 回到第一题
 				const resetToBegin = () => {
@@ -432,6 +432,7 @@ export const IcveMoocProject = Project.create({
 						}, 3000);
 					});
 				}
+				// 考试/作业 信息确认界面
 				if (/\/student\/exam\/studentExam_studentInfo.action/.test(window.location.href)) {
 					setTimeout(() => {
 						// 确认答题后，OCS会自动执行 ICVE.scripts.work 的 oncomplete 然后开始答题
@@ -469,13 +470,15 @@ export const IcveMoocProject = Project.create({
 					]),
 					defaultValue: '1'
 				},
-				autoOpenAllChapter: {
-					label: '自动打开全部章节',
-					attrs: {
-						title: '如果没有打开全部章节，那么当任务点达到当前章节最后一个时将无法跳转到其他章节列表！',
-						type: 'checkbox'
-					},
-					defaultValue: true
+				videoQuestionMode: {
+					label: '视频弹窗题目处理方式',
+					tag: 'select',
+					options: [
+						['random', '随机答题'],
+						['manual', '等待人工操作'],
+						['auto', '自动答题（使用题库）']
+					],
+					defaultValue: 'random'
 				},
 				restudy
 			},
@@ -509,18 +512,7 @@ export const IcveMoocProject = Project.create({
 				});
 
 				// 等待加载
-				const waitForLoad = () => {
-					return new Promise<void>((resolve) => {
-						const check = () => {
-							if ($qs('.contentBox')) {
-								resolve();
-							} else {
-								setTimeout(check, 100);
-							}
-						};
-						check();
-					});
-				};
+				const waitForLoad = () => waitForElement('.contentBox');
 
 				// 删除是否继续学习的弹窗
 				const closeStudyContinueDialog = () => {
@@ -547,81 +539,35 @@ export const IcveMoocProject = Project.create({
 				await waitForLoad();
 				await closeStudyContinueDialog();
 				await waitForLoad();
-				await $.sleep(3000);
-
-				$msgwc.info('即将打开全部章节列表，请稍等');
-				// 打开全部章节列表
-				const openAllChapter = async () => {
-					const model = $modal.simple({
-						maskCloseable: false,
-						footer: undefined,
-						content: '正在展开全部章节列表，请耐心等待不要操作...'
-					});
-
-					// 选择未展开的章节
-					const not_scrolled_titles = $qsa('.one-title').filter((el) => !el.querySelector('.zhankai'));
-					const waitForChapterOpen = (title: HTMLElement) => {
-						return new Promise<void>((resolve) => {
-							let stop = false;
-							const check = () => {
-								const parent = title.parentElement?.parentElement;
-								const content = parent?.querySelector<HTMLElement>('.panel-content');
-								if (content?.style.display !== 'none' && (content?.querySelectorAll('.node').length || 0) > 0) {
-									resolve();
-								} else {
-									!stop && setTimeout(check, 100);
-								}
-							};
-							check();
-							// 超时
-							setTimeout(() => {
-								stop = true;
-								resolve();
-							}, 10 * 1000);
-						});
-					};
-					for (const nst of not_scrolled_titles) {
-						try {
-							nst.querySelector<HTMLElement>('.jiantou')?.click();
-							nst.focus();
-							nst.scrollIntoView({ behavior: 'smooth', block: 'center' });
-							await waitForChapterOpen(nst);
-							await $.sleep(1000);
-						} catch (e) {
-							$console.error('打开章节失败', e);
-						}
-					}
-
-					model?.remove();
-				};
-
-				if (this.cfg.autoOpenAllChapter) await openAllChapter();
 
 				let study_id = '';
 
+				const applyAutoStudy = () => {
+					study((study_id = Math.random().toString(36).substr(2, 9)));
+				};
+
+				// 点击后自动学习
 				$qsa('.node').forEach((el) => {
-					el.addEventListener('click', () => {
-						study((study_id = Math.random().toString(36).substr(2, 9)));
-					});
+					el.addEventListener('click', applyAutoStudy);
 				});
 
 				const study = async (id: string) => {
-					$msgwc.info('即将开始学习：' + (($qs('.contentBox') as any)?.__vue__.nrdata.name || '未知任务点'));
-					await $.sleep(3000);
+					await $.sleep(1000);
+					await waitForLoad();
+					if (id !== study_id) return;
 
 					await (async () => {
 						const active = $qs('.panelList .node.active');
-						active?.focus();
-						active?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
 						if (active?.querySelector('i.wc') && !this.cfg.restudy) {
 							return $msgwc.info('当前任务已完成，即将跳过');
 						}
 
+						$msgwc.info('即将开始学习：' + (($qs('.contentBox') as any)?.__vue__.nrdata.name || '未知任务点'));
+
 						const vue = ($qs('.FilePreview') as any)?.__vue__;
 						const img = $qs('.ql-editor');
-						const work = $qs('.shiti');
-						if (work) {
+						const isWork = ['作业', '考试'].includes($qs('.contentBox h4')?.innerText || '');
+						if (isWork) {
 							// 做作业
 							return $msgwc.warn('检测到当前为作业任务，请完成课程后手动进入自动答题。');
 						} else if (img) {
@@ -629,7 +575,7 @@ export const IcveMoocProject = Project.create({
 							return $msgwc.warn('检测到当前为图片任务，即将跳过');
 						} else {
 							if (!vue) {
-								return $message.error({ content: '获取课程数据失败，或者未知任务点，即将跳过' });
+								return $msgwc.error({ content: '获取课程数据失败，或者未知任务点，即将跳过' });
 							}
 
 							const watchOffice = async () => {
@@ -656,22 +602,71 @@ export const IcveMoocProject = Project.create({
 					})();
 					if (id !== study_id) return;
 
-					const next = getNext();
+					const msg = $msgwc.info({ content: '正在寻找下一个任务，作业/考试请完成视频后手动进入。', duration: 0 });
+					const next = await getNext();
 					if (!next) {
-						return $msgwc.warn('没有找到下一章节！');
+						const content = '任务点已全部完成！作业/考试请手动进入后会自动运行。';
+						$msgwc.success({ content, duration: 0 });
+						CommonProject.scripts.settings.methods.notificationBySetting(content, {
+							duration: 0,
+							extraTitle: '智慧职教'
+						});
+						return;
 					}
-					$msgwc.info('即将进入下一章节');
+					msg?.remove();
 					await $.sleep(3000);
 					if (id !== study_id) return;
 					next.click();
 				};
 
-				const getNext = () => {
+				const getNext = async (): Promise<HTMLElement | undefined> => {
 					const list = $qsa('.panelList .node');
 					const current_index = list.findIndex((e) => e.classList.contains('active'));
-					return list.find((el, index) => {
-						return index > current_index && (this.cfg.restudy || el.querySelector('i.wc') === null);
+					const next = list.find((el, index) => {
+						return (
+							index > current_index &&
+							['考试', '作业'].includes(el.querySelector('.label')?.textContent?.trim() || '') === false &&
+							(this.cfg.restudy || el.querySelector('i.wc') === null)
+						);
 					});
+
+					if (!next) {
+						const not_scrolled_item = $qsa('.one-title').filter((el) => !el.querySelector('.zhankai'));
+						const item = not_scrolled_item.at(0);
+						if (!item) {
+							// 无任务点
+							return;
+						}
+						// 寻找未打开的章节
+						try {
+							item.querySelector<HTMLElement>('.jiantou')?.click();
+							item.focus();
+							item.scrollIntoView({ behavior: 'smooth', block: 'center' });
+							// 等待加载
+							const parent = await waitFor(() => {
+								const parent = item.parentElement?.parentElement;
+								const content = parent?.querySelector<HTMLElement>('.panel-content');
+								if (content?.style.display !== 'none' && (content?.querySelectorAll('.node').length || 0) > 0) {
+									return parent;
+								}
+							});
+							if (!parent) return;
+
+							// 点击后自动学习
+							$qsa(parent, '.node').forEach((el) => {
+								el.addEventListener('click', applyAutoStudy);
+							});
+
+							await $.sleep(1000);
+						} catch (e) {
+							$console.error('打开章节失败', e);
+						}
+
+						// 继续寻找
+						return await getNext();
+					}
+
+					return next;
 				};
 
 				study(study_id);
@@ -715,6 +710,207 @@ export const IcveMoocProject = Project.create({
 	}
 });
 
+function getAiStudyVideoQuestionModal() {
+	return $qsa<HTMLElement>('.ivu-modal').find((modal) => {
+		const wrapper = modal.closest<HTMLElement>('.ivu-modal-wrap') || modal;
+		const visible =
+			modal.isConnected &&
+			getComputedStyle(wrapper).display !== 'none' &&
+			getComputedStyle(wrapper).visibility !== 'hidden';
+		return visible && modal.querySelector('.questions-content .content-item, .jx-da') !== null;
+	});
+}
+
+function getAiStudyVideoQuestionButton(modal: HTMLElement, text: string) {
+	return $qsa<HTMLButtonElement>(modal, '.ivu-modal-footer button').find(
+		(button) => button.textContent?.trim() === text
+	);
+}
+
+function answerAiStudyVideoQuestionRandomly(modal: HTMLElement) {
+	const questions = $qsa<HTMLElement>(modal, '.questions-content .content-item');
+	for (const question of questions) {
+		const options = $qsa<HTMLLabelElement>(question, 'label.ivu-checkbox-group-item, label.ivu-radio-group-item');
+		const inputs = options.map((option) => option.querySelector<HTMLInputElement>('input'));
+		if (options.length === 0 || inputs.some((input) => !input || input.disabled)) {
+			throw new Error('无法识别 AI 课程视频弹窗题型，请手动作答。');
+		}
+
+		if (inputs.every((input) => input?.type === 'checkbox')) {
+			const shuffled = [...options];
+			for (let index = shuffled.length - 1; index > 0; index--) {
+				const randomIndex = Math.floor(Math.random() * (index + 1));
+				[shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+			}
+			const selected = new Set(shuffled.slice(0, Math.floor(Math.random() * options.length) + 1));
+			for (const option of options) {
+				const input = option.querySelector<HTMLInputElement>('input');
+				if (input && input.checked !== selected.has(option)) {
+					option.click();
+				}
+			}
+		} else if (inputs.every((input) => input?.type === 'radio')) {
+			const option = options[Math.floor(Math.random() * options.length)];
+			if (!option.querySelector<HTMLInputElement>('input')?.checked) {
+				option.click();
+			}
+		} else {
+			throw new Error('不支持混合类型的 AI 课程视频弹窗题目，请手动作答。');
+		}
+	}
+}
+
+function getAiStudyVideoQuestionType(options: HTMLElement[]): QuestionTypes {
+	const radioCount = options.filter((option) => option.querySelector('input[type="radio"]')).length;
+	if (radioCount > 0) {
+		return radioCount === 2 ? 'judgement' : 'single';
+	}
+	return options.some((option) => option.querySelector('input[type="checkbox"]')) ? 'multiple' : undefined;
+}
+
+async function answerAiStudyVideoQuestionAutomatically(modal: HTMLElement) {
+	const questions = $qsa<HTMLElement>(modal, '.questions-content .content-item');
+	const { answererWrappers, answerSeparators, period } = CommonProject.scripts.settings.methods.getWorkOptions();
+	if (answererWrappers.length === 0) {
+		throw new Error('视频弹窗自动答题需要先在“通用-全局设置”中配置题库。');
+	}
+
+	CommonProject.scripts.workResults.methods.init({ dynamic: true });
+	const titleTransform = (titles: (HTMLElement | null)[]): { text: string; images: string[] } => {
+		const images: string[] = [];
+		const text = titles
+			.filter((title) => title?.innerText || title?.querySelector('img'))
+			.map((title) => {
+				if (!title) return '';
+				const extracted = extractTextWithImages(title);
+				images.push(...extracted.images);
+				return extracted.text.replace(/\s+/g, ' ').trim();
+			})
+			.join(',');
+		return { text, images };
+	};
+	const titleText = (titles: (HTMLElement | null)[]) => titleTransform(titles).text;
+
+	// 自动答题可能由用户从其他处理方式切换而来，先清理已选答案再应用题库结果。
+	for (const option of $qsa<HTMLLabelElement>(modal, 'label.ivu-checkbox-group-item, label.ivu-radio-group-item')) {
+		if (option.querySelector<HTMLInputElement>('input')?.checked) {
+			option.click();
+		}
+	}
+
+	const worker = new OCSWorker({
+		root: questions,
+		elements: {
+			titles: '[class*="title-content"]',
+			options: 'label.ivu-checkbox-group-item, label.ivu-radio-group-item'
+		},
+		thread: 1,
+		answerSeparators: answerSeparators.split(',').map((separator) => separator.trim()),
+		answerer: createCommonAnswerer({
+			titleTransform: (elements: any) => titleTransform(elements.titles),
+			optionsTransform: (elements: any, ctx: any) => {
+				ctx.type = getAiStudyVideoQuestionType(ctx.elements.options);
+				const optionResults = ctx.elements.options.map((option: HTMLElement) => extractTextWithImages(option));
+				return {
+					text: optionResults.map((result: { text: string }) => result.text).join('\n'),
+					cacheOptions: optionResults.map((result: { text: string }) => result.text),
+					images: optionResults.flatMap((result: { images: string[] }) => result.images)
+				};
+			},
+			answererWrappers,
+			period
+		}),
+		work: {
+			optionText: (option: HTMLElement) => extractTextWithImages(option).text,
+			type: (ctx) => getAiStudyVideoQuestionType(ctx.elements.options),
+			async handler(type, answer, option) {
+				if (type === 'judgement' || type === 'single' || type === 'multiple') {
+					if (!option.querySelector<HTMLInputElement>('input')?.checked) {
+						option.click();
+					}
+				}
+			}
+		},
+		onQuestionDetected(currentResult) {
+			updateDynamicResult(currentResult, titleText);
+		},
+		onResultsUpdate(currentResult) {
+			updateDynamicResult(currentResult, titleText);
+		}
+	});
+
+	const results = await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
+	CommonProject.scripts.workResults.cfg.questionPositionSyncHandlerType = 'icve';
+	if (
+		results.length !== questions.length ||
+		results.some((result) => result.error || !result.resolved || result.result?.finish !== true)
+	) {
+		throw new Error('部分视频弹窗题目未能自动作答，请人工检查后继续。');
+	}
+}
+
+/**
+ * 按用户配置完成 AI 课程的视频弹窗题目。
+ * @returns 是否检测到并处理了题目弹窗
+ */
+async function handleAiStudyVideoQuestion() {
+	let modal = getAiStudyVideoQuestionModal();
+	if (!modal) {
+		return false;
+	}
+
+	const mode = IcveMoocProject.scripts['ai-study'].cfg.videoQuestionMode;
+	if (mode === 'manual') {
+		const message = $msgwc.info({
+			content: '检测到视频弹窗题目，请手动作答并点击继续学习。',
+			duration: 0
+		});
+		await waitFor(() => getAiStudyVideoQuestionModal() === undefined);
+		message?.remove();
+		$console.log('AI 课程视频弹窗题目已人工完成，继续播放。');
+		return true;
+	}
+
+	if (modal.querySelector('[issubmit="true"], .jx-da') === null) {
+		$msgwc.info(
+			mode === 'auto' ? '检测到视频弹窗题目，正在使用题库自动答题...' : '检测到视频弹窗题目，正在随机答题中...'
+		);
+		if (mode === 'auto') {
+			await answerAiStudyVideoQuestionAutomatically(modal);
+		} else {
+			answerAiStudyVideoQuestionRandomly(modal);
+		}
+
+		const submit = getAiStudyVideoQuestionButton(modal, '提交');
+		if (!submit) {
+			throw new Error('未找到 AI 课程视频弹窗的提交按钮。');
+		}
+		submit.click();
+		modal = await waitFor(
+			() => {
+				const current = getAiStudyVideoQuestionModal();
+				return current && current.querySelector('[issubmit="true"], .jx-da') !== null ? current : undefined;
+			},
+			{ timeout_seconds: 5, timeout_message: '等待 AI 课程视频题目提交结果超时。' }
+		);
+	}
+
+	if (!modal) {
+		throw new Error('未找到 AI 课程视频弹窗的答题结果。');
+	}
+	const continueButton = getAiStudyVideoQuestionButton(modal, '继续学习');
+	if (!continueButton) {
+		throw new Error('未找到 AI 课程视频弹窗的继续学习按钮。');
+	}
+	continueButton.click();
+	await waitFor(() => getAiStudyVideoQuestionModal() === undefined, {
+		timeout_seconds: 5,
+		timeout_message: '等待 AI 课程视频题目弹窗关闭超时。'
+	});
+	$console.log(`AI 课程视频弹窗题目已${mode === 'auto' ? '自动' : '随机'}作答，继续播放。`);
+	return true;
+}
+
 async function watchMedia() {
 	const media = await waitForMedia();
 	media.volume = parseFloat(IcveMoocProject.scripts['ai-study'].cfg.volume.toString());
@@ -725,16 +921,35 @@ async function watchMedia() {
 		return;
 	}
 
-	return new Promise<void>((resolve, reject) => {
+	return new Promise<void>((resolve) => {
+		let isHandlingQuestion = false;
 		media.addEventListener('ended', () => {
 			resolve();
 		});
 
 		media.addEventListener('pause', () => {
-			setTimeout(() => {
+			setTimeout(async () => {
 				if (media.ended) {
 					resolve();
-				} else if (media.paused) {
+					return;
+				}
+				if (!media.paused || isHandlingQuestion) {
+					return;
+				}
+
+				isHandlingQuestion = true;
+				try {
+					await handleAiStudyVideoQuestion();
+				} catch (err) {
+					$console.error('AI 课程视频弹窗题目处理失败。', err);
+					$msgwc.error('视频弹窗题目处理失败，请手动完成后继续学习。');
+				} finally {
+					isHandlingQuestion = false;
+				}
+
+				if (media.ended) {
+					resolve();
+				} else if (media.paused && !getAiStudyVideoQuestionModal()) {
 					media.play();
 					media.volume = parseFloat(IcveMoocProject.scripts['ai-study'].cfg.volume.toString());
 					media.playbackRate = parseFloat(IcveMoocProject.scripts['ai-study'].cfg.playbackRate.toString());
@@ -758,10 +973,13 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 			.map((t) => {
 				if (t) {
 					const title = t.cloneNode(true) as HTMLElement;
+					// 题目序号
 					title.querySelector('[name*="questionIndex"]')?.remove();
+					// 题目分数
 					title.querySelector('.q_score')?.remove();
 					const extracted = extractTextWithImages(title);
 					images.push(...extracted.images);
+					// 标题移除掉 questionIndex 后还有一个 、符号，也需要删掉
 					return extracted.text.trim().replace(/^、/, '') || '';
 				}
 				return '';
@@ -796,7 +1014,7 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 		root: '.q_content',
 		elements: {
 			titles:
-				'.divQuestionTitle, ' +
+				'.q-title-text, ' +
 				// 单行填空题
 				'[name="fillblankTitle"]',
 			options:
@@ -825,7 +1043,15 @@ function work({ answererWrappers, period, thread, answerSeparators }: CommonWork
 				const type = getType(ctx.elements.options) || 'unknown';
 				ctx.type = type;
 				if (type === 'completion') return '';
-				const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
+				const optResults = (ctx.elements.options ?? [])
+					.filter(Boolean)
+					.map((o: HTMLElement) => {
+						const el = o.cloneNode(true) as HTMLElement;
+						// 移除选项的符号
+						el.querySelector('[name="optionIndexName"]')?.remove();
+						return el;
+					})
+					.map((o: any) => extractTextWithImages(o));
 				return {
 					text: optResults.map((r: { text: string }) => r.text).join('\n'),
 					cacheOptions: optResults.map((r: { text: string }) => r.text),

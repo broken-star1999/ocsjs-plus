@@ -175,6 +175,12 @@ async function chapterAssignment(input: {
 			}
 		},
 		$console: { warn: noop, error: noop },
+		$msgwc: {
+			warn: noop,
+			error: (message: string) => {
+				throw new Error(message);
+			}
+		},
 		$message: {
 			success: ({ content }: { content: string }) => success.push(content),
 			warn: ({ content }: { content: string }) => warnings.push(content)
@@ -184,7 +190,17 @@ async function chapterAssignment(input: {
 		ensureYktFontDecrypt: noop,
 		decryptYktNow: noop
 	});
-	await new Promise<void>((done) => createLoop({}, doc, done, 'work', () => !input.detached));
+	await new Promise<void>((done) =>
+		createLoop(
+			{},
+			doc,
+			done,
+			'work',
+			() => !input.detached,
+			async (el: HTMLElement) => el.click(),
+			async () => {}
+		)
+	);
 	return { attempts, clicks, success, warnings };
 }
 

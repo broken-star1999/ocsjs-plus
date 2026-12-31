@@ -2,6 +2,8 @@ export interface AICallRecord {
 	id: string;
 	startedAt: number;
 	durationMs?: number;
+	/** True once the userscript manager has accepted the request. Absent on legacy records. */
+	requested?: boolean;
 	provider: string;
 	model: string;
 	question: string;

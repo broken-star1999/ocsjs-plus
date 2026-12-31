@@ -14,7 +14,8 @@ import {
 	WorkContext,
 	QuestionTypes,
 	getOrderByChar,
-	PrecomputedElements
+	PrecomputedElements,
+	WorkOptions
 } from '@ocsjs/core';
 import {
 	applyCXAnswers,
@@ -359,6 +360,17 @@ export const CXProject = Project.create({
 					attrs: { type: 'checkbox', title: '开启：音频和视频的自动播放' },
 					defaultValue: true
 				},
+				reloadWhenError: {
+					elementClassName: 'config-details',
+					showIf: 'cx.new.study.enables',
+					label: '视频加载失败时自动刷新重试',
+					attrs: {
+						type: 'checkbox',
+						title:
+							'检测到视频网络/格式加载失败时，自动刷新页面重试（最多 3 次），并弹出提示消息；重试失败后跳过当前视频。'
+					},
+					defaultValue: true
+				},
 				enablePPT: {
 					elementClassName: 'config-details',
 					showIf: 'cx.new.study.enables',
@@ -501,13 +513,17 @@ export const CXProject = Project.create({
 			matches: [
 				['作业页面', '/mooc2/work/dowork'],
 				['考试整卷预览页面', '/mooc2/exam/preview'],
-				['作业完成界面', '/work/view']
+				['作业完成界面', '/work/view'],
+				['作业预览界面', '/work/preview']
 			],
 			namespace: 'cx.new.work',
 			configs: { notes: workNotes },
 			async oncomplete() {
 				if (location.href.includes('/work/view')) {
 					return $message.success({ content: '当前作业已完成，脚本将不再运行。', duration: 0 });
+				}
+				if (location.href.includes('/work/preview')) {
+					return $message.success({ content: '当前作业属于预览模式（可能作答时间已过），自动答题结束。', duration: 0 });
 				}
 				// 先等待字体解密完成，否则第一题会以密文搜题导致乱码
 				await ensureCxFontDecrypted();
@@ -521,7 +537,7 @@ export const CXProject = Project.create({
 				const isExam = [/\/exam\/preview/].some((reg) => reg.test(location.pathname));
 				commonWork({
 					mount_script: this,
-					workerProvider: (opts) => workOrExam(isExam ? 'exam' : 'work', { ...opts, preview_mode: true })
+					workerProvider: (opts) => workOrExamInPreviewMode(isExam ? 'exam' : 'work', opts)
 				});
 			}
 		}),
@@ -537,6 +553,7 @@ export const CXProject = Project.create({
 			namespace: 'cx.new.mobilelearn',
 			configs: { notes: workNotes },
 			async oncomplete() {
+				// 随堂练习
 				if (location.href.includes('/page/quiz/stu/')) {
 					await waitForElement('.left-question-list');
 					await $.sleep(1000);
@@ -548,7 +565,9 @@ export const CXProject = Project.create({
 						workerProvider: (opts) => mobilelearn(opts)
 					});
 					return;
-				} else if (location.href.includes('/page/questionnaire')) {
+				}
+				// 问卷调查
+				else if (location.href.includes('/page/questionnaire')) {
 					await waitForElement('.question-list');
 					await $.sleep(1000);
 					// 先等待字体解密完成，否则第一题会以密文搜题导致乱码
@@ -719,7 +738,6 @@ export const CXProject = Project.create({
 						]),
 						duration: 0
 					});
-					const isExam = /\/exam\/test/.test(location.href);
 					const workOptions = CommonProject.scripts.settings.methods.getWorkOptions();
 					BackgroundProject.scripts.render.methods.pin(this);
 					// 先等待字体解密完成，否则第一题会以密文搜题导致乱码
@@ -728,7 +746,7 @@ export const CXProject = Project.create({
 						mount_script: this,
 						// 因为超星是每个题目一个页面，这里加快开始速度，避免等待，默认5秒，这里加快为默认3秒间隔
 						start_delay_seconds: workOptions.period,
-						workerProvider: (opts) => workOrExam(isExam ? 'exam' : 'work', { ...opts, preview_mode: false, thread: 1 })
+						workerProvider: (opts) => examSinglePage({ ...opts, thread: 1 })
 					});
 					return;
 				}
@@ -1278,7 +1296,11 @@ function practiceQuestionType(ctx: WorkContext<any>): NonNullable<QuestionTypes>
 	const cl = ctx.root.classList;
 	if (cl.contains('single-choice')) return 'single';
 	if (cl.contains('multiple-choice')) return 'multiple';
-	if (ctx.root.querySelector('.option-result textarea, .option-result input[type="text"], .option-result iframe'))
+	if (
+		ctx.root.querySelector(
+			'.option-fill-list, textarea, input.ofl-ipt, .option-result input[type="text"], .option-result iframe'
+		)
+	)
 		return 'completion';
 	return ctx.elements.options?.length === 2 ? 'judgement' : 'completion';
 }
@@ -1298,33 +1320,9 @@ function examOptions(root: HTMLElement, completion: boolean, reader = false) {
 	return editors.filter((node) => !editors.some((other) => other !== node && node.contains(other)));
 }
 
-function workOrExam(
-	type: 'work' | 'exam' = 'work',
-	{
-		answererWrappers,
-		period,
-		thread,
-		redundanceWordsText,
-		answerSeparators,
-		preview_mode
-	}: CommonWorkOptions & {
-		// 整卷预览模式
-		preview_mode: boolean;
-	}
-) {
-	$message.info(`开始${type === 'work' ? '作业' : '考试'}`);
-
-	if (preview_mode) {
-		CommonProject.scripts.workResults.methods.init({
-			questionPositionSyncHandlerType: 'cx'
-		});
-	}
-
+export function createWorkOrExamTitleTransform(redundanceWordsText: string) {
 	// 处理作业和考试题目的方法
-	const workOrExamQuestionTitleTransform = (
-		titles: (HTMLElement | null)[],
-		forAI = false
-	): { text: string; images: string[] } => {
+	const titleTransform = (titles: (HTMLElement | null)[], forAI = false): { text: string; images: string[] } => {
 		// 是否为多个小题的题目
 		const is_multiple_question = titles.length > 1;
 		const images: string[] = [];
@@ -1361,16 +1359,93 @@ function workOrExam(
 		);
 		return { text, images };
 	};
-	/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
-	const workOrExamQuestionTitleText = (titles: (HTMLElement | null)[]) => workOrExamQuestionTitleTransform(titles).text;
+
+	return {
+		titleTransform,
+		/** 仅供 simplifyWorkResult 等只需文本的调用方使用 */
+		titleText: (titles: (HTMLElement | null)[]) => titleTransform(titles).text
+	};
+}
+
+function collectCxQuestion(root: HTMLElement, type: 'work' | 'exam', previewMode: boolean) {
+	const elements: PrecomputedElements<any>[] = [];
+
+	const questionTypeInput = getCxQuestionTypeInputs(root, type);
+	const questionType = resolveCxElementQuestionType({ type: questionTypeInput }) || 'unknown';
+
+	const titles = getWorkOrExamTitles(root, previewMode);
+
+	if (questionType === 'reader') {
+		const readingItems = $qsa(root, '[class*=readingItem]').filter(
+			(item) =>
+				item.hasAttribute('qtype') ||
+				(!item.querySelector('[class*=readingItem]') && !!item.querySelector('.reader_answer_tit'))
+		);
+		elements.push(
+			...readingItems.map((item) => {
+				// 创建新 input type，走选择题复用流程
+				const readingTypeInput = h('input', { value: item.getAttribute('qtype') || '0' });
+				readingTypeInput.setAttribute('type', 'hidden');
+				readingTypeInput.setAttribute('name', 'answertype1234');
+				readingTypeInput.setAttribute('value', item.getAttribute('qtype') || '0');
+				return {
+					root: item,
+					type: [readingTypeInput],
+					titles: [...titles, $qs(item, '.reader_answer_tit')],
+					options: examOptions(item, getQuestionType(Number(readingTypeInput.value)) === 'completion', true)
+				};
+			})
+		);
+	} else if (questionType === 'fill') {
+		elements.push({
+			root,
+			type: questionTypeInput,
+			titles: [
+				...titles,
+				// 手动构建防止格式错乱
+				...$qsa(root, '.filling_answer').map((option, i) =>
+					h(
+						'span',
+						`(${i + 1}) \n${$qsa(option, '.stem_answer > div[qtype]')
+							.map((o) => `${o.innerText || ''}`)
+							.filter(Boolean)
+							.join(' , ')}`
+					)
+				)
+			],
+			options: [] // 将选项并入题目中 $qsa(root, '.filling_answer')
+		});
+	} else {
+		elements.push({
+			root,
+			type: questionTypeInput,
+			titles,
+			options: examOptions(root, questionType === 'completion')
+		});
+	}
+	return elements;
+}
+export function collectWorkOrExamElements(type: 'work' | 'exam', previewMode: boolean) {
+	return $qsa('.questionLi').flatMap((root) => collectCxQuestion(root, type, previewMode));
+}
+
+export function createWorkOrExamAnswerer(
+	{ answererWrappers, period }: Pick<CommonWorkOptions, 'answererWrappers' | 'period'>,
+	titleTransform: ReturnType<typeof createWorkOrExamTitleTransform>['titleTransform']
+) {
 	const workOrExamOptions = (elements: any, ctx: WorkContext<any>, forAI: boolean) => {
-		const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[])) || 'unknown';
+		const type = resolveCxElementQuestionType(elements) || 'unknown';
 		ctx.type = type as any;
 		if (type === 'completion') return '';
 		const items = (ctx.elements.options ?? [])
 			.filter((option): option is HTMLElement => !!option)
 			.map((option) => (forAI ? extractCxAIContent(option) : extractTextWithImages(option)));
-		return { text: items.map((item) => item.text).join('\n'), images: items.flatMap((item) => item.images), items };
+		return {
+			text: items.map((item) => item.text).join('\n'),
+			cacheOptions: items.map((item) => item.text),
+			images: items.flatMap((item) => item.images),
+			items
+		};
 	};
 
 	const createAnswerer = (
@@ -1381,18 +1456,16 @@ function workOrExam(
 		createCommonAnswerer({
 			// 每次搜题前确保字体解密完成（第一题乱码防护）
 			beforeSearch: prepare,
-			titleTransform: (elements) => (elements.titles ? workOrExamQuestionTitleTransform(elements.titles, forAI) : ''),
+			titleTransform: (elements) => (elements.titles ? titleTransform(elements.titles, forAI) : ''),
 			optionsTransform: (elements, ctx) => workOrExamOptions(elements, ctx, forAI),
-			bankTitleTransform: forAI
-				? (elements) => (elements.titles ? workOrExamQuestionTitleTransform(elements.titles) : '')
-				: undefined,
+			bankTitleTransform: forAI ? (elements) => (elements.titles ? titleTransform(elements.titles) : '') : undefined,
 			bankOptionsTransform: forAI ? (elements, ctx) => workOrExamOptions(elements, ctx, false) : undefined,
 			bankMatch: (ctx, infos) => {
 				const type = String(ctx.type);
 				const elements = ctx.elements;
 				if (type === 'line') {
 					const boxes = $qsa(ctx.root, '.line_answer_ct .selectBox');
-					const secondGroupImages = $qsa<HTMLImageElement>(ctx.root, '.line_wid_half.fr img').map((img) => img.src);
+					const secondGroupImages = getCxLineSecondGroupImages(ctx.root);
 					return matchBankSelections(
 						infos,
 						boxes?.length || 0,
@@ -1428,7 +1501,7 @@ function workOrExam(
 		if (!hasAI || !hasBank) return normalAnswerer(elements, ctx);
 		const prepare = () => ensureCxFontDecrypted();
 		const preparation = ctx.prepareForRetry && !ctx.forceSearch ? ctx.prepareForRetry(prepare) : prepare();
-		ctx.type = (getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[])) || 'unknown') as any;
+		ctx.type = (resolveCxElementQuestionType(elements) || 'unknown') as any;
 		const contexts = answererWrappers.map(() => ({ ...ctx, prepareForRetry: undefined }));
 		const pending = answererWrappers.map((wrapper, index) =>
 			createAnswerer([wrapper], !!(wrapper.ai || wrapper.aiEnsemble), () => preparation)(elements, contexts[index])
@@ -1437,107 +1510,29 @@ function workOrExam(
 		return (await Promise.all(pending)).flat();
 	};
 
-	const collectQuestion = (root: HTMLElement): PrecomputedElements<any>[] => {
-		const elements: PrecomputedElements<any>[] = [];
-		const questionTypeInput = $qsa<HTMLInputElement>(
-			root,
-			type === 'exam' ? 'input[name^="type"]' : 'input[id^="answertype"]'
-		);
-		const questionType = getQuestionType(readCXQuestionTypeCode(questionTypeInput)) || 'unknown';
+	return answerQuestion;
+}
 
-		let titles: HTMLElement[] = [];
-
-		if (preview_mode) {
-			titles = $qsa(
-				root,
-				[
-					':scope > h3',
-					`:scope > div:not(${[
-						'.stem_answer',
-						'.mark_answer',
-						// 排除阅读理解选项区域
-						'.readComprehensionQues',
-						// 排除完形填空选项区域，下方手动并入
-						'.clozeTextQues'
-					].join(', ')})`,
-					':scope > p',
-					'.line_wid_half.fl,.line_wid_half.fr'
-				].join(',')
-			).filter((e) => !!e.textContent?.trim() || !!e.querySelector('img,svg,mjx-container'));
-		} else {
-			titles = $qsa(root, ['.splitS-left .mark_name', '.line_wid_half.fl,.line_wid_half.fr'].join(',')).filter(
-				(e) => !!e.textContent?.trim()
-			);
-		}
-
-		if (questionType === 'reader') {
-			const readingItems = $qsa(root, '[class*=readingItem]').filter(
-				(item) =>
-					item.hasAttribute('qtype') ||
-					(!item.querySelector('[class*=readingItem]') && !!item.querySelector('.reader_answer_tit'))
-			);
-			elements.push(
-				...readingItems.map((item) => {
-					// 创建新 input type，走选择题复用流程
-					const readingTypeInput = h('input', { value: item.getAttribute('qtype') || '0' });
-					readingTypeInput.setAttribute('type', 'hidden');
-					readingTypeInput.setAttribute('name', 'answertype1234');
-					readingTypeInput.setAttribute('value', item.getAttribute('qtype') || '0');
-					return {
-						root: item,
-						type: [readingTypeInput],
-						titles: [...titles, $qs(item, '.reader_answer_tit')],
-						options: examOptions(item, getQuestionType(Number(readingTypeInput.value)) === 'completion', true)
-					};
-				})
-			);
-		} else if (questionType === 'fill') {
-			elements.push({
-				root,
-				type: questionTypeInput,
-				titles: [
-					...titles,
-					// 手动构建防止格式错乱
-					...$qsa(root, '.filling_answer').map((option, i) =>
-						h(
-							'span',
-							`(${i + 1}) \n${$qsa(option, '.stem_answer > div[qtype]')
-								.map((o) => `${o.innerText || ''}`)
-								.filter(Boolean)
-								.join(' , ')}`
-						)
-					)
-				],
-				options: [] // 将选项并入题目中 $qsa(root, '.filling_answer')
-			});
-		} else {
-			elements.push({
-				root,
-				type: questionTypeInput,
-				titles,
-				options: examOptions(root, questionType === 'completion')
-			});
-		}
-		return elements;
-	};
-	const collectQuestions = () => $qsa('.questionLi').flatMap(collectQuestion);
-
+function createWorkOrExamWorker(
+	{ answererWrappers, period, thread, answerSeparators }: CommonWorkOptions,
+	elements: PrecomputedElements<any>[],
+	titleTransform: ReturnType<typeof createWorkOrExamTitleTransform>['titleTransform'],
+	resultHandlers: Pick<WorkOptions<any>, 'onQuestionDetected' | 'onResultsInit' | 'onResultsUpdate'>
+) {
 	// 这里跟章节测试的连线题不一样，章节测试是新版连线题
 	/** 新建答题器 */
 	const worker = new OCSWorker({
-		elements: preview_mode ? collectQuestions() : [],
+		elements,
 		thread: thread ?? 1,
 		answerSeparators: answerSeparators.split(',').map((s) => s.trim()),
 		/** 默认搜题方法构造器 */
-		answerer: answerQuestion,
+		answerer: createWorkOrExamAnswerer({ answererWrappers, period }, titleTransform),
 
 		work: async (ctx) => {
 			const { elements, searchInfos } = ctx;
 
 			// 在非预览模式下会出现多个干扰项 type，这里提取正确的
-
-			const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[]));
-
+			const type = resolveCxElementQuestionType(elements);
 			if (type && (type === 'completion' || type === 'multiple' || type === 'judgement' || type === 'single')) {
 				return resolveCXQuestion(ctx, type, 'exam');
 			}
@@ -1546,7 +1541,7 @@ function workOrExam(
 				const lineAnswerInput = $qsa(ctx.root, '.line_answer input[name^=answer]');
 				const lineSelectBox = $qsa(ctx.root, '.line_answer_ct .selectBox ');
 				// 第二组（右侧列表）图片顺序对应字母 A、B、C...
-				const secondGroupImages = $qsa<HTMLImageElement>(ctx.root, '.line_wid_half.fr img').map((img) => img.src);
+				const secondGroupImages = getCxLineSecondGroupImages(ctx.root);
 				for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
 					let ans = answers;
 					if (ans.length === 1) {
@@ -1581,94 +1576,108 @@ function workOrExam(
 
 			return { finish: false };
 		},
+		...resultHandlers
+	});
 
-		/** 检测到题目（非预览模式：在结果面板提前占位"等待搜索中"，预览模式整卷逐项更新无需占位） */
-		onQuestionDetected(current) {
-			if (preview_mode) {
-				return;
-			}
-			updateDynamicResult(current, workOrExamQuestionTitleText);
-		},
+	return worker;
+}
 
+function workOrExamInPreviewMode(type: 'work' | 'exam' = 'work', opts: CommonWorkOptions) {
+	$message.info(`开始${type === 'work' ? '作业' : '考试'}`);
+	CommonProject.scripts.workResults.methods.init({
+		questionPositionSyncHandlerType: 'cx'
+	});
+
+	const { titleTransform, titleText } = createWorkOrExamTitleTransform(opts.redundanceWordsText);
+	const worker = createWorkOrExamWorker(opts, collectWorkOrExamElements(type, true), titleTransform, {
 		/** 元素准备完毕后回调（仅一次）：整卷模式填充全部题目，面板立即显示全部题目 */
 		async onResultsInit(_curr, _index, res) {
-			if (!preview_mode) {
-				return;
-			}
-			await CommonProject.scripts.workResults.methods.fillAll(
-				res.map((r, i) => simplifyWorkResult(r, workOrExamQuestionTitleText, i))
-			);
+			await CommonProject.scripts.workResults.methods.fillAll(res.map((r, i) => simplifyWorkResult(r, titleText, i)));
 		},
-
 		/** 完成答题后 */
-		async onResultsUpdate(current, index, res) {
-			// 非预览模式：逐题更新（等待搜索中→等待答题中→已答题/失败），想要清空只能手动清空
-			if (!preview_mode) {
-				return updateDynamicResult(current, workOrExamQuestionTitleText);
-			}
-
-			await CommonProject.scripts.workResults.methods.update(
-				index,
-				simplifyWorkResult(current, workOrExamQuestionTitleText, index)
-			);
+		async onResultsUpdate(current, index) {
+			await CommonProject.scripts.workResults.methods.update(index, simplifyWorkResult(current, titleText, index));
 		}
 	});
 
-	if (preview_mode) {
-		enableSingleQuestionRetry(
-			worker,
-			createCXQuestionRetryAdapter({
-				layout: 'exam',
-				requery: (root) => collectQuestion(root)[0],
-				formatCompletion: formatCompletionAnswer,
-				type: (ctx) => {
-					if (!ctx.root.matches('.questionLi')) return;
-					const type = getQuestionType(readCXQuestionTypeCode(ctx.elements.type as HTMLInputElement[]));
-					return ['single', 'multiple', 'judgement', 'completion'].includes(type || '')
-						? (type as QuestionTypes)
-						: undefined;
-				},
-				optionText: (option) => extractTextWithImages(option).text
-			})
-		);
-		worker
-			.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug })
-			.then(() => {
-				$message.info({ content: '作业/考试完成，请自行检查后保存或提交。', duration: 0 });
-				worker.emit('done');
-			})
-			.catch((err) => {
-				console.error(err);
-				$message.error('答题程序发生错误 : ' + err.message);
-			});
-	} else {
-		const getNextBtn = () => $qs('[onclick="getTheNextQuestion(1)"]');
-		let next = getNextBtn();
-
-		(async () => {
-			while (next && worker.isClose === false) {
-				// 逐题切换后新渲染的加密文字需增量解密（映射表已缓存，毫秒级）
-				await ensureCxFontDecrypted();
-				// 逐题模式下平台会替换整个题目容器，不能复用上一题的节点。
-				worker.opts.elements = collectQuestions();
-				await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
-				if (worker.isClose) break;
-				$message.info({ content: '已完成，即将下一题', duration: 0 });
-				await $.sleep(3000);
-				if (worker.isClose) break;
-				next = getNextBtn();
-				next?.click();
-				await $.sleep(1000);
-			}
-
-			$message.success({ content: '作业/考试完成，请自行检查后保存或提交。', duration: 0 });
-			worker.emit('done');
-			// 搜索完成后才会同步答案与题目的显示，防止题目错乱
-			CommonProject.scripts.workResults.cfg.questionPositionSyncHandlerType = 'cx';
-		})();
-	}
-
+	enableSingleQuestionRetry(
+		worker,
+		createCXQuestionRetryAdapter({
+			layout: 'exam',
+			requery: (root) => collectCxQuestion(root, type, true)[0],
+			formatCompletion: formatCompletionAnswer,
+			type: (ctx) => {
+				if (!ctx.root.matches('.questionLi')) return;
+				const type = resolveCxElementQuestionType(ctx.elements);
+				return ['single', 'multiple', 'judgement', 'completion'].includes(type || '')
+					? (type as QuestionTypes)
+					: undefined;
+			},
+			optionText: (option) => extractTextWithImages(option).text
+		})
+	);
+	runWorkOrExamInPreviewMode(worker);
 	return worker;
+}
+
+/** 单页逐题仅用于禁止整卷预览的考试，作业统一走 workOrExamInPreviewMode。 */
+function examSinglePage(opts: CommonWorkOptions) {
+	$message.info('开始考试');
+	const { titleTransform, titleText } = createWorkOrExamTitleTransform(opts.redundanceWordsText);
+	const worker = createWorkOrExamWorker(opts, collectWorkOrExamElements('exam', false), titleTransform, {
+		/** 检测到题目时在结果面板提前占位“等待搜索中” */
+		onQuestionDetected(current) {
+			updateDynamicResult(current, titleText);
+		},
+		/** 逐题更新（等待搜索中→等待答题中→已答题/失败），想要清空只能手动清空 */
+		onResultsUpdate(current) {
+			updateDynamicResult(current, titleText);
+		}
+	});
+
+	runExamSinglePage(worker);
+	return worker;
+}
+
+function runWorkOrExamInPreviewMode(worker: OCSWorker<any>) {
+	worker
+		.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug })
+		.then(() => {
+			$message.info({ content: '作业/考试完成，请自行检查后保存或提交。', duration: 0 });
+			worker.emit('done');
+		})
+		.catch((err) => {
+			console.error(err);
+			$message.error('答题程序发生错误 : ' + err.message);
+		});
+}
+
+function runExamSinglePage(worker: OCSWorker<any>) {
+	const getNextBtn = () => $qs('[onclick="getTheNextQuestion(1)"]');
+	let next = getNextBtn();
+
+	(async () => {
+		while (next && worker.isClose === false) {
+			// 逐题切换后新渲染的加密文字需增量解密（映射表已缓存，毫秒级）
+			await ensureCxFontDecrypted();
+			if (worker.isClose) break;
+			// 单页切题会替换 DOM，不能沿用第一题的元素。
+			worker.opts.elements = collectWorkOrExamElements('exam', false);
+			await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
+			if (worker.isClose) break;
+			$message.info({ content: '已完成，即将下一题', duration: 0 });
+			await $.sleep(3000);
+			if (worker.isClose) break;
+			next = getNextBtn();
+			next?.click();
+			await $.sleep(1000);
+		}
+
+		$message.success({ content: '作业/考试完成，请自行检查后保存或提交。', duration: 0 });
+		worker.emit('done');
+		// 搜索完成后才会同步答案与题目的显示，防止题目错乱
+		CommonProject.scripts.workResults.cfg.questionPositionSyncHandlerType = 'cx';
+	})();
 }
 
 /**
@@ -1679,29 +1688,32 @@ function mobilelearn(opts: CommonWorkOptions) {
 
 	CommonProject.scripts.workResults.methods.init();
 
-	function titleText(el: HTMLElement): string {
-		const clone = el.cloneNode(true) as HTMLElement;
-		return extractTextWithImages(clone).text;
-	}
-
 	const redundanceWords = opts.redundanceWordsText.split('\n').filter(Boolean);
-	const titleTransform = (titles: (HTMLElement | null)[]) =>
-		titles
-			.filter((t) => t?.innerText)
-			.map((t) =>
-				t
-					? removeRedundantWords(StringUtils.of(titleText(t)).nowrap(' ').nospace().toString().trim(), redundanceWords)
-					: ''
+	const extractTitle = (titles: (HTMLElement | null)[]) => {
+		// 纯图片题没有 innerText。保留图片顺序，让题库和模型拿到同一题干。
+		const parts = titles.filter((t): t is HTMLElement => !!t).map((t) => extractTextWithImages(t));
+		const text = parts
+			.map((part) =>
+				removeRedundantWords(StringUtils.of(part.text).nowrap(' ').nospace().toString().trim(), redundanceWords)
 			)
+			.filter(Boolean)
 			.join(',');
+		return { text, images: parts.flatMap((part) => part.images) };
+	};
+	const titleTransform = (titles: (HTMLElement | null)[]) => extractTitle(titles).text;
 
-	// 这里跟章节测试的连线题不一样，章节测试是新版连线题
 	/** 新建答题器 */
 	const worker = new OCSWorker({
 		root: '.question-item',
 		elements: {
 			titles: '.question-name .html-content-box',
-			options: '.option-result'
+			// 同一个空位可能同时命中外层和内部 input，首轮与重做共用这个选择器。
+			options: (root) =>
+				Array.from(root.querySelectorAll<HTMLElement>('.option-result, input.ofl-ipt')).filter(
+					(el) =>
+						!el.querySelector('input.ofl-ipt, .option-result') &&
+						(root === document || el.closest('.question-item') === root)
+				)
 		},
 		thread: opts.thread ?? 1,
 		answerSeparators: opts.answerSeparators.split(',').map((s) => s.trim()),
@@ -1714,7 +1726,7 @@ function mobilelearn(opts: CommonWorkOptions) {
 			titleTransform: (elements, ctx) => {
 				ctx.type = practiceQuestionType(ctx);
 				if (elements.titles) {
-					return titleTransform(elements.titles);
+					return extractTitle(elements.titles);
 				}
 				return '';
 			},
@@ -2775,6 +2787,40 @@ function hasVideoSeekRestriction(doc: Document) {
 	return !!tip?.textContent?.includes('未完成任务点前无法拖动或定位进度');
 }
 
+/** 超星视频播放器加载失败提示文本（video.js v7 .vjs-error-display 弹窗） */
+const VIDEO_LOAD_ERROR_TEXTS = [
+	'视频因格式不支持或者服务器或网络的问题无法加载',
+	'网络错误导致视频下载中途失败',
+	'视频文件损坏'
+];
+/** 视频加载失败自动刷新重试上限，防止网络持续异常时无限刷新 */
+const MAX_VIDEO_RELOAD_COUNT = 3;
+const VIDEO_RELOAD_COUNT_KEY = 'cx_video_reload_count';
+
+/**
+ * 检测视频播放器加载失败弹窗。
+ *
+ * 原版自动刷新功能通过全文检索 '网络错误导致视频下载中途失败' 判断，
+ * 新版超星已改为 video.js v7 的 .vjs-error-display 弹窗（文案为
+ * “视频因格式不支持或者服务器或网络的问题无法加载。”），旧检测方式已失效，
+ * 且全文检索会误匹配 #note .tipStyle 中的【9005】转码失败等常驻提示。
+ * 因此只检测可见的错误弹窗文本，不扫描整页文本。
+ */
+function getVideoLoadErrorText(doc: Document): string | undefined {
+	const nodes = Array.from(
+		doc.querySelectorAll<HTMLElement>(
+			'.vjs-error-display .vjs-modal-dialog-content, .vjs-error-display .ans-vjserrdisplay-title, .vjs-modal-dialog-content'
+		)
+	);
+	for (const node of nodes) {
+		if (node.closest('.vjs-hidden') || node.getAttribute('aria-hidden') === 'true') continue;
+		if (!node.getClientRects().length) continue;
+		const text = node.innerText?.trim();
+		if (text && VIDEO_LOAD_ERROR_TEXTS.some((s) => text.includes(s))) return text;
+	}
+	return undefined;
+}
+
 /**
  * 任务点运行器
  */
@@ -2787,10 +2833,11 @@ const JobRunner = {
 			playbackRate: number;
 			volume: number;
 			videoQuizStrategy: VideoQuizStrategy;
+			reloadWhenError?: boolean;
 		},
 		doc: Document
 	) {
-		const { playbackRate = 1, volume = 0 } = setting;
+		const { playbackRate = 1, volume = 0, reloadWhenError = true } = setting;
 
 		const media = await waitForMedia({ root: doc });
 
@@ -2855,6 +2902,7 @@ const JobRunner = {
 		 * 视频播放
 		 */
 		let quizInterval: ReturnType<typeof setInterval> | undefined;
+		let reloadInterval: ReturnType<typeof setInterval> | undefined;
 		let active = true;
 		let searching = false;
 		const handled = new Set<string>();
@@ -2884,21 +2932,43 @@ const JobRunner = {
 				}
 			}, 1000);
 		}
+		// 视频成功开始播放后重置连续失败计数，避免跨视频累积触发上限
+		let playStarted = false;
+		const resetReloadCount = () => {
+			if (playStarted) return;
+			playStarted = true;
+			$store.setTab(VIDEO_RELOAD_COUNT_KEY, 0).catch(() => undefined);
+		};
+		media.addEventListener('playing', resetReloadCount);
+
 		return new Promise<void>((resolve, reject) => {
-			// 检测视频
-			const reloadInterval = setInterval(() => {
-				const errorDiv = $qs(doc, '.vjs-modal-dialog-content');
-				if (
-					['视频文件损坏', '网络错误导致视频下载中途失败', '视频因格式不支持', '网络的问题无法加载'].some((s) =>
-						errorDiv?.innerText.includes(s)
-					)
-				) {
-					$msgwc.error('检测到视频加载失败，即将跳过视频。');
-					setTimeout(() => {
-						clearInterval(reloadInterval);
-						resolve();
-					}, 3000);
+			let reloadScheduled = false;
+			const handleVideoLoadError = async (errorText: string) => {
+				if (reloadScheduled) return;
+				reloadScheduled = true;
+				clearInterval(reloadInterval);
+
+				const reloadCount = Number((await $store.getTab(VIDEO_RELOAD_COUNT_KEY)) || 0);
+				if (reloadWhenError && reloadCount < MAX_VIDEO_RELOAD_COUNT) {
+					await $store.setTab(VIDEO_RELOAD_COUNT_KEY, reloadCount + 1);
+					const msg = `检测到视频加载失败（${errorText}），第 ${
+						reloadCount + 1
+					}/${MAX_VIDEO_RELOAD_COUNT} 次自动刷新重试，即将刷新页面...`;
+					$msgwc.warn({ content: msg, duration: 5 });
+					setTimeout(() => location.reload(), 3000);
+				} else {
+					const msg = reloadWhenError
+						? `视频加载失败，已自动刷新重试 ${MAX_VIDEO_RELOAD_COUNT} 次仍未恢复，即将跳过视频。请检查网络，或在播放器中切换线路（公网2）后手动刷新。`
+						: '检测到视频加载失败，即将跳过视频。可开启「课程学习-高级设置-视频加载失败时自动刷新重试」或手动刷新页面/切换线路。';
+					$msgwc.error({ content: msg, duration: 0 });
+					setTimeout(() => resolve(), 3000);
 				}
+			};
+			// 检测视频加载失败：自动刷新重试（最多 3 次），超限后跳过视频并提示
+			reloadInterval = setInterval(async () => {
+				if (reloadScheduled || !media.isConnected) return;
+				const errorText = getVideoLoadErrorText(doc);
+				if (errorText) await handleVideoLoadError(errorText);
 			}, 3000);
 
 			const playFunction = async () => {
@@ -2935,11 +3005,17 @@ const JobRunner = {
 					.then(() => {
 						applyPlaybackRate();
 					})
-					.catch(reject);
+					.catch((err) => {
+						const errorText = getVideoLoadErrorText(doc);
+						if (errorText) handleVideoLoadError(errorText);
+						else reject(err);
+					});
 			}, 200);
 		}).finally(() => {
 			active = false;
 			clearInterval(quizInterval);
+			clearInterval(reloadInterval);
+			media.removeEventListener('playing', resetReloadCount);
 		});
 	},
 	/**
@@ -3081,8 +3157,8 @@ const JobRunner = {
 
 		$qsa(frameWindow!.document, '.TiMu').forEach((root) => {
 			const title = $qs(root, '.Zy_TItle .clearfix');
-			const type =
-				getQuestionType(parseInt($qs<HTMLInputElement>(root, 'input[id^="answertype"]')?.value || '0')) || 'unknown';
+			const typeInputs = $qsa<HTMLInputElement>(root, 'input[id^="answertype"]');
+			const type = resolveCxElementQuestionType({ type: typeInputs }) || 'unknown';
 
 			const completion_selectors: string[] = [];
 			if ($qs(root, '.blankItemDiv')) {
@@ -3109,8 +3185,6 @@ const JobRunner = {
 				});
 			} else {
 				const options = $qsa(root, ['ul li .after', ...completion_selectors, 'ul li label:not(.before)'].join(', '));
-
-				const typeInputs = $qsa<HTMLInputElement>(root, 'input[id^="answertype"]');
 
 				elements.push({
 					root, // 该题根元素，替代 WorkOptions.root
@@ -3178,7 +3252,7 @@ const JobRunner = {
 					);
 				},
 				optionsTransform: (elements, ctx) => {
-					const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[])) || 'unknown';
+					const type = resolveCxElementQuestionType(elements) || 'unknown';
 					ctx.type = type as any;
 					if (type === 'completion') return '';
 					const optResults = (ctx.elements.options ?? []).filter(Boolean).map((o: any) => extractTextWithImages(o));
@@ -3195,7 +3269,7 @@ const JobRunner = {
 
 			work: async (ctx) => {
 				const { elements, searchInfos } = ctx;
-				const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[]));
+				const type = resolveCxElementQuestionType(elements);
 
 				if (type && (type === 'completion' || type === 'multiple' || type === 'judgement' || type === 'single')) {
 					return resolveCXQuestion(ctx, type, 'chapter');
@@ -3298,7 +3372,7 @@ const JobRunner = {
 				) {
 					const options = curr.ctx?.elements?.options || [];
 
-					const type = getQuestionType(readCXQuestionTypeCode(curr.ctx?.elements?.type as HTMLInputElement[]));
+					const type = resolveCxElementQuestionType(curr.ctx?.elements);
 					if (
 						!curr.ctx ||
 						!type ||
@@ -3340,8 +3414,8 @@ const JobRunner = {
 					}
 				}
 			},
-			async onElementSearched(elements) {
-				const type = getQuestionType(readCXQuestionTypeCode(elements.type as HTMLInputElement[]));
+			onElementSearched(elements) {
+				const type = resolveCxElementQuestionType(elements);
 
 				/** 判断题转换成文字，以便于答题程序判断 */
 				if (type === 'judgement') {
@@ -3475,6 +3549,40 @@ function getCXSharedOption(box: HTMLElement, answer: string): HTMLElement | unde
 	return index < 0 ? undefined : box.querySelectorAll<HTMLElement>('label .num_option')[index];
 }
 
+/** 按超星题目页面模式读取题型隐藏域候选列表（与 workOrExam 的选择器保持一致） */
+export function getCxQuestionTypeInputs(root: HTMLElement, mode: 'work' | 'exam'): HTMLInputElement[] {
+	return $qsa<HTMLInputElement>(root, mode === 'exam' ? 'input[name^="type"]' : 'input[id^="answertype"]');
+}
+
+/**
+ * 从超星题型隐藏域列表中选取真实题型 input。
+ * 非预览模式下页面可能存在多个干扰项（如 name="type"），
+ * 优先匹配 name 或 id 符合 answertype<数字> / type<数字> 的节点，无匹配时回退首项。
+ */
+export function resolveCxQuestionTypeInput(
+	inputs?: (HTMLInputElement | null | undefined)[]
+): HTMLInputElement | undefined {
+	if (!inputs?.length) return undefined;
+	return (
+		inputs.find((t) => {
+			if (!t) return false;
+			return (
+				/^(?:answertype|type)\d+$/.test(t.getAttribute('name') || '') ||
+				/^(?:answertype|type)\d+$/.test(t.getAttribute('id') || '')
+			);
+		}) ||
+		inputs[0] ||
+		undefined
+	);
+}
+
+/** 从预计算元素中解析超星题型（workOrExam 与 chapterTestTask 共用） */
+export function resolveCxElementQuestionType(
+	elements?: Record<string, any> | null
+): ReturnType<typeof getQuestionType> {
+	return getQuestionType(readCXQuestionTypeCode(elements?.type));
+}
+
 /**
  * cx 题目类型 ：
  * 0 单选题
@@ -3493,7 +3601,7 @@ function getCXSharedOption(box: HTMLElement, answer: string): HTMLElement | unde
  * 15 阅读理解
  * 20 共用选项题
  */
-function getQuestionType(
+export function getQuestionType(
 	val: number
 ):
 	| 'single'
@@ -3562,6 +3670,37 @@ export function resolveCxLineAnswer(
 
 	// 字母答案（`B`、`1-B` 去除前缀后）
 	return /^[A-Za-z]$/.test(body) ? body.toUpperCase() : undefined;
+}
+
+const CX_LINE_GROUP_SELECTOR = '[class*="line_wid_"].fl, [class*="line_wid_"].fr';
+const CX_LINE_SECOND_GROUP_IMAGE_SELECTOR = '[class*="line_wid_"].fr img';
+
+export function getWorkOrExamTitles(root: HTMLElement, previewMode: boolean): HTMLElement[] {
+	const selectors = previewMode
+		? [
+				':scope > h3',
+				`:scope > div:not(${[
+					'.stem_answer',
+					'.mark_answer',
+					// 排除阅读理解选项区域
+					'.readComprehensionQues',
+					// 排除完形填空选项区域，下方手动并入
+					'.clozeTextQues'
+				].join(', ')})`,
+				':scope > p',
+				CX_LINE_GROUP_SELECTOR
+		  ]
+		: ['.splitS-left .mark_name', CX_LINE_GROUP_SELECTOR];
+	return $qsa(root, selectors.join(',')).filter(
+		(e) =>
+			!!e.textContent?.trim() ||
+			(e.matches(CX_LINE_GROUP_SELECTOR) && !!e.querySelector('img')) ||
+			(e.matches('h3, .mark_name') && !!e.querySelector('img,svg,mjx-container'))
+	);
+}
+
+export function getCxLineSecondGroupImages(root: HTMLElement): string[] {
+	return $qsa<HTMLImageElement>(root, CX_LINE_SECOND_GROUP_IMAGE_SELECTOR).map((img) => img.src);
 }
 
 /**

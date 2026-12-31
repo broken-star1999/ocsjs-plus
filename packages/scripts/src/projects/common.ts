@@ -20,7 +20,7 @@ import {
 	observeAICallRecords,
 	getAICallRecords
 } from '@ocsjs/core';
-import { $message, h, $gm, $store, Project, Script, $modal, $ui, MessageElement, cors, $qsa } from 'easy-us';
+import { $message, h, $gm, $store, Project, Script, $modal, $ui, MessageElement, cors, $qsa, $qs } from 'easy-us';
 import { CXProject, ICourseProject, IcveMoocProject, YKTProject, ZHSProject, ZJYProject } from '../index';
 import { BackgroundProject } from './background';
 import { enableCopy } from '../utils';
@@ -34,6 +34,7 @@ import {
 import { IMAGE_URL_REGEX } from '../utils/answerer-env';
 import { openAIProviderManager } from '../utils/ai-provider-manager';
 import { PLUS_REPO_URL } from '../utils/plus-update';
+import { createQuestionDiagnostic } from '../utils/question-diagnostic';
 import { openAICallLog } from '../utils/ai-call-log-panel';
 import {
 	createQuestionRetryControl,
@@ -279,6 +280,13 @@ const state = {
 			},
 			yuketang_exam: (index: number) => {
 				$qsa('.exercise-item')[index]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+			},
+			yuketang_mobile_quiz: (index: number) => {
+				const work_doc = $qs<HTMLIFrameElement>('#rainiframe')?.contentWindow?.document;
+				$qsa(work_doc || document, '.problem_item')[index]?.scrollIntoView({
+					behavior: 'smooth',
+					block: 'center'
+				});
 			}
 		}
 	},
@@ -932,6 +940,7 @@ export const CommonProject = Project.create({
 							[ZJYProject.scripts.dispatcher, ZJYProject.scripts.study],
 							ZJYProject.scripts.work,
 							IcveMoocProject.scripts.study,
+							IcveMoocProject.scripts['ai-study'],
 							IcveMoocProject.scripts.work,
 							YKTProject.scripts.ai
 						]
@@ -1419,6 +1428,7 @@ export const CommonProject = Project.create({
 						const createResult = (result: SimplifyWorkResult | undefined) => {
 							if (result) {
 								const unanswered = createUnansweredQuestionControl(result);
+								const diagnostic = createQuestionDiagnostic(result);
 								const reviewResult = automaticProcessingDone
 									? result
 									: {
@@ -1446,7 +1456,8 @@ export const CommonProject = Project.create({
 									}),
 									createQuestionRetryControl(result, state.workResult.isWorkerWorking || questionRetryBusy),
 									createManualReviewControl(reviewResult),
-									...(unanswered ? [unanswered] : [])
+									...(unanswered ? [unanswered] : []),
+									...(diagnostic ? [diagnostic] : [])
 								]);
 							} else {
 								return h('div', 'undefined');

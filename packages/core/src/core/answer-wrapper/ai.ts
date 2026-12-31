@@ -122,7 +122,8 @@ async function requestAIJSON(
 	sourceId?: string,
 	authMode?: AIAuthMode,
 	signal?: AbortSignal,
-	draftKey?: string
+	draftKey?: string,
+	onDispatch?: () => void
 ): Promise<any> {
 	if (signal?.aborted) throw new Error('AI 请求已取消');
 	const requiresKey = getAIAuthMode({ endpoint, authMode }) === 'api-key';
@@ -163,6 +164,7 @@ async function requestAIJSON(
 			ontimeout: () => reject(new Error(timeoutMessage)),
 			onabort: () => reject(new Error('AI 请求已取消'))
 		});
+		onDispatch?.();
 	});
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let onAbort!: () => void;
@@ -554,6 +556,7 @@ export async function searchAIAnswer(
 			.replace(/https?:\/\/\S+/gi, '[链接]')
 			.slice(0, 300),
 		imageCount: question.images?.length || 0,
+		requested: false,
 		status: 'pending'
 	};
 	info.ai = { call: record };
@@ -568,7 +571,11 @@ export async function searchAIAnswer(
 			buildAIRequest(config, question),
 			config.sourceId,
 			config.authMode,
-			question.signal
+			question.signal,
+			undefined,
+			() => {
+				record.requested = true;
+			}
 		);
 		record.usage = readAIUsage(response?.usage);
 		const choice = response?.choices?.[0];
