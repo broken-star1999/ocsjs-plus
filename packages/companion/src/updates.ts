@@ -2,7 +2,7 @@
 import gt from 'semver/functions/gt';
 import prerelease from 'semver/functions/prerelease';
 import valid from 'semver/functions/valid';
-import { getStableUserscriptVersion } from '../../scripts/src/utils/plus-update';
+import { checkUserscriptInstaller, getStableUserscriptVersion } from '../../scripts/src/utils/plus-update';
 import { errorMessage } from './ui';
 
 // The default URLs come from the installed script header. The panel can also use GitHub directly.
@@ -145,6 +145,9 @@ export function createUpdateController(onChange: (state: UpdateState) => void) {
 		try {
 			const version = await getStableUserscriptVersion(source === 'github' ? githubMeta : meta, namespace);
 			if (!version) throw new Error('暂时找不到搭档版本文件，请稍后再试。');
+			if (disposed || cached(source).requestId !== requestId) return;
+			if (gt(version, current))
+				await checkUserscriptInstaller(source === 'github' ? githubInstaller : installer, version);
 			if (!disposed && cached(source).requestId === requestId)
 				GM_setValue(key, { attempted: now, checked: Date.now(), version });
 		} catch (failure) {

@@ -1,6 +1,6 @@
 {
 	"name": "@ocsjs-plus/companion",
-	"version": "0.2.5",
+	"version": "0.2.6",
 	"private": true,
 	"dependencies": {
 		"preact": "^11.3.0"

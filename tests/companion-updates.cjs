@@ -33,6 +33,7 @@ module.exports = async (page, panel, fromCompanion) => {
 	]);
 	await visibleAgain();
 	assert.equal(await calls(), 1, 'A fresh automatic result is reused.');
+	assert.deepEqual(await fromCompanion('installProbes'), []);
 
 	await response(newer);
 	await expire();
@@ -40,6 +41,7 @@ module.exports = async (page, panel, fromCompanion) => {
 	await section.getByText('发现新版本 v' + newer, { exact: true }).waitFor();
 	const install = section.getByRole('link', { name: '更新到 v' + newer });
 	assert.equal(await install.getAttribute('href'), channel + '.user.js');
+	assert.deepEqual(await fromCompanion('installProbes'), [{ url: channel + '.user.js', anonymous: true }]);
 	assert.equal(await panel.locator('.launcher.update-available').count(), 1);
 	await panel.getByRole('button', { name: '发现搭档 v' + newer }).click();
 
@@ -66,11 +68,17 @@ module.exports = async (page, panel, fromCompanion) => {
 	await section.getByText('发现新版本 v' + newer, { exact: true }).waitFor();
 	assert.equal(await fromCompanion('updateRequests.at(-1).url'), github + '.meta.js');
 	assert.equal(await install.getAttribute('href'), github + '.user.js');
+	assert.deepEqual(await fromCompanion('installProbes.at(-1)'), { url: github + '.user.js', anonymous: true });
+	await fromCompanion("globalThis.installerFixture = {status:200,responseHeaders:'Content-Type: text/html'}");
+	await manual.click();
+	await section.getByText(/安装地址返回了网页/).waitFor();
+	assert.equal(await install.count(), 0);
+	await fromCompanion('delete globalThis.installerFixture');
 	await route.selectOption('cdn');
 	await section.getByText(initialStatus, { exact: true }).waitFor();
 	assert.equal(await install.count(), 0);
 	await auto.check();
-	assert.equal(await calls(), 5);
+	assert.equal(await calls(), 6);
 	await panel.getByRole('button', { name: '接入', exact: true }).click();
 	console.log('Companion automatic/manual version checks, update link, namespace validation, retry and cache pass.');
 };

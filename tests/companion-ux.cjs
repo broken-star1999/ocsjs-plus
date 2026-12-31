@@ -44,7 +44,8 @@ async function run() {
 			globalThis.GM_removeValueChangeListener = () => {};
 			globalThis.GM_registerMenuCommand = () => {};
 			globalThis.GM_setClipboard = () => {};
-			globalThis.GM_xmlhttpRequest = ({ onload }) => {
+			globalThis.GM_xmlhttpRequest = ({ onload, method }) => {
+				if (method === 'HEAD') return onload({ status: 200, responseHeaders: 'Content-Type: application/javascript' });
 				if (globalThis.__mockMeta) return onload({ status: 200, responseText: globalThis.__mockMeta });
 				onload({ status: 404, responseText: '' });
 			};

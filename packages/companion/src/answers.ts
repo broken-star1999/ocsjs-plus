@@ -151,6 +151,17 @@ function preservesEditorText(value: string): boolean {
 	}
 }
 
+/** A literal single-choice label can itself contain the bank's answer delimiters. */
+function literalSingleOptions(question: Question, raw: string): number[] {
+	if (resolveAIQuestionType(question) !== 'single' || !raw.trim()) return [];
+	const answer = raw.trim();
+	return getAIQuestionOptionTexts(question).reduce<number[]>((matches, text, index) => {
+		const label = text.trim();
+		if (label === answer || label.replace(/^[A-Z][.、．]\s*/i, '') === answer) matches.push(index);
+		return matches;
+	}, []);
+}
+
 export function replyAnswer(question: Question, proposed: string[]): string | undefined {
 	const parts = proposed.map((value) => value.trim());
 	if (!parts.length || parts.some((value) => !value || value.length > 8000 || value.includes('\0'))) return;
@@ -171,6 +182,14 @@ export function replyAnswer(question: Question, proposed: string[]): string | un
 			const count =
 				question.option_count ?? question.option_items?.length ?? texts.filter((text) => text.trim()).length;
 			if (count && [...canonical[0]].every((letter) => letter.charCodeAt(0) - 65 < count)) return canonical[0];
+		}
+		if (type === 'single' && parts.length === 1) {
+			const exact = literalSingleOptions(question, parts[0]);
+			if (exact.length) {
+				const count = question.option_count ?? texts.length;
+				if (exact.length !== 1 || exact[0] >= Math.min(26, count)) return;
+				return String.fromCharCode(65 + exact[0]);
+			}
 		}
 		const matching = parts.flatMap((item) => splitAnswer(item));
 		const normalizeOption = (value: string) => normalizeStringKeepSign(value.replace(/^\s*[A-Z][.、．]\s*/i, ''));
@@ -255,7 +274,7 @@ function bankAnswer(bank: Bank, response: unknown, question: AIQuestion): Result
 		if (typeof raw === 'string') {
 			const singleBlank =
 				resolveAIQuestionType(question) === 'completion' && (bankBlankCount(question) === 1 || raw.trim() === '[]');
-			if (!singleBlank) group = splitAnswer(raw);
+			if (!singleBlank && !literalSingleOptions(question, raw).length) group = splitAnswer(raw);
 		}
 		if (group.every((item) => typeof item === 'string' || typeof item === 'number')) {
 			const parts = group.map((item) => String(item).trim());

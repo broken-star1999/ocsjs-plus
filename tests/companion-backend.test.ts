@@ -3,7 +3,7 @@ import { mock } from 'node:test';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { transformSync } from 'esbuild';
-import { checkQuestion, prepareManualQuestion } from '../packages/companion/src/answers';
+import { checkQuestion, prepareManualQuestion, replyAnswer } from '../packages/companion/src/answers';
 import type { Question } from '../packages/companion/src/bridge';
 import { canAdopt, createJobs, logChanged, readRecords } from '../packages/companion/src/jobs';
 import type { JobRecord } from '../packages/companion/src/jobs';
@@ -402,6 +402,8 @@ async function testActions() {
 async function testUpdates() {
 	storage.clear();
 	listeners.clear();
+	const probes: string[] = [];
+	let installer = { status: 200, responseHeaders: 'Content-Type: text/javascript\r\n', responseText: '' };
 	const requests: {
 		url: string;
 		method: string;
@@ -409,7 +411,12 @@ async function testUpdates() {
 		onload: (response: { status: number; responseText: string }) => void;
 	}[] = [];
 	Object.assign(globalThis, {
-		GM_xmlhttpRequest: (request: (typeof requests)[number]) => requests.push(request)
+		GM_xmlhttpRequest: (request: (typeof requests)[number]) => {
+			if (request.method !== 'HEAD') return requests.push(request);
+			assert.equal(request.anonymous, true);
+			probes.push(request.url);
+			request.onload(installer);
+		}
 	});
 	const respond = (version: string, namespace = release.namespace) => {
 		const request = requests[requests.length - 1];
@@ -447,6 +454,7 @@ async function testUpdates() {
 		respond(release.current);
 		await initial;
 		assert.equal(controller.getState().statusText, '已是最新版本');
+		assert.equal(probes.length, 0, 'No installer probe is needed for the installed version');
 
 		controller.setAuto(true);
 		window.dispatchEvent(new Event('pageshow'));
@@ -472,6 +480,29 @@ async function testUpdates() {
 		await retry;
 		assert.equal(controller.getState().newer, '1.2.4');
 		assert.equal(controller.getState().statusText, '发现新版本 v1.2.4');
+		assert.deepEqual(probes, [release.installer]);
+		const success = installer;
+		for (const [status, responseHeaders] of [
+			[404, ''],
+			[503, ''],
+			[200, 'Content-Length: 0\r\n'],
+			[200, 'Content-Type: text/html; charset=utf-8\r\n'],
+			[200, 'X-OCS-Version: 1.2.3\r\n']
+		] as const) {
+			installer = { status, responseHeaders, responseText: '' };
+			const unavailable = controller.checkVersion(true);
+			respond('1.2.4');
+			await unavailable;
+			assert.equal(controller.getState().newer, undefined);
+			assert.match(controller.getState().error, /安装/);
+			assert.equal((storage.get(cacheKey) as { checked?: number }).checked, undefined);
+		}
+		installer = success;
+		const ambiguous = controller.checkVersion(true);
+		respond('1.2.4', release.namespace + '\n// @namespace other');
+		await ambiguous;
+		assert.match(controller.getState().error, /来源/);
+		assert.equal(probes.length, 6);
 
 		write(cacheKey, { version: '1.2.2', checked: Date.now() }, true);
 		write(autoKey, false, true);
@@ -510,9 +541,8 @@ async function testUpdates() {
 	const hour = 3_600_000;
 	mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_800_000_000_000 });
 	const settle = async () => {
-		await Promise.resolve();
-		await Promise.resolve();
-		await Promise.resolve();
+		// Both metadata and installer promises must settle before advancing the fake clock.
+		for (let i = 0; i < 8; i++) await Promise.resolve();
 	};
 	document.visibilityState = 'hidden';
 	write(githubKey, { checked: Date.now(), version: '9.9.9' });
@@ -559,6 +589,7 @@ async function testUpdates() {
 		});
 		requests[3].onload(metadata('1.2.5'));
 		await settle();
+		assert.equal(probes.at(-1), release.githubInstaller);
 		late.onload(metadata('1.2.4'));
 		await settle();
 		assert.equal(
@@ -571,8 +602,10 @@ async function testUpdates() {
 		assert.equal(foreground.getState().installer, release.installer);
 		const slow = foreground.checkVersion(true);
 		write(cacheKey, { checked: Date.now(), version: '1.2.6' }, true);
+		const probesBefore = probes.length;
 		respond('1.2.7');
 		await slow;
+		assert.equal(probes.length, probesBefore, 'A stale metadata response cannot start a redundant installer probe');
 		assert.equal(foreground.getState().newer, '1.2.6', 'A newer cross-tab check wins');
 		write(autoKey, false, true);
 		mock.timers.tick(50 * hour);
@@ -598,7 +631,18 @@ async function testUpdates() {
 	}
 }
 
+function testLiteralSingle() {
+	for (const answer of ['甲组 | 乙组', 'A;B', '甲组#乙组', 'C#', '甲；乙', 'sort | uniq -c | sort -nr']) {
+		const q: Question = { title: '单选', type: 'single', options: ['甲组', '乙组', 'C', answer].join('\n') };
+		assert.equal(replyAnswer(q, [answer]), 'D');
+		assert.equal(replyAnswer({ ...q, options: q.options + '\n' + answer }, [answer]), undefined);
+		assert.equal(replyAnswer({ ...q, option_count: 3 }, [answer]), undefined);
+		assert.equal(replyAnswer(q, ['B']), 'B');
+	}
+}
+
 async function main() {
+	testLiteralSingle();
 	await testBridge();
 	testSettings();
 	await testImages();

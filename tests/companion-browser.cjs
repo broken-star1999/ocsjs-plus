@@ -14,7 +14,8 @@ const officialVersions = {
 	fef0973b4b756564a148a52e6d147f782744374ed118a86316d5ea61e56e5392: '5.11.1',
 	'08304c9a543e0c0c3305a9b538cbb039a1945cfa164d255179e7b3cf0887f7da': '5.11.2',
 	'067c511ba8dcdef600444e487d0f0992eb5817e6d8a5f23963a18b62ed2bd825': '5.12.0',
-	fdbedead463bb15623cf35db829457f16fd3ca5e0599e882121d4c652856bd0a: '5.13.0'
+	fdbedead463bb15623cf35db829457f16fd3ca5e0599e882121d4c652856bd0a: '5.13.0',
+	'0933823a3c0520bc57709d7d49cf1f41837f5735bd48f0cd15e7c96ea726d2b7': '5.13.1'
 };
 function loadOfficial(file) {
 	const script = readFileSync(file, 'utf8');
@@ -100,8 +101,18 @@ function fakeManager(namespace, metadata, officialVersion) {
 	};
 	globalThis.networkFixture = [];
 	globalThis.updateRequests = [];
+	globalThis.installProbes = [];
 	globalThis.GM_xmlhttpRequest = (request) => {
 		const url = new URL(request.url);
+		if (namespace === 'plus-companion' && request.method === 'HEAD') {
+			installProbes.push({ url: request.url, anonymous: request.anonymous });
+			const response = globalThis.installerFixture || {
+				status: 200,
+				responseHeaders: 'Content-Type: application/javascript\r\n'
+			};
+			const timer = setTimeout(() => request.onload(response), 10);
+			return { abort: () => clearTimeout(timer) };
+		}
 		if (
 			namespace === 'original-ocs' &&
 			location.hostname === 'fixture.zhihuishu.com' &&
@@ -132,6 +143,22 @@ function fakeManager(namespace, metadata, officialVersion) {
 		const text = config?.messages?.[1]?.content;
 		const input = typeof text === 'string' ? JSON.parse(text) : text?.[0]?.text ? JSON.parse(text[0].text) : {};
 		const question = input.question || config?.title || url.searchParams.get('title') || '';
+		if (location.hostname === 'exam-hub.polymas.com') {
+			if (/勿转发|local-mark/.test(request.data || '')) throw new Error('draft reached transport');
+			// Simulate a user editing the previously empty target after the model request starts.
+			if (question === '模拟填空题干换页') {
+				document.querySelectorAll('.markdown-latex-container')[5].textContent = '另一道题目';
+			}
+			if (question === '模拟填空编辑器换页') {
+				const field = document.querySelectorAll('.tiptap')[6];
+				field.replaceWith(field.cloneNode(true));
+			}
+			if (question === '模拟填空等待输入') {
+				const field = document.querySelectorAll('.tiptap')[4];
+				field.textContent = '另行键入';
+				field.dispatchEvent(new InputEvent('input', { bubbles: true }));
+			}
+		}
 		networkFixture.push({
 			path: url.pathname,
 			hostname: url.hostname,
@@ -171,6 +198,7 @@ function fakeManager(namespace, metadata, officialVersion) {
 		if (url.pathname === '/bank') {
 			const bankAnswers = {
 				题库命中: 'C',
+				题库完整选项: '甲组 | 乙组',
 				题库结构化填空: ['[1,2,3]', 'C#'],
 				题库旧式多空: '左#右',
 				题库字符串空表: '[]',
@@ -439,6 +467,14 @@ async function run() {
 		await pane.locator('.provider-row').getByRole('button', { name: '收起' }).click();
 		await screenshot('models');
 		if (/^5\.1[23]\./.test(officialVersion)) {
+			if (/^5\.13\./.test(officialVersion)) {
+				await require('./companion-zhs-training.cjs')({
+					browser,
+					storageState: await page.context().storageState(),
+					installUserscripts,
+					png
+				});
+			}
 			await require('./companion-chaoxing-practice.cjs')({
 				browser,
 				origin,
@@ -776,6 +812,15 @@ async function run() {
 		await panel.getByLabel('结果中题干的路径').fill('question');
 		await button('保存题库').click();
 		assert.deepEqual((await fromOriginal(nativeAsk(question('题库命中')))).picked, ['紫色']);
+		const literal = await fromOriginal(
+			nativeAsk(question('题库完整选项', { options: '甲组\n乙组\n丙组\n甲组 | 乙组' }))
+		);
+		assert.equal(literal.answer, 'D');
+		assert.deepEqual(literal.picked, ['甲组 | 乙组']);
+		assert.equal(
+			await fromCompanion('networkFixture.filter(item => item.model && item.question === "题库完整选项").length'),
+			0
+		);
 		const bankFill = (title) =>
 			fromOriginal(nativeAsk(question(title, { type: 'completion', options: '\n', blank_count: 2 })));
 		assert.deepEqual((await bankFill('题库结构化填空')).picked, ['[1,2,3]', 'C#']);

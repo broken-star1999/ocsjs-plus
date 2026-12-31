@@ -45,6 +45,84 @@ export function bankBlankCount(question: Question) {
 	);
 }
 
+/**
+ * Older OCS versions can include the editor itself in the options of a Zhihuishu
+ * training question. Check the owning document without forwarding or saving those
+ * values. The companion never writes to the official script's controls.
+ */
+export function trainingDraftGuard(question: Question): (() => string | undefined) | undefined {
+	if (
+		!/(^|\.)(polymas|zhihuishu)\.com$/i.test(location.hostname) ||
+		!/^\/(?:stu\/answer-homework|stu-exam\/answer-exam|exam-hub\/.+\/stu\/answer-training)(?:\/|$)/.test(
+			location.pathname
+		) ||
+		(question.type && question.type !== 'completion' && question.type !== 'unknown')
+	)
+		return;
+
+	const editorSelector = '.polymas-editor-container-component .tiptap, .vditor-content .vditor-reset';
+	const changed = '智慧树题目或编辑器已变化，搭档已停止回传。请在原页面核对。';
+	const occupied = '智慧树编辑器中已有内容，搭档已保留草稿并停止处理本题。';
+	const title = stem(question.title);
+	const headingSelector = '.qeustion-content .markdown-latex-container, .combination-content .markdown-latex-container';
+	const headings = (root: Element) =>
+		Array.from(root.querySelectorAll(headingSelector)).filter(
+			(node) => !node.closest(editorSelector) && !node.querySelector(editorSelector)
+		);
+	const identity = (root: Element) =>
+		JSON.stringify(
+			headings(root).map((heading) => [
+				stem(heading.textContent || ''),
+				...Array.from(heading.querySelectorAll('img'), (img) => img.getAttribute('src'))
+			])
+		);
+	const all = Array.from(document.querySelectorAll('.question-item')).filter((root) =>
+		root.querySelector(editorSelector)
+	);
+	const matches = title
+		? all.filter((root) => headings(root).some((heading) => stem(heading.textContent || '') === title))
+		: [];
+	// A formula or image can make text matching impossible. Check all candidates in that case.
+	const roots = matches.length ? matches : all;
+	if (!roots.length && question.type !== 'completion') return;
+	if (question.options?.trim() || question.suggestion_options?.trim() || question.option_items?.length) {
+		return () => occupied;
+	}
+	if (!roots.length) return () => changed;
+	const readFields = () => roots.flatMap((root) => Array.from(root.querySelectorAll<HTMLElement>(editorSelector)));
+	const editors = readFields();
+	const initial = roots.map(identity);
+	return () => {
+		if (
+			roots.some(
+				(root, i) =>
+					!root.isConnected ||
+					root.ownerDocument !== document ||
+					root.querySelector('.stu-score-show') ||
+					identity(root) !== initial[i]
+			)
+		)
+			return changed;
+		const fields = readFields();
+		if (fields.length !== editors.length || fields.some((field, i) => field !== editors[i])) return changed;
+		for (const field of fields) {
+			if (
+				!field.isContentEditable ||
+				field.closest('[hidden],[inert],[readonly],[aria-disabled="true"],[aria-readonly="true"]')
+			) {
+				return '智慧树编辑器当前不可编辑，搭档已停止处理本题。';
+			}
+			if (
+				/[^\s\u200b\ufeff]/.test(field.textContent || '') ||
+				field.querySelector(
+					'img,svg,math,mjx-container,[data-latex],[data-slatex],[data-type="math"],video,audio,object,iframe,table,canvas,hr'
+				)
+			)
+				return occupied;
+		}
+	};
+}
+
 export function readChoiceGroups(question: Question): string[][] | undefined {
 	const root = questionRoot(question);
 	if (!root) return;

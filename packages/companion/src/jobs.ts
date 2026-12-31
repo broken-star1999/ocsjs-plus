@@ -7,7 +7,7 @@ import { answerParts, checkQuestion, lookup, replyAnswer } from './answers';
 import type { BridgeRequest, BridgeResult, Question } from './bridge';
 import { connectionKey, readSettings } from './settings';
 import { createImageCache, currentSession, pageId, RecordSession, retryTemplate } from './history';
-import { groupedType } from './question-fields';
+import { groupedType, trainingDraftGuard } from './question-fields';
 
 export const logChanged = 'companion.records.changed';
 const recordPrefix = 'companion.record:';
@@ -226,6 +226,30 @@ export function createJobs() {
 		if (via === 'ocs' && !settings.enabled) return { error: '搭档已暂停接收原版 OCS 的题目。' };
 		const question = checkQuestion(raw);
 		const started = Date.now();
+		const guardDraft = via === 'ocs' ? trainingDraftGuard(question) : undefined;
+		const blocked = guardDraft?.();
+		if (blocked) {
+			// No question payload, images or retry template for a protected field.
+			save(
+				{
+					id,
+					via,
+					session,
+					started,
+					deadline,
+					site: location.hostname,
+					type: question.type,
+					title: '智慧树 · 已保护的题目',
+					imageCount: 0,
+					status: 'error',
+					message: blocked,
+					candidates: [],
+					banks: []
+				},
+				true
+			);
+			return { error: blocked };
+		}
 		const stop = new AbortController();
 		const job: { stop: AbortController; adopt?: (choice: number) => void } = { stop };
 		const retry = retryTemplate(question);
@@ -261,7 +285,19 @@ export function createJobs() {
 			save(record, true);
 			return { error: record.message };
 		}
+		let guardFailure: string | undefined;
+		function assertUnchanged() {
+			guardFailure ??= guardDraft?.();
+			if (guardFailure) {
+				delete record.retry;
+				delete record.imagePage;
+				delete record.imageRetryUntil;
+				images.remove(record.id);
+				throw new Error(guardFailure);
+			}
+		}
 		function deliver(handoff: string): BridgeResult {
+			assertUnchanged();
 			// Keep the native fill envelope out of history and the copy-answer button.
 			record.answer =
 				resolveAIQuestionType(question) === 'completion' || groupedType(question.type)
@@ -285,6 +321,7 @@ export function createJobs() {
 					...question,
 					signal: stop.signal,
 					beforeRequest: () => {
+						assertUnchanged();
 						if (stop.signal.aborted || deadline <= Date.now()) throw new Error('整题等待时间已用完。');
 						if (record.progress?.stage === 'summary' && deadline - Date.now() < 2000)
 							throw new Error('整题剩余不足 2 秒，已保留参与模型的候选，本次跳过总结请求。');
@@ -301,6 +338,7 @@ export function createJobs() {
 					}
 				},
 				(name, status) => {
+					assertUnchanged();
 					const current = record.banks.find((entry) => entry.name === name);
 					if (current) current.status = status;
 					else record.banks.push({ name, status });
@@ -309,6 +347,7 @@ export function createJobs() {
 				}
 			);
 			if (stop.signal.aborted) throw new Error('已停止搜题。');
+			assertUnchanged();
 			setDetails(record, question, info);
 			const proposed = answerParts(info);
 			const handoff = replyAnswer(question, proposed);
