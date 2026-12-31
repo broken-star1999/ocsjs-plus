@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /download/
+Disallow: /api/
+Sitemap: https://ocs.brokenstar.cn.eu.org/sitemap.xml

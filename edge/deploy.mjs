@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { repo } from './release.mjs';
+import { bundleDownloads } from './bundle.mjs';
 import { checkSite } from './probe.mjs';
 
 const config = fileURLToPath(new URL('./wrangler.json', import.meta.url));
@@ -112,5 +113,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     settings.route
   )
     throw Error('Unexpected production settings');
+  if (!settings.assets?.run_worker_first?.includes('/_verified/*')) throw Error('Bundle protection required');
+  await bundleDownloads();
+  execFileSync(process.execPath, [fileURLToPath(new URL('./offline.mjs', import.meta.url))], {
+    stdio: 'inherit',
+  });
   await rollout(sha);
 }

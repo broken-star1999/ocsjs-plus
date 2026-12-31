@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import worker from './worker.mjs';
+import { bundledPath } from './release.mjs';
 import pinned from '../channels.json' with { type: 'json' };
 
 const origin = 'https://ocs.brokenstar.cn.eu.org';
@@ -27,7 +28,7 @@ function fixture(id = 'integrated', version = '9.8.7', urls = stable) {
       '// @downloadURL ' + urls(id, 'user'),
       '// ==/UserScript==',
       '',
-    ].join('\n')
+    ].join('\n'),
   );
   const user = Buffer.concat([meta, Buffer.from('// Example for automated verification.\n')]);
   const contents = { meta, user };
@@ -97,7 +98,7 @@ function setup(t, sample = fixture()) {
     while (tasks.length) await tasks.shift();
     return res;
   }
-  return { send, requests, entries, store, fake, release, contents };
+  return { send, requests, entries, store, fake, release, contents, env };
 }
 for (const id of ['integrated', 'companion']) {
   test(id + ' checks a new stable tag, verifies both files, caches bytes, handles validators', async (t) => {
@@ -108,6 +109,8 @@ for (const id of ['integrated', 'companion']) {
       assert.equal(res.status, 200);
       assert.equal(res.headers.get('X-OCS-Version'), '9.8.7');
       assert.equal(res.headers.get('X-OCS-Cache'), 'MISS');
+      if (kind === 'meta')
+        assert.equal(requests.length, 2, 'reuse the discovered metadata after confirming the release');
       assert.equal(res.headers.get('X-OCS-SHA256'), sha(contents[kind]));
       assert.deepEqual(Buffer.from(await res.arrayBuffer()), contents[kind]);
       const before = requests.length,
@@ -124,29 +127,32 @@ for (const id of ['integrated', 'companion']) {
 }
 const accelerated = (id, kind) => origin + '/download/' + file(id, kind);
 for (const id of ['integrated', 'companion']) {
-  test(id + ' serves accelerated metadata on the first check after expiry, without a self-fetch', async (t) => {
-    const sample = fixture(id, '9.8.8', accelerated);
-    const { send, requests, store, entries } = setup(t, sample);
-    const key = origin + '/.ocs-cache/v1/channel/' + id + '/' + pinned[id].version;
-    store.set(key, { bytes: JSON.stringify({ checked: 1, data: pinned[id] }) });
-    for (const kind of ['meta', 'user']) {
-      const path = '/download/' + file(id, kind);
-      const res = await send(path + '?cache=123');
-      assert.equal(res.status, 200);
-      assert.equal(res.headers.get('X-OCS-Version'), '9.8.8');
-      assert.deepEqual(Buffer.from(await res.arrayBuffer()), sample.contents[kind]);
-    }
-    assert.equal(requests[0], stable(id, 'meta'));
-    assert(!requests.some((url) => url.startsWith(origin)));
-    for (const k of store.keys()) {
-      if (k.includes('/channel/')) {
-        const saved = JSON.parse(new TextDecoder().decode(store.get(k).bytes));
-        store.set(k, { bytes: JSON.stringify({ ...saved, checked: 1 }) });
+  test(
+    id + ' serves accelerated metadata on the first check after expiry, without a self-fetch',
+    async (t) => {
+      const sample = fixture(id, '9.8.8', accelerated);
+      const { send, requests, store, entries } = setup(t, sample);
+      const key = origin + '/.ocs-cache/v1/channel/' + id + '/' + pinned[id].version;
+      store.set(key, { bytes: JSON.stringify({ checked: 1, data: pinned[id] }) });
+      for (const kind of ['meta', 'user']) {
+        const path = '/download/' + file(id, kind);
+        const res = await send(path + '?cache=123');
+        assert.equal(res.status, 200);
+        assert.equal(res.headers.get('X-OCS-Version'), '9.8.8');
+        assert.deepEqual(Buffer.from(await res.arrayBuffer()), sample.contents[kind]);
       }
-    }
-    entries.clear();
-    assert.equal((await send('/download/' + file(id, 'meta'))).headers.get('X-OCS-Version'), '9.8.8');
-  });
+      assert.equal(requests[0], stable(id, 'meta'));
+      assert(!requests.some((url) => url.startsWith(origin)));
+      for (const k of store.keys()) {
+        if (k.includes('/channel/')) {
+          const saved = JSON.parse(new TextDecoder().decode(store.get(k).bytes));
+          store.set(k, { bytes: JSON.stringify({ ...saved, checked: 1 }) });
+        }
+      }
+      entries.clear();
+      assert.equal((await send('/download/' + file(id, 'meta'))).headers.get('X-OCS-Version'), '9.8.8');
+    },
+  );
   for (const [label, urls] of [
     ['mixed', (id, kind) => (kind === 'meta' ? accelerated : stable)(id, kind)],
     ['wrong edition', (id, kind) => accelerated(id === 'integrated' ? 'companion' : 'integrated', kind)],
@@ -287,3 +293,98 @@ test('reject different headers even if the payload has a known digest', async (t
   entries.set(stable('integrated', 'user'), () => new Response(content));
   assert.equal((await send('/download/ocs.user.js')).status, 503);
 });
+
+function deployed(t, id) {
+  const sample = fixture(id, pinned[id].version, accelerated);
+  const state = setup(t, sample);
+  const old = pinned[id];
+  const files = new Map();
+  pinned[id] = { ...old };
+  t.after(() => {
+    pinned[id] = old;
+  });
+  for (const [type, bytes] of Object.entries(sample.contents)) {
+    pinned[id][type] = { sha256: sha(bytes), size: bytes.length };
+    files.set(origin + bundledPath(id, type), bytes);
+  }
+  const hits = [];
+  state.env.ASSETS.fetch = async (url, init) => {
+    const method = init?.method || 'GET';
+    hits.push({ url, method });
+    const bytes = files.get(url);
+    if (!bytes) return new Response(null, { status: 404 });
+    return new Response(method === 'HEAD' ? null : bytes, {
+      headers: { 'Content-Length': String(bytes.length) },
+    });
+  };
+  return { ...state, files, hits };
+}
+for (const id of ['integrated', 'companion']) {
+  for (const kind of ['meta', 'user']) {
+    test(id + ' ' + kind + ' survives a cold POP with GitHub and cache storage unavailable', async (t) => {
+      const { send, entries, fake, contents, hits, requests } = deployed(t, id);
+      entries.clear();
+      fake.default.match = async () => {
+        throw Error('cache unavailable');
+      };
+      fake.default.put = async () => {
+        throw Error('cache unavailable');
+      };
+      const path = '/download/' + file(id, kind);
+      const head = await send(path, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get('Content-Length'), String(contents[kind].length));
+      assert.equal(head.body, null);
+      assert.deepEqual(
+        hits.map((x) => x.method),
+        ['HEAD'],
+      );
+      const response = await send(path + '?v=other', {
+        headers: { Cookie: 'private', Authorization: 'private' },
+      });
+      assert.equal(response.headers.get('X-OCS-Cache'), 'BUNDLE');
+      assert.equal(response.headers.get('X-OCS-SHA256'), sha(contents[kind]));
+      assert.equal(response.headers.get('X-OCS-Version'), pinned[id].version);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()), contents[kind]);
+      assert.ok(hits.every((x) => x.url === origin + bundledPath(id, kind)));
+      assert.ok(requests.every((x) => x === stable(id, 'meta')));
+      assert.equal((await send(bundledPath(id, kind))).status, 404);
+      assert.equal(
+        (await send(path, { headers: { 'If-None-Match': head.headers.get('ETag') } })).status,
+        304,
+      );
+    });
+  }
+  test(id + ' bundled content is never relabelled as a new version', async (t) => {
+    const { entries, send, store, hits } = deployed(t, id);
+    const changed = fixture(id, '9.8.8', accelerated);
+    const { api } = changed;
+    entries.clear();
+    entries.set(stable(id, 'meta'), () => new Response(changed.contents.meta));
+    entries.set(api, () => Response.json(changed.release));
+    const meta = await send('/download/' + file(id, 'meta'));
+    assert.equal(meta.headers.get('X-OCS-Version'), '9.8.8');
+    assert.equal(store.size, 2);
+    const path = '/download/' + file(id, 'user');
+    assert.equal((await send(path)).status, 503);
+    assert.equal((await send(path, { method: 'HEAD' })).status, 503);
+    assert.equal(hits.length, 0);
+  });
+  test(id + ' missing or corrupt bundle does not grant a successful download', async (t) => {
+    const { send, files, entries, contents } = deployed(t, id);
+    const path = '/download/' + file(id, 'user');
+    const key = origin + bundledPath(id, 'user');
+    const bad = Buffer.from(contents.user);
+    bad[bad.length - 1] ^= 1;
+    files.set(key, bad);
+    entries.clear();
+    assert.equal((await send(path)).status, 503);
+    files.delete(key);
+    assert.equal((await send(path, { method: 'HEAD' })).status, 503);
+    entries.set(stable(id, 'user'), () => new Response(contents.user));
+    const fallback = await send(path);
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.headers.get('X-OCS-Cache'), 'MISS');
+    assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), contents.user);
+  });
+}

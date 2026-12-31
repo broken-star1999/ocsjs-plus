@@ -58,6 +58,10 @@ function brand() {
 }
 const switchEdition = (edition, caption, en, hash = 'setup') =>
   `<a href="./install.html?edition=${edition}#${hash}" data-local class="guide-link">${text(caption, en)}${icon('right', 15)}</a>`;
+// Include the small shared theme and stylesheet before paint, independent of extra round trips.
+const theme = read('theme.js');
+const style = read('style.css');
+if (/<\/script/i.test(theme) || /<\/style/i.test(style)) throw Error('Unexpected inline resource terminator');
 function head(page, title, english, desc, alternate) {
   const url = domain + (page === 'home' ? '/' : '/' + page + '.html');
   return `<!DOCTYPE html>
@@ -79,8 +83,8 @@ function head(page, title, english, desc, alternate) {
 <meta property="og:image:alt" content="OCS Plus 自习室与多模型投票演示">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
-<script src="./theme.js"></script>
-<link rel="stylesheet" href="./style.css">
+<script>${theme}</script>
+<style>${style}</style>
 ${page === 'home' ? '<script defer src="./landscape.js"></script>' : ''}
 <script defer src="./app.js"></script>
 </head>
@@ -552,7 +556,7 @@ for (const [name, page] of Object.entries({
     page
       .trim()
       .replace(
-        /((?:src|href)="\.\/)(theme\.js|style\.css|landscape\.js|app\.js|assets\/favicon\.svg)"/g,
+        /((?:src|href)="\.\/)(landscape\.js|app\.js|assets\/favicon\.svg)"/g,
         (_, start, file) =>
           start + file + '?v=' + createHash('sha256').update(read(file)).digest('hex').slice(0, 12) + '"'
       ) + '\n';

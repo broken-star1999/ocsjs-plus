@@ -5,9 +5,11 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "test": "node --check theme.js && node --check landscape.js && node --check app.js && node --test edge/*.test.mjs source/*.test.mjs",
+    "test": "node edge/stage.mjs && node --check theme.js && node --check landscape.js && node --check app.js && node --test edge/*.test.mjs source/*.test.mjs",
     "build": "node source/build.mjs && node source/build.mjs --check && node edge/stage.mjs",
     "check": "npm run build && npm test && wrangler versions upload --config edge/wrangler.json --dry-run",
+    "verify:downloads": "node edge/bundle.mjs && node edge/offline.mjs",
+    "probe": "node edge/probe.mjs",
     "deploy": "node edge/deploy.mjs"
   },
   "devDependencies": {

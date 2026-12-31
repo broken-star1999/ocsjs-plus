@@ -1,5 +1,6 @@
 // Same-origin delivery for the website and the two stable OCS Plus channels.
 // No request headers, query string, cookies or request body reach GitHub.
+import inlinePolicy from './.inline-policy.json' with { type: 'json' };
 import {
   site,
   repo,
@@ -17,6 +18,8 @@ import {
   validAsset,
   digest,
   metadata,
+  readBytes,
+  bundledPath,
   readGithub,
   fromRelease,
   verify,
@@ -34,8 +37,7 @@ const security = {
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-  'Content-Security-Policy':
-    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  'Content-Security-Policy': `default-src 'none'; script-src 'self' '${inlinePolicy.script}'; style-src 'self' '${inlinePolicy.style}'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`,
 };
 
 function cacheKey(asset) {
@@ -55,7 +57,7 @@ function put(ctx, key, value) {
 // The check for a new version is deliberately independent of the userscript
 // bytes. A changed version must also have a matching non-prerelease GitHub
 // Release for this edition, with authoritative digests for BOTH files.
-async function discover(id, previous) {
+async function discover(id, previous, observe) {
   const meta = await readGithub(stable(id, 'meta'), maxSize.meta, 4300);
   const version = metadata(meta, id);
   const direction = compare(version, previous.version);
@@ -63,6 +65,8 @@ async function discover(id, previous) {
   requireValid(direction >= 0);
   if (direction === 0) {
     requireValid(hash === previous.meta.sha256);
+    requireValid(previous.meta.size === meta.length);
+    observe?.(meta);
     return previous;
   }
   const versionTag = tag(id, version);
@@ -73,6 +77,7 @@ async function discover(id, previous) {
   );
   const next = fromRelease(id, version, JSON.parse(new TextDecoder().decode(body)));
   requireValid(next.meta.sha256 === hash && next.meta.size === meta.length);
+  observe?.(meta);
   return next;
 }
 function usable(data, id) {
@@ -90,7 +95,7 @@ function usable(data, id) {
     )
   );
 }
-async function channel(id, ctx, waitForRefresh = false) {
+async function channel(id, ctx, waitForRefresh = false, observe) {
   const key = cacheKey('channel/' + id + '/' + pinned[id].version);
   const cached = await hit(key);
   const record = cached ? await cached.json().catch(() => null) : null;
@@ -100,7 +105,7 @@ async function channel(id, ctx, waitForRefresh = false) {
     let data = known || pinned[id];
     let retry = false;
     try {
-      data = await discover(id, data);
+      data = await discover(id, data, observe);
     } catch {
       // Back off for a minute and retain the previously verified pointer.
       retry = true;
@@ -123,7 +128,7 @@ async function channel(id, ctx, waitForRefresh = false) {
   // pair of verified digests as a fallback if GitHub is unavailable.
   return refresh();
 }
-async function getFile(id, type, manifest, ctx) {
+async function getFile(id, type, manifest, ctx, env, observedMeta, headOnly) {
   const expected = manifest[type];
   // Only immutable, verified bytes ever enter the cache. A newly published
   // version therefore cannot accidentally reuse the previous script.
@@ -132,9 +137,37 @@ async function getFile(id, type, manifest, ctx) {
   if (cached && cached.status === 200 && cached.headers.get('X-OCS-SHA256') === expected.sha256) {
     return { body: cached.body, source: 'HIT' };
   }
-  for (const path of [release(id, manifest.version, type), stable(id, type)]) {
+  // The binding belongs to this exact deployment. Never return a pinned copy under
+  // the name or headers of a newer release discovered between deployments.
+  const shipped = pinned[id];
+  if (manifest.version === shipped.version && expected.sha256 === shipped[type].sha256) {
     try {
-      const bytes = await readGithub(path, expected.size);
+      const url = site + bundledPath(id, type);
+      if (headOnly) {
+        // Deployment verified these exact bytes under a content-addressed name.
+        // A manifest alone is not proof that this deployment actually has them.
+        const proof = await env.ASSETS.fetch(url, { method: 'HEAD' });
+        await proof.body?.cancel();
+        if (proof.status === 200 && proof.headers.get('Content-Length') === String(expected.size))
+          return { body: null, source: 'BUNDLE' };
+      }
+      const asset = await env.ASSETS.fetch(url);
+      if (asset.status === 200) {
+        const bytes = await readBytes(asset, expected.size);
+        await verify(bytes, id, type, manifest);
+        return { body: bytes, source: 'BUNDLE' };
+      }
+      await asset.body?.cancel();
+    } catch {
+      /* Preserve the verified upstream fallback on a binding failure. */
+    }
+  }
+  // During discovery we already obtained the exact metadata bytes. They remain
+  // scoped to this one request, including while caches are temporarily offline.
+  const found = type === 'meta' && observedMeta;
+  for (const path of found ? [null] : [release(id, manifest.version, type), stable(id, type)]) {
+    try {
+      const bytes = found || (await readGithub(path, expected.size));
       await verify(bytes, id, type, manifest);
       put(
         ctx,
@@ -166,10 +199,20 @@ function problem(request, status, reason, extra = {}) {
     },
   });
 }
-async function download(request, ctx, { id, type }) {
+async function download(request, env, ctx, { id, type }) {
   // Managers may check only once a day. A check after the refresh interval
   // must see the new tag on its first visit, even at a quiet edge.
-  const manifest = await channel(id, ctx, type === 'meta');
+  let observedMeta;
+  const manifest = await channel(
+    id,
+    ctx,
+    type === 'meta',
+    type === 'meta'
+      ? (bytes) => {
+          observedMeta = bytes;
+        }
+      : undefined,
+  );
   const expected = manifest[type];
   const etag = '"' + expected.sha256 + '"';
   const headers = {
@@ -185,7 +228,15 @@ async function download(request, ctx, { id, type }) {
   if (validators.some((v) => v.trim().replace(/^W\//, '') === etag)) {
     return new Response(null, { status: 304, headers });
   }
-  const { body, source } = await getFile(id, type, manifest, ctx);
+  const { body, source } = await getFile(
+    id,
+    type,
+    manifest,
+    ctx,
+    env,
+    observedMeta,
+    request.method === 'HEAD',
+  );
   headers['X-OCS-Cache'] = source;
   headers['Content-Length'] = String(expected.size);
   if (request.method === 'HEAD' && body instanceof ReadableStream) await body.cancel();
@@ -233,7 +284,8 @@ export default {
     }
     try {
       const file = files.get(url.pathname);
-      if (file) return await download(request, ctx, file);
+      if (file) return await download(request, env, ctx, file);
+      if (url.pathname.startsWith('/_verified/')) return problem(request, 404, 'Not found');
       if (url.pathname === '/api/releases.json') return await listVersions(request, ctx);
       if (url.pathname.startsWith('/download/') || url.pathname.startsWith('/api/'))
         return problem(request, 404, 'Not found');

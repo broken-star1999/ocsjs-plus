@@ -17,6 +17,12 @@ const maxSize = { user: 5 * 1024 * 1024, meta: 32 * 1024 };
 const semver = /^(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})\.(0|[1-9]\d{0,5})$/;
 const hex = /^[a-f0-9]{64}$/;
 
+// Only the pinned manifest can select a staged binary. No client string enters this path.
+function bundledPath(id, type, manifest = pinned[id]) {
+  const hash = manifest[type].sha256;
+  requireValid(hex.test(hash));
+  return '/_verified/' + hash + '.bin';
+}
 function filename(id, type) {
   return pinned[id].name + '.' + type + '.js';
 }
@@ -189,6 +195,8 @@ export {
   requireValid,
   validAsset,
   digest,
+  bundledPath,
+  readBytes,
   metadata,
   readGithub,
   fromRelease,
