@@ -3537,10 +3537,6 @@ function hikeHomework(
 		questionPositionSyncHandlerType: 'zhs-hike-answer-training'
 	});
 
-	// CommonProject.scripts.workResults.methods.init({
-	// 	questionPositionSyncHandlerType: 'zhs-hike'
-	// });
-
 	const titleTransform = (titles: (HTMLElement | null)[]) => {
 		return (
 			titles
@@ -3554,6 +3550,20 @@ function hikeHomework(
 	};
 
 	const fill = createZhsAnswerFill('training', remotePage, zhsTrainingText);
+	const getType = (text: string) => {
+		if (text?.includes('单选')) {
+			return 'single';
+		} else if (text?.includes('多选')) {
+			return 'multiple';
+		} else if (text?.includes('判断')) {
+			return 'judgement';
+		} else if (['填空', '问答', '证明', '计算', '分析'].some((s) => (text || '').includes(s))) {
+			return 'completion';
+		} else {
+			return undefined;
+		}
+	};
+
 	const worker = new OCSWorker({
 		// hide随堂测验：点击选项后会立刻判题并出具参考答案
 		// 过滤掉已经包含参考答案（存在参考答案即为答题完毕） 的题目
@@ -3561,7 +3571,7 @@ function hikeHomework(
 		elements: {
 			type: '.title-box,.combination-title',
 			// 具体查询到 markdown-latex-container 类元素，防止 question-content 出现 understand-box 等问号图标，导致搜题出现图片题
-			titles: '.qeustion-content .markdown-latex-container, .combination-content ',
+			titles: '.qeustion-content .markdown-latex-container, .combination-content  .markdown-latex-container',
 			// 具体查询到 markdown-latex-container 类元素，防止 option-content 出现 lou 等漏题图标，导致搜题出现图片题
 			options: '.option-item .markdown-latex-container',
 			answerFields: '.vditor-content, .polymas-editor-container-component'
@@ -3613,19 +3623,10 @@ function hikeHomework(
 			// 作答匹配同样取线性化文本（公式选项 innerText 为空，无法匹配答案）
 			optionText: (o) => extractTextWithImages(o).text.replace(/\s+/g, ' ').trim(),
 			type(ctx) {
-				const type = ctx.elements.type[0]?.textContent;
-				if (type?.includes('单选')) {
-					return 'single';
-				} else if (type?.includes('多选')) {
-					return 'multiple';
-				} else if (type?.includes('判断')) {
-					return 'judgement';
-				} else if (type?.includes('问答') || type?.includes('填空')) {
-					ctx.elements.options = ctx.elements.answerFields;
-					return 'completion';
-				} else {
-					return undefined;
-				}
+				const type = getType(ctx.elements.type[0]?.textContent || '');
+				// 先确定填写位置再检查草稿，避免把编辑区内容当作选项发送。
+				if (type === 'completion') ctx.elements.options = ctx.elements.answerFields;
+				return type;
 			},
 			...fill
 		},

@@ -15,7 +15,8 @@ import {
 	QuestionTypes,
 	getOrderByChar,
 	PrecomputedElements,
-	WorkOptions
+	WorkOptions,
+	resolveSingle
 } from '@ocsjs/core';
 import {
 	applyCXAnswers,
@@ -44,8 +45,15 @@ import {
 } from '../utils/work';
 import { $console, BackgroundProject } from './background';
 import { $msgwc, CommonWorkOptions, playMedia } from '../utils';
-import { createSteps, loadingSpinSvg, isPopupBlocked, retryOpenWindow, showPopupBlockedGuide } from '../utils/ui';
-import { waitForElement, waitForMedia } from '../utils/study';
+import {
+	createSteps,
+	loadingSpinSvg,
+	isPopupBlocked,
+	retryOpenWindow,
+	showPopupBlockedGuide,
+	createConfigResetBtn
+} from '../utils/ui';
+import { waitFor, waitForElement, waitForMedia } from '../utils/study';
 
 /**
  * 超星 font-cxsecret 解密用的参考特征表（FRB2 位打包格式，wght 350/400 字重特征）。
@@ -718,38 +726,60 @@ export const CXProject = Project.create({
 				}
 			}
 		}),
-		examRedirect: new Script({
-			name: '考试整卷预览脚本',
+		singlePageExam: new Script({
+			name: '✍️ 考试脚本',
 			hideInPanel: true,
 			matches: [
 				['新版考试页面', 'exam-ans/exam/test/reVersionTestStartNew'],
 				// 2023/9月 新增
 				['新版考试页面2', 'mooc-ans/exam/test/reVersionTestStartNew']
 			],
-			configs: { notes: workNotes },
+			configs: {
+				notes: workNotes,
+				jumpPeriod: {
+					label: '答题前后间隔（秒）',
+					attrs: {
+						type: 'number',
+						min: 1,
+						step: 1,
+						max: 60,
+						title: '答题完成前/后的等待时间，可控制答题速度，1即为最快。'
+					},
+					defaultValue: 3,
+					suffixSlot: (_, el) => createConfigResetBtn(el)
+				}
+			},
+			methods() {
+				return {
+					isSinglePageExamMode: () =>
+						$qs($gm.unsafeWindow.document, '.mark_info')?.textContent?.includes('不允许整卷预览')
+				};
+			},
+			onrender() {},
 			async oncomplete() {
-				if ($qs($gm.unsafeWindow.document, '.mark_info')?.textContent?.includes('不允许整卷预览')) {
-					$message.warn({
-						content: $ui.notes([
-							'由于当前考试禁止整卷预览，各题为独立新页面，只能一个个答题',
-							'在考完前禁止手动切换题目，否则会导致重复答题！',
-							'完成后或者开考前请手动删除搜索结果！',
-							'想加快速度请更改通用-全局设置-高级设置-搜题间隔，设置为 1-3 秒即可。'
-						]),
-						duration: 0
-					});
-					const workOptions = CommonProject.scripts.settings.methods.getWorkOptions();
+				// 在此界面运行时才显示脚本操作界面
+				this.showPanel();
+
+				if (this.methods.isSinglePageExamMode()) {
+					this.setNotes(
+						$ui.notes([
+							['当前考试模式为【单题逐页】', '可手动点击右侧题号从任意位置自动答题'],
+							['如果发现题目未完成请点击任意未完成题目，可重新答题']
+						]).outerHTML
+					);
 					BackgroundProject.scripts.render.methods.pin(this);
 					// 先等待字体解密完成，否则第一题会以密文搜题导致乱码
 					await ensureCxFontDecrypted();
 					commonWork({
 						mount_script: this,
 						// 因为超星是每个题目一个页面，这里加快开始速度，避免等待，默认5秒，这里加快为默认3秒间隔
-						start_delay_seconds: workOptions.period,
-						workerProvider: (opts) => examSinglePage({ ...opts, thread: 1 })
+						start_delay_seconds: this.cfg.jumpPeriod,
+						workerProvider: (opts) => examSinglePage({ ...opts, ...{ period: this.cfg.jumpPeriod }, thread: 1 })
 					});
 					return;
 				}
+
+				// 跳转到 work 脚本自动答题
 				$message.info({ content: '即将跳转到整卷预览页面进行考试。' });
 				setTimeout(() => {
 					// 没有 $gm.unsafeWindow.topreview 函数说明为人脸版本考试，人脸版本考试会附带两个 iframe，顶层是一个包含考试链接url的人脸嵌套界面。
@@ -1367,19 +1397,26 @@ export function createWorkOrExamTitleTransform(redundanceWordsText: string) {
 	};
 }
 
+function getVerifiedCxTypeInput(root: HTMLElement, mode: 'work' | 'exam') {
+	const inputs = getCxQuestionTypeInputs(root, mode);
+	// 在上游将候选缩减到一个节点前执行 Plus 的一致性检查，否则冲突字段会被隐藏。
+	return readCXQuestionTypeCode(inputs) < 0 ? undefined : resolveCxQuestionTypeInput(inputs);
+}
+
 function collectCxQuestion(root: HTMLElement, type: 'work' | 'exam', previewMode: boolean) {
 	const elements: PrecomputedElements<any>[] = [];
 
-	const questionTypeInput = getCxQuestionTypeInputs(root, type);
-	const questionType = resolveCxElementQuestionType({ type: questionTypeInput }) || 'unknown';
+	const matchedTypeInput = getVerifiedCxTypeInput(root, type);
+	const questionType = (matchedTypeInput ? getQuestionType(parseInt(matchedTypeInput.value)) : undefined) || 'unknown';
 
 	const titles = getWorkOrExamTitles(root, previewMode);
 
 	if (questionType === 'reader') {
-		const readingItems = $qsa(root, '[class*=readingItem]').filter(
+		const readingItems = $qsa(root, '[class*=readingItem], .reading_answer').filter(
 			(item) =>
 				item.hasAttribute('qtype') ||
-				(!item.querySelector('[class*=readingItem]') && !!item.querySelector('.reader_answer_tit'))
+				(!item.querySelector('[class*=readingItem], .reading_answer') &&
+					(item.matches('.reading_answer') || !!item.querySelector('.reader_answer_tit')))
 		);
 		elements.push(
 			...readingItems.map((item) => {
@@ -1399,14 +1436,14 @@ function collectCxQuestion(root: HTMLElement, type: 'work' | 'exam', previewMode
 	} else if (questionType === 'fill') {
 		elements.push({
 			root,
-			type: questionTypeInput,
+			type: [matchedTypeInput],
 			titles: [
 				...titles,
 				// 手动构建防止格式错乱
 				...$qsa(root, '.filling_answer').map((option, i) =>
 					h(
 						'span',
-						`(${i + 1}) \n${$qsa(option, '.stem_answer > div[qtype]')
+						`(${i + 1}) \n${$qsa(option, '.stem_answer > div[qtype], .stem_answer .answer_p')
 							.map((o) => `${o.innerText || ''}`)
 							.filter(Boolean)
 							.join(' , ')}`
@@ -1418,7 +1455,7 @@ function collectCxQuestion(root: HTMLElement, type: 'work' | 'exam', previewMode
 	} else {
 		elements.push({
 			root,
-			type: questionTypeInput,
+			type: [matchedTypeInput],
 			titles,
 			options: examOptions(root, questionType === 'completion')
 		});
@@ -1434,9 +1471,7 @@ export function createWorkOrExamAnswerer(
 	titleTransform: ReturnType<typeof createWorkOrExamTitleTransform>['titleTransform']
 ) {
 	const workOrExamOptions = (elements: any, ctx: WorkContext<any>, forAI: boolean) => {
-		const type = resolveCxElementQuestionType(elements) || 'unknown';
-		ctx.type = type as any;
-		if (type === 'completion') return '';
+		if (ctx.type === 'completion') return '';
 		const items = (ctx.elements.options ?? [])
 			.filter((option): option is HTMLElement => !!option)
 			.map((option) => (forAI ? extractCxAIContent(option) : extractTextWithImages(option)));
@@ -1498,10 +1533,11 @@ export function createWorkOrExamAnswerer(
 	const hasBank = answererWrappers.some((wrapper) => !wrapper.ai && !wrapper.aiEnsemble);
 	const normalAnswerer = createAnswerer(answererWrappers, hasAI);
 	const answerQuestion: typeof normalAnswerer = async (elements, ctx) => {
+		// 在两种查询路径生成选项和缓存键前，先确定当前题的题型。
+		ctx.type = ctx.type || (resolveCxElementQuestionType(elements) as any) || 'unknown';
 		if (!hasAI || !hasBank) return normalAnswerer(elements, ctx);
 		const prepare = () => ensureCxFontDecrypted();
 		const preparation = ctx.prepareForRetry && !ctx.forceSearch ? ctx.prepareForRetry(prepare) : prepare();
-		ctx.type = (resolveCxElementQuestionType(elements) || 'unknown') as any;
 		const contexts = answererWrappers.map(() => ({ ...ctx, prepareForRetry: undefined }));
 		const pending = answererWrappers.map((wrapper, index) =>
 			createAnswerer([wrapper], !!(wrapper.ai || wrapper.aiEnsemble), () => preparation)(elements, contexts[index])
@@ -1571,7 +1607,13 @@ function createWorkOrExamWorker(
 			}
 			// 完形填空
 			else if (type && type === 'fill') {
-				return readerAndFillHandle(searchInfos, $qsa(ctx.root, '.filling_answer') || []);
+				return await commonReaderAndFillHandle(
+					searchInfos,
+					$qsa(ctx.root, '.filling_answer').map((filling) =>
+						$qsa(filling, '.stem_answer > div[qtype], .stem_answer .answer_p')
+					),
+					(el) => !!$qs(el.parentElement!, '.check_answer')
+				);
 			}
 
 			return { finish: false };
@@ -1620,22 +1662,38 @@ function workOrExamInPreviewMode(type: 'work' | 'exam' = 'work', opts: CommonWor
 	return worker;
 }
 
+/** 超星单题逐页真实题号（0 基）：优先读 .mark_name 起始编号，start 隐藏域作为回退。 */
+export function getCxSinglePageQuestionIndex(doc: Document = document): number | undefined {
+	const marker = doc.querySelector('.questionLi .mark_name')?.textContent?.match(/^\s*(\d+)\s*[.、]/);
+	if (marker) {
+		return parseInt(marker[1], 10) - 1;
+	}
+	const startValue = doc.querySelector<HTMLInputElement>('input[name="start"]')?.value.trim();
+	if (startValue) {
+		const start = Number(startValue);
+		if (Number.isInteger(start) && start >= 0) {
+			return start;
+		}
+	}
+	return undefined;
+}
+
 /** 单页逐题仅用于禁止整卷预览的考试，作业统一走 workOrExamInPreviewMode。 */
 function examSinglePage(opts: CommonWorkOptions) {
 	$message.info('开始考试');
 	const { titleTransform, titleText } = createWorkOrExamTitleTransform(opts.redundanceWordsText);
 	const worker = createWorkOrExamWorker(opts, collectWorkOrExamElements('exam', false), titleTransform, {
-		/** 检测到题目时在结果面板提前占位“等待搜索中” */
+		/** 检测到题目时在结果面板提前占位“等待搜索中”，序号始终读取当前页面真实题号 */
 		onQuestionDetected(current) {
-			updateDynamicResult(current, titleText);
+			updateDynamicResult(current, titleText, getCxSinglePageQuestionIndex());
 		},
-		/** 逐题更新（等待搜索中→等待答题中→已答题/失败），想要清空只能手动清空 */
+		/** 逐题更新（等待搜索中→等待答题中→已答题/失败），重答同一题号时覆盖原结果 */
 		onResultsUpdate(current) {
-			updateDynamicResult(current, titleText);
+			updateDynamicResult(current, titleText, getCxSinglePageQuestionIndex());
 		}
 	});
 
-	runExamSinglePage(worker);
+	runExamSinglePage(worker, opts.period);
 	return worker;
 }
 
@@ -1652,12 +1710,11 @@ function runWorkOrExamInPreviewMode(worker: OCSWorker<any>) {
 		});
 }
 
-function runExamSinglePage(worker: OCSWorker<any>) {
+function runExamSinglePage(worker: OCSWorker<any>, jump_period = 3) {
 	const getNextBtn = () => $qs('[onclick="getTheNextQuestion(1)"]');
-	let next = getNextBtn();
 
 	(async () => {
-		while (next && worker.isClose === false) {
+		while (worker.isClose === false) {
 			// 逐题切换后新渲染的加密文字需增量解密（映射表已缓存，毫秒级）
 			await ensureCxFontDecrypted();
 			if (worker.isClose) break;
@@ -1665,12 +1722,16 @@ function runExamSinglePage(worker: OCSWorker<any>) {
 			worker.opts.elements = collectWorkOrExamElements('exam', false);
 			await worker.doWork({ enable_debug: BackgroundProject.scripts.dev.cfg.enable_answerer_debug });
 			if (worker.isClose) break;
-			$message.info({ content: '已完成，即将下一题', duration: 0 });
-			await $.sleep(3000);
-			if (worker.isClose) break;
-			next = getNextBtn();
-			next?.click();
 			await $.sleep(1000);
+			await waitFor(() => !worker.isStop || worker.isClose);
+			if (worker.isClose) break;
+			$message.info({ content: '已完成，即将下一题', duration: 0 });
+			await $.sleep(jump_period * 1000);
+			if (worker.isClose) break;
+			const next = getNextBtn();
+			if (!next) break;
+			// 跳转到下一页了，后续上下文会直接销毁
+			next?.click();
 		}
 
 		$message.success({ content: '作业/考试完成，请自行检查后保存或提交。', duration: 0 });
@@ -3157,8 +3218,8 @@ const JobRunner = {
 
 		$qsa(frameWindow!.document, '.TiMu').forEach((root) => {
 			const title = $qs(root, '.Zy_TItle .clearfix');
-			const typeInputs = $qsa<HTMLInputElement>(root, 'input[id^="answertype"]');
-			const type = resolveCxElementQuestionType({ type: typeInputs }) || 'unknown';
+			const matchedTypeInput = getVerifiedCxTypeInput(root, 'work');
+			const type = (matchedTypeInput ? getQuestionType(parseInt(matchedTypeInput.value)) : undefined) || 'unknown';
 
 			const completion_selectors: string[] = [];
 			if ($qs(root, '.blankItemDiv')) {
@@ -3182,6 +3243,25 @@ const JobRunner = {
 						options,
 						type: typeInputs
 					});
+				});
+			} else if (type === 'fill') {
+				elements.push({
+					root,
+					type: matchedTypeInput ? [matchedTypeInput] : [],
+					titles: [
+						title,
+						// 手动构建防止格式错乱
+						...$qsa(root, 'ul li .comblank').map((option, i) =>
+							h(
+								'span',
+								`(${i + 1}) \n${$qsa(option, 'li[qtype] > div.after')
+									.map((o) => `${o.innerText || ''}`)
+									.filter(Boolean)
+									.join(' , ')}`
+							)
+						)
+					],
+					options: [] // 将选项并入题目中 $qsa(root, '.filling_answer')
 				});
 			} else {
 				const options = $qsa(root, ['ul li .after', ...completion_selectors, 'ul li label:not(.before)'].join(', '));
@@ -3211,7 +3291,7 @@ const JobRunner = {
 							: [])
 					],
 					options,
-					type: typeInputs
+					type: [matchedTypeInput]
 				});
 			}
 		});
@@ -3316,6 +3396,14 @@ const JobRunner = {
 					}
 
 					return { finish: false };
+				}
+				// 完形填空
+				else if (type && type === 'fill') {
+					return await commonReaderAndFillHandle(
+						searchInfos,
+						$qsa(ctx.root, 'ul li .comblank').map((blank) => $qsa(blank, 'li div.after')),
+						(el) => !!$qs(el.parentElement!, '.check_answer')
+					);
 				}
 				// 共用选项题目
 				else if (type && type === 'common_options') {
@@ -3690,7 +3778,7 @@ export function getWorkOrExamTitles(root: HTMLElement, previewMode: boolean): HT
 				':scope > p',
 				CX_LINE_GROUP_SELECTOR
 		  ]
-		: ['.splitS-left .mark_name', CX_LINE_GROUP_SELECTOR];
+		: ['.splitS-left > .mark_name', CX_LINE_GROUP_SELECTOR];
 	return $qsa(root, selectors.join(',')).filter(
 		(e) =>
 			!!e.textContent?.trim() ||
@@ -3843,8 +3931,17 @@ export function waitForQuestionResources(doc: Document, timeout = 60 * 1000): Pr
 	]);
 }
 
-/** 完形填空处理器 */
-async function readerAndFillHandle(searchInfos: SearchInformation[], list: (HTMLElement | null)[]) {
+/**
+ * 章节测试和作业考试两个不同类型通用
+ * 完形填空处理器，每次选择都会保存答案，所以使用 sleep 间隔防止请求并发
+ *
+ * @param options 每个小题中的每个选项数组
+ **/
+async function commonReaderAndFillHandle(
+	searchInfos: SearchInformation[],
+	options: (HTMLElement | null)[][],
+	isChecked: (el: HTMLElement) => boolean
+) {
 	for (const answers of searchInfos.map((info) => info.results.map((res) => res.answer))) {
 		let ans = answers;
 
@@ -3852,14 +3949,26 @@ async function readerAndFillHandle(searchInfos: SearchInformation[], list: (HTML
 			ans = splitAnswer(ans[0]);
 		}
 
-		if (ans.filter(Boolean).length !== 0 && list.length !== 0) {
+		const { answerSeparators } = CommonProject.scripts.settings.methods.getWorkOptions();
+		if (ans.filter(Boolean).length !== 0 && options.length !== 0) {
 			for (let index = 0; index < ans.length; index++) {
-				const item = list[index];
-				const order = getOrderByChar(ans[index]);
-				if (item && order !== -1) {
-					/** 获取每个小题中的准确答案选项 并点击 */
-					$qsa(item, `.stem_answer > div`)[order]?.click();
-					await $.sleep(200);
+				const options_in_unit = options[index];
+
+				const optionsText = options_in_unit.map((o) => o?.innerText || '');
+				const result = resolveSingle(
+					answers,
+					optionsText,
+					answerSeparators.split(',').map((s) => s.trim())
+				);
+
+				if (result.finish && result.option !== undefined) {
+					const index = optionsText.indexOf(result.option);
+					const opt = index !== -1 ? options_in_unit[index] : options_in_unit[0];
+
+					if (opt && !isChecked(opt)) {
+						opt.click();
+						await $.sleep(200);
+					}
 				}
 			}
 

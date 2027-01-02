@@ -108,6 +108,43 @@ async function main() {
 		checks++;
 		console.log('PASS dynamic question appends preserve concurrent reports');
 
+		// CX reports an explicit page number. Two pages can have the very same text.
+		await methods.clearResults();
+		const title = () => '同一题干';
+		let retriesOnPage = 0;
+		const completedPage: WorkResult<{}> = {
+			requested: true,
+			resolved: true,
+			result: { finish: true },
+			retry: async () => {
+				retriesOnPage++;
+			}
+		};
+		const searching: WorkResult<{}> = { requested: false, resolved: false, searching: true };
+		await Promise.all([
+			methods.append({ ...simplifyWorkResult(completedPage, title, 0, 6), questionCacheable: false }),
+			updateDynamicResult(searching, title, 0)
+		]);
+		assert.deepEqual(
+			stored.map((row) => row.displayIndex),
+			[6, 0]
+		);
+		const oldAction = stored[0].retry;
+		assert.ok(oldAction);
+		await updateDynamicResult({ ...searching }, title, 6);
+		assert.equal(stored.length, 2);
+		assert.equal(stored[0].finish, true);
+		assert.deepEqual(stored[0].retry, oldAction);
+		await requestReviewAction(oldAction);
+		assert.equal(retriesOnPage, 1);
+		await updateDynamicResult({ requested: true, resolved: true, result: { finish: false } }, title, 6);
+		assert.equal(stored[0].finish, false);
+		assert.equal(stored[1].searching, true);
+		assert.equal(stored[0].retry, undefined);
+		await assert.rejects(requestReviewAction(oldAction), /失效/);
+		checks++;
+		console.log('PASS paged results preserve the completed row and its live actions until a new verdict');
+
 		let skipped = 0;
 		const failed = {
 			question: '可跳过的题',

@@ -680,11 +680,13 @@ function isQuestionCacheable(elements: any, ctx: WorkContext<any>) {
  *
  * @param titleTransform 标题处理方法：在答题时使用相同的处理方法，可以使答题结果显示的题目与搜题的题目保持一致
  * @param index 题目序号（作为 titleTransform 的第二个参数），默认 0
+ * @param displayIndex 动态结果自定义显示序号（0 基），仅逐页答题等显式传入时使用
  */
 export function simplifyWorkResult(
 	wr: WorkResult<any>,
 	titleTransform?: (title: (HTMLElement | null)[], index: number) => string,
-	index = 0
+	index = 0,
+	displayIndex?: number
 ): SimplifyWorkResult {
 	const titles = wr.ctx?.elements.titles ?? wr.ctx?.elements.title ?? [];
 	const question =
@@ -702,6 +704,7 @@ export function simplifyWorkResult(
 		_skip: wr.skip,
 		skipped: wr.skipped,
 		retrying: wr.retrying,
+		...(displayIndex === undefined ? {} : { displayIndex }),
 		requested: wr.requested,
 		searching: wr.searching,
 		resolved: wr.resolved,
@@ -740,9 +743,10 @@ export function simplifyWorkResult(
  */
 export function updateDynamicResult(
 	current: WorkResult<any>,
-	titleTransform?: (title: (HTMLElement | null)[], index: number) => string
+	titleTransform?: (title: (HTMLElement | null)[], index: number) => string,
+	displayIndex?: number
 ) {
-	return CommonProject.scripts.workResults.methods.append(simplifyWorkResult(current, titleTransform));
+	return CommonProject.scripts.workResults.methods.append(simplifyWorkResult(current, titleTransform, 0, displayIndex));
 }
 
 /**

@@ -146,6 +146,8 @@ export interface SimplifyWorkResult {
 	/** 单题重做的页面会话地址，不包含 DOM、密钥或函数。 */
 	retry?: { id: string; frame: string };
 	retrying?: boolean;
+	/** 动态答题场景自定义的显示序号（0 基）；未设置时由结果面板按数组位置编号 */
+	displayIndex?: number;
 	/** 题目 */
 	question: string;
 	/** 选项 */

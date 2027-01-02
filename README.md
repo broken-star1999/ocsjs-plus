@@ -60,7 +60,7 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
 
 **更新线路**　整合版打开「其他 → 更新模块」，搭档版点击标题栏版本号进入「接入 → 版本更新」。默认使用「官网加速」，也可切换到「GitHub 直连」。选择会保存在当前脚本中，控制面板的检查请求和安装链接。管理器按自己的设置检查更新，新版脚本头默认指向官网加速地址。
 
-整合版 0.1.16 基于官方 OCS 5.13.0，保留学习通随堂新版单行填空支持。智慧树遇到已有草稿时会停止自动填写，请先在原页面核对。遇到未填写的题目，打开「通用 → 搜索结果 → 查看并复制诊断」，预览后再复制。无需提供课程截图、题目内容或账号配置。
+整合版 0.1.17 基于官方 [OCS 5.13.1](https://github.com/ocsjs/ocsjs/releases/tag/5.13.1)，同步学习通逐页题号、最后一题和智慧树 AI 教学中心填空适配。更新时脚本管理器可能会要求确认中国大学 MOOC 图片域名 `127.net` 的访问权限。智慧树遇到已有草稿时会停止自动填写，请先在原页面核对。遇到未填写的题目，打开「通用 → 搜索结果 → 查看并复制诊断」，预览后再复制。无需提供课程截图、题目内容或账号配置。
 
 两版面板自动检查按线路分别计时，检查成功后间隔 24 小时，失败后 1 小时重试。手动检查不受该间隔限制。
 
@@ -107,7 +107,7 @@ https://raw.githubusercontent.com/broken-star1999/ocsjs-plus/companion-dist/ocs-
 | [`companion-beta`](https://github.com/broken-star1999/ocsjs-plus/tree/companion-beta) | 搭档版新功能、修复与发布前测试，验收后合入 `companion` |
 | [`gh-pages`](https://github.com/broken-star1999/ocsjs-plus/tree/gh-pages) | 官网源码、像素场景与下载服务 |
 
-整合版标签形如 `v0.1.16`，搭档版标签形如 `companion-v0.2.6`。两版独立发布。[搭档版发布记录](https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v)
+整合版标签形如 `v0.1.17`，搭档版标签形如 `companion-v0.2.6`。两版独立发布。[搭档版发布记录](https://github.com/broken-star1999/ocsjs-plus/releases?q=companion-v)
 
 [贡献与本地构建](CONTRIBUTING.md) · [维护与发布](docs/maintaining-fork.md) · [版本下载](https://github.com/broken-star1999/ocsjs-plus/releases) · [问题反馈](https://github.com/broken-star1999/ocsjs-plus/issues)
 

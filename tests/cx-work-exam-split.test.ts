@@ -2,7 +2,11 @@
  * 超星整卷预览 / 单页逐题答题器拆分后的 elements 收集回归测试
  * 运行: npx tsx --import ./tests/setup-browser-env.ts tests/cx-work-exam-split.test.ts
  */
-import { collectWorkOrExamElements, resolveCxElementQuestionType } from '../packages/scripts/src/projects/cx';
+import {
+	collectWorkOrExamElements,
+	getCxSinglePageQuestionIndex,
+	resolveCxElementQuestionType
+} from '../packages/scripts/src/projects/cx';
 
 let passed = 0;
 let failed = 0;
@@ -103,6 +107,45 @@ console.log('== reader and fill element collection ==');
 			fill[0].titles?.[1]?.tagName === 'SPAN' &&
 			fill[0].titles?.[1]?.textContent?.includes('(1)') === true,
 		JSON.stringify(fill[0]?.titles?.map((el) => el?.textContent))
+	);
+}
+
+console.log('== 5.13.1 display numbers and preview groups ==');
+{
+	setQuestions('<input name="start" value="2"><div class="questionLi"><div class="mark_name"> 7、重复题干</div></div>');
+	assert('单题逐页优先采用页面真实题号', getCxSinglePageQuestionIndex() === 6);
+	document.querySelector('.mark_name')!.textContent = '无题号';
+	assert('无题号时回退到 start', getCxSinglePageQuestionIndex() === 2);
+	setQuestions('<input name="start" value="0">');
+	assert('第一题保留序号零', getCxSinglePageQuestionIndex() === 0);
+	setQuestions('<input name="start" value="-1">');
+	assert('无有效题号时保留普通结果的题干匹配逻辑', getCxSinglePageQuestionIndex() === undefined);
+
+	setQuestions(
+		'<div class="questionLi"><input name="type117" value="0"><input name="type118" value="3">' +
+			'<h3>两个有效字段冲突</h3></div>'
+	);
+	const conflicting = collectWorkOrExamElements('exam', true);
+	assert(
+		'保留 Plus 的题型冲突保护，不直接采用第一个字段',
+		conflicting.length === 1 && resolveCxElementQuestionType(conflicting[0]) === undefined
+	);
+
+	setQuestions(
+		'<div class="questionLi"><input name="type" value="3"><input name="type101" value="15"><h3>材料</h3>' +
+			'<div class="reading_answer" qtype="0"><div class="reader_answer_tit">小题一</div>' +
+			'<div class="stem_answer"><div class="answer_p">甲</div><div class="answer_p">乙</div></div></div>' +
+			'<div class="reading_answer" qtype="4"><div class="reader_answer_tit">小题二</div>' +
+			'<div class="textDIV"><textarea></textarea></div></div></div>'
+	);
+	const groups = collectWorkOrExamElements('exam', true);
+	assert(
+		'整卷预览的阅读小题使用各自的选项与填写位置',
+		groups.length === 2 &&
+			groups[0].options?.length === 2 &&
+			resolveCxElementQuestionType(groups[1]) === 'completion' &&
+			groups[1].options?.length === 1 &&
+			!!groups[1].options[0]?.querySelector('textarea')
 	);
 }
 
