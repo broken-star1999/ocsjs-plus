@@ -1,15 +1,15 @@
 {
   "integrated": {
-    "version": "0.1.16",
-    "date": "2026-12-31",
+    "version": "0.1.17",
+    "date": "2027-01-02",
     "name": "ocs",
     "meta": {
-      "sha256": "414417b2f716033a84f146c8cf067fd0df813844b71ef1d44cfbbf13ac1e9083",
-      "size": 3513
+      "sha256": "8bfc46efceb436a58c40be3ba765a238f2711047fe7af9fdad77432c33a56275",
+      "size": 3540
     },
     "user": {
-      "sha256": "af0bf7a8525a89e305b15f36ec3aae089f9734edde198bcef7481d3d1979d012",
-      "size": 1329115
+      "sha256": "b2b9db60a629a4bbc4a684c6b259d11e46b1c58857c4f2acb726b937f5a690ac",
+      "size": 1334362
     }
   },
   "companion": {
